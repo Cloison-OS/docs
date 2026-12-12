@@ -28,6 +28,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Aucun interpréteur sur l'appliance** (python, perl, ruby, node, tcl) : uniquement sur le builder poudriere. Réduction maximale de la surface (`src.conf` `WITHOUT_*` massif, inventaire justifié binaire par binaire).
 - **Enclave = VNET jail.** **Perimeter obligatoire** ; `default` créé automatiquement par Enclave, non supprimable.
 - **Les tunnels ne quittent jamais le Perimeter `default`** : SA 0/0 permanente, seul l'ICMP echo-request vers la sonde `203.0.113.254/32` est autorisé, le reste est rejeté et journalisé.
+- **Enclaves par défaut** (ADR-0025) : `system` (ID 0, l'hôte, aucune interface), `mgmt` (ID 1, administration), `edge` (ID 2, WAN), jamais supprimables. Mono-interface : rattachée à `mgmt`, DHCP accepté, adresses RFC 1918 uniquement. Sélecteurs d'interfaces : `byMAC`, `byOrder`, `byName`, `byAddress` (CIDR).
 - Modes de binding : **`shared`** (SA partagée, routage par tag, défaut) et **`dedicated`** (SA dédiée, séparation cryptographique). `strict`, `passthrough`, `transparent` sont **rejetés**.
 - **Aucun secret dans cloud-init.** Cache local scellé de secrets **toujours** présent ; `cloison-secretd` cible.
 - **Pas de break-glass en Locked** ; recours = reconstruction à la dernière bonne configuration connue.
@@ -79,7 +80,7 @@ README.md            vision, plan du corpus
 AGENTS.md            ce fichier
 docs/glossary.md
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model
-docs/decisions/      ADR-0001 … ADR-0024 + index
+docs/decisions/      ADR-0001 … ADR-0025 + index
 docs/open-questions.md
 docs/backlog.md
 docs/history/        journal chronologique de la conception

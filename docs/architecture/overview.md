@@ -16,7 +16,7 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 │  pf, ifconfig, jails, FIB  [PROPOSÉ]                             │
 ├──────────────────────────────────────────────────────────────────┤
 │ Enclaves (VNET jails) [DÉCIDÉ]                                   │
-│  enclave0/root : API, admin, audit │ ops │ tenant-* │ svc-*      │
+│  0 system (hôte) │ 1 mgmt │ 2 edge │ ops │ tenant-* │ svc-*      │
 │  Dans chaque Enclave : Perimeters (FIB), pf, BIRD2, strongSwan,  │
 │  modules (WAF HAProxy+Coraza+CrowdSec, DNS, DHCP, NTP)           │
 ├──────────────────────────────────────────────────────────────────┤

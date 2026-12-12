@@ -6,7 +6,7 @@
 | **Cloisonnement** | Terme ANSSI de séparation des systèmes ; principe porté par les Enclaves et les Perimeters, et origine du nom du produit. |
 | **Flex** | Flavor de release à durcissement par configuration (minimum compilé). Jamais présentée comme conforme BP-028 E. |
 | **Locked** | Flavor de release à durcissement compilé ; seule une marge de configuration raisonnable reste ouverte. |
-| **Enclave** | Unité d'isolation, implémentée par un **VNET jail** : pile réseau complète (interfaces, routes, ARP, pf, sysctl). Équivalent vDom FortiGate. Conventions proposées : `enclave0`/`root` (admin, API, audit, non supprimable), `ops`, `tenant-<nom>`, `svc-<nom>`. |
+| **Enclave** | Unité d'isolation, implémentée par un **VNET jail** : pile réseau complète (interfaces, routes, ARP, pf, sysctl). Équivalent vDom FortiGate. Enclaves par défaut, non supprimables (ADR-0025) : `system` (ID 0, l'hôte, sans interface), `mgmt` (ID 1, administration), `edge` (ID 2, WAN). Conventions proposées pour les autres : `ops`, `tenant-<nom>`, `svc-<nom>`. |
 | **Perimeter** | Portée à l'intérieur d'une Enclave, adossée à une **FIB** : interfaces/VLAN, préfixes, routes, NAT/BINAT, règles de filtrage, services. Obligatoire. Plus large que la « zone » FortiGate. |
 | **Perimeter `default`** | Créé automatiquement dans chaque Enclave ; non supprimable ; nom et existence en lecture seule ; deny-all à la création ; socle permanent de chaque tunnel (SA 0/0 + sonde). |
 | **Tunnel** | Tunnel IPsec IKEv2 rattaché à une Enclave ; porte la session BGP/BFD et un profil de pair. |

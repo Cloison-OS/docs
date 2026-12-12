@@ -23,7 +23,10 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A15 | API/CLI sans mot de passe, mTLS/OIDC, jetons statiques Flex seulement | Valider | 0018 |
 | A16 | Chaîne OpenTofu → OpenBAO → token wrappé → cloison-init ; export Git signé | Valider | 0014 |
 | A17 | Audit : Lynis + référentiel BP-028 maison | Valider | 0020 |
-| A18 | Conventions de nommage d'Enclaves (`enclave0`/`root`, `ops`, `tenant-*`, `svc-*`) | Valider | 0004 |
+| A18 | Conventions de nommage des Enclaves supplémentaires (`ops`, `tenant-*`, `svc-*`) ; Enclaves par défaut fixées par ADR-0025 | Valider | 0004, 0025 |
+| A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, Ansible phase 0 (prototype) puis artefacts poudriere (phase 1) | Valider | 0025 |
+| A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | Valider | 0025 |
+| A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
 
 ## B. Questions sans réponse
 
@@ -39,3 +42,8 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 10. **Sonde** : valeur par défaut si filtres bogons des pairs rejettent TEST-NET-3.
 11. **Clés physiques** pour la console/hors web : conserver en backlog ?
 12. **Durée de rétention n** minimale des configurations.
+13. **Mono-interface** (ADR-0025) : IPv6 (ULA seule ou aucune) et `100.64.0.0/10` (RFC 6598) acceptés ou non.
+14. **`byAddress`** : résolution sans trafic dans `system` (jail de découverte transitoire ?).
+15. **`byOrder`** avec des pilotes réseau différents sur une même instance.
+16. **Métadonnées cloud** par HTTP alors que `system` n'a pas de réseau : relais depuis `mgmt`/`edge` ou datasources sans réseau seulement.
+17. **nuageinit** : confirmer qu'il équipe l'image BASIC-CLOUDINIT 15.2 et son périmètre exact.

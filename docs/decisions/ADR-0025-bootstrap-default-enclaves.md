@@ -1,0 +1,72 @@
+# ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
+
+- **Statut** : Enclaves par défaut, mono-interface et sélecteurs d'interfaces **DÉCIDÉ** (2026-12-12, porteur) ; chaîne de préparation, placement de l'API et syntaxe **PROPOSÉ** ; points marqués OUVERT
+- **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
+
+## Contexte
+Première étape concrète : produire une image **Flex** testable à partir d'une image FreeBSD officielle, puis fixer l'organisation réseau par défaut de toute appliance (Enclaves créées d'office, rattachement des interfaces). Les fournisseurs cloud ne permettent pas tous de connaître l'adresse MAC des interfaces au moment du build : le rattachement doit pouvoir s'appuyer sur d'autres critères.
+
+## 1. Enclaves par défaut [DÉCIDÉ]
+
+| ID | Nom | Nature | Interfaces | Rôle |
+|---|---|---|---|---|
+| 0 | `system` | l'hôte (`prison0`), pas une jail | **aucune** (seulement `lo0`) | console série / KVM / noVNC (console fermée, ADR-0017), ZFS et boot environments, `cloison-secretd`, pilotage des jails et du pool FIB |
+| 1 | `mgmt` | VNET jail | seconde interface, mode admin/LAN | accès CLI, IHM et API |
+| 2 | `edge` | VNET jail | première interface, mode WAN | trafic externe ; son Perimeter `default` porte les tunnels (ADR-0006) |
+
+- Les trois Enclaves sont créées automatiquement et **ne sont jamais supprimables**, quel que soit le cas (y compris `edge` sans interface ni tunnel).
+- Les ID sont **logiques et stables** ; ils ne correspondent pas aux JID attribués dynamiquement par FreeBSD (sauf 0, qui est toujours l'hôte).
+- `system` n'émet ni ne reçoit aucun trafic réseau : toute interface physique, VLAN ou epair est déplacée dans une Enclave.
+- Noms retenus pour éviter les collisions : `root` (utilisateur root, ADR-0016 ; système de fichiers racine), `console` (la console série/KVM relève de `system`), `default` (Perimeter `default` présent dans chaque Enclave).
+
+## 2. Cas mono-interface [DÉCIDÉ]
+Une instance n'ayant qu'une interface la rattache à **`mgmt`** ; `edge` existe sans interface.
+- Client **DHCP accepté** sur cette interface.
+- **Adresses RFC 1918 uniquement** (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) : un bail ou une adresse statique hors de ces plages est **refusé** (adresse non configurée, événement journalisé et affiché sur la console fermée). L'administration n'est jamais exposée sur une adresse publique.
+- [OUVERT] Traitement d'IPv6 (ULA `fc00::/7` seule ? aucune adresse IPv6 ?) et de l'espace partagé `100.64.0.0/10` (RFC 6598), utilisé par certains réseaux privés cloud.
+
+## 3. Sélection des interfaces [DÉCIDÉ ; syntaxe PROPOSÉ]
+Le rattachement d'une interface à une Enclave est déclaré dans cloud-init (namespace `cloison:`), avec l'un des sélecteurs :
+
+| Sélecteur | Valeur | Usage |
+|---|---|---|
+| `byMAC` | adresse MAC | MAC connue au build |
+| `byOrder` | rang (0, 1, …) | MAC inconnue au build ; ordre stable chez le fournisseur |
+| `byName` | nom FreeBSD (`vtnet1`, `ixl0`…) | matériel ou hyperviseur connu |
+| `byAddress` | réseau en notation CIDR | interface identifiée par le sous-réseau qu'elle reçoit (DHCP ou métadonnées) |
+
+Exemple [PROPOSÉ] :
+
+```yaml
+#cloud-config
+cloison:
+  enclaves:
+    edge:
+      interfaces:
+        - byOrder: 0
+    mgmt:
+      interfaces:
+        - byAddress: 172.16.0.0/12
+```
+
+Règles [PROPOSÉ] :
+- Chaque sélecteur doit désigner **exactement une** interface ; zéro ou plusieurs correspondances, ou une interface revendiquée par deux Enclaves : **refus** au démarrage, appliance maintenue sur la console fermée avec le diagnostic (doctrine « refuser à la déclaration »).
+- Sans déclaration : `byOrder`, rang 0 → `edge`, rang 1 → `mgmt` ; une seule interface → `mgmt` (§ 2).
+- `byOrder` suit l'ordre d'énumération du pilote (numéro d'unité : `vtnet0`, `vtnet1`…). [OUVERT] Comportement avec des pilotes différents sur une même instance.
+- [OUVERT] Résolution de `byAddress` sans trafic dans `system` : proposition, découverte DHCP dans une jail VNET transitoire, puis déplacement de l'interface vers l'Enclave cible.
+
+## 4. Chaîne de préparation [PROPOSÉ]
+1. **Image de départ** : dernière RELEASE FreeBSD (15.2 au 2026-12-12), image `BASIC-CLOUDINIT` **ZFS** (`FreeBSD-15.2-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz`). ZFS requis pour les boot environments (ADR-0003, ADR-0017).
+2. **Initialisation** : [HYPOTHÈSE, à vérifier sur l'image] cloud-init assuré par **nuageinit** (base FreeBSD, sans Python), cohérent avec ADR-0012 et la cible `cloison-init`. « Le plus complet possible » = périmètre de nuageinit : utilisateurs, clés SSH, `write_files`, paquets, `runcmd`, réseau.
+3. **QEMU** : seed NoCloud (ISO étiquetée `cidata` : `user-data`, `meta-data`, `network-config`) ; port série sur un socket Unix pour s'y reconnecter ; console multiple (vidéo + série) ; deux `virtio-net` (rang 0 WAN, rang 1 admin).
+4. **Ansible** en deux phases, mêmes rôles :
+   - **Phase 0 — prototype** : playbook appliqué par SSH à la VM (rebranding, durcissement, intégrations). Python y est temporairement présent : image **jamais livrée**, sert à explorer.
+   - **Phase 1 — chaîne cible** : les rôles produisent des **artefacts** (overlay de fichiers, `src.conf`/`make.conf`, liste de paquets, options noyau) consommés par **poudriere** pour construire l'image Flex, testée dans QEMU avec le même seed. Image reproductible, sans interpréteur (ADR-0012).
+
+## 5. Placement de l'API [PROPOSÉ]
+L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute que sur un socket Unix**, exposé dans `mgmt` par montage `nullfs`. Un relais HTTPS dans `mgmt` le publie sur le réseau d'administration. Aucun port réseau ouvert dans `system`.
+
+## Conséquences
+- Remplace la convention `enclave0`/`root` d'ADR-0004 (voir sa révision du 2026-12-12) ; `ops`, `tenant-<nom>`, `svc-<nom>` restent PROPOSÉ pour les Enclaves supplémentaires.
+- `cloison-init` doit implémenter les quatre sélecteurs et le contrôle RFC 1918 du cas mono-interface.
+- [OUVERT] Récupération des métadonnées réseau (datasources HTTP des fournisseurs cloud, ex. `169.254.42.42` chez Scaleway) alors que `system` n'a pas de réseau : lecture depuis `mgmt` ou `edge` et transmission à `system` par socket, ou datasources sans réseau uniquement (NoCloud, config-drive).

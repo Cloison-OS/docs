@@ -6,7 +6,7 @@
 - Une interface physique, un VLAN ou un epair est **déplacé** dans l'Enclave (`ifconfig vlan100 vnet <jail>`) et disparaît de l'hôte.
 - Inter-Enclave : uniquement par **epair filtrés** (équivalent inter-vDom links), donc explicite.
 - Par Enclave : instances BIRD2 / strongSwan / HAProxy propres, limites `rctl`, datasets ZFS dédiés, délégation d'administration (RBAC API).
-- Conventions de nommage [PROPOSÉ] : `enclave0` / `root` (admin, API, audit ; non supprimable), `ops`, `tenant-<nom>`, `svc-<nom>`.
+- Enclaves par défaut [DÉCIDÉ, ADR-0025] : `system` (ID 0, l'hôte, aucune interface), `mgmt` (ID 1, administration), `edge` (ID 2, WAN), non supprimables. Autres Enclaves [PROPOSÉ] : `ops`, `tenant-<nom>`, `svc-<nom>`.
 - Alternatives de nom écartées : Realm, Bastion (connoté accès admin), Domain (trop proche de vDom).
 - API indicative : `POST /enclaves`, attribution d'interfaces, de politiques, de modules.
 

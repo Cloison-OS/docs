@@ -16,5 +16,8 @@ Besoin client fort d'un équivalent **VRF / vDom FortiGate** : séparer sur un m
 ## Conventions [PROPOSÉ]
 `enclave0`/`root` (admin, API, audit, non supprimable), `ops`, `tenant-<nom>`, `svc-<nom>`. Noms écartés : Realm, Bastion, Domain.
 
+## Révision (2026-12-12)
+Les Enclaves par défaut sont fixées par [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) : `system` (ID 0, l'hôte), `mgmt` (ID 1), `edge` (ID 2), toutes non supprimables. La convention `enclave0`/`root` est **REMPLACÉE** ; `ops`, `tenant-<nom>`, `svc-<nom>` restent PROPOSÉ.
+
 ## Conséquences
 Multi-tenant natif (absent d'OPNsense) ; cloisonnement de l'administration (argument BP-028/SecNumCloud) ; API `POST /enclaves`, attribution d'interfaces/politiques/modules par Enclave.

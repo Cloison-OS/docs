@@ -28,6 +28,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` | DÉCIDÉ ; révisé le 2026-12-12 |
 | [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
+| [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves et sélecteurs DÉCIDÉ ; chaîne PROPOSÉ |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
@@ -36,4 +37,5 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 - « Meilleure suite acceptée par le pair, écart documenté » → **REMPLACÉ** par « pas de dégradation » (ADR-0009).
 - « Développement / production » → **Flex / Locked** (ADR-0010).
 - `aegixctl` → **`aegix`** (ADR-0022), puis `aegix` → **`cloison`** (ADR-0022, révision du 2026-12-12).
+- Enclave `enclave0`/`root` → **`system`** (ID 0), plus `mgmt` (ID 1) et `edge` (ID 2) non supprimables (ADR-0025, 2026-12-12).
 - **AegiX OS** → **CloisonOS** (ADR-0023, 2026-12-12) ; `aegix-init`, `aegix-secretd`, namespace `aegix:` → `cloison-init`, `cloison-secretd`, `cloison:`.
