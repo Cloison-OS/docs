@@ -28,7 +28,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` | DÉCIDÉ ; révisé le 2026-12-12 |
 | [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
-| [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves et sélecteurs DÉCIDÉ ; chaîne PROPOSÉ |
+| [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, retrait Python DÉCIDÉ ; reste de la chaîne PROPOSÉ |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).

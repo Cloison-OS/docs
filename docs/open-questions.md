@@ -24,7 +24,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A16 | Chaîne OpenTofu → OpenBAO → token wrappé → cloison-init ; export Git signé | Valider | 0014 |
 | A17 | Audit : Lynis + référentiel BP-028 maison | Valider | 0020 |
 | A18 | Conventions de nommage des Enclaves supplémentaires (`ops`, `tenant-*`, `svc-*`) ; Enclaves par défaut fixées par ADR-0025 | Valider | 0004, 0025 |
-| A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, Ansible phase 0 (prototype) puis artefacts poudriere (phase 1) | Valider | 0025 |
+| A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, contrôle bloquant « aucun interpréteur » en fin de personnalisation, puis artefacts poudriere (cible Locked) | Valider | 0025 |
 | A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | Valider | 0025 |
 | A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
 

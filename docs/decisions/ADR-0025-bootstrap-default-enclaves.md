@@ -1,6 +1,6 @@
 # ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
 
-- **Statut** : Enclaves par défaut, mono-interface et sélecteurs d'interfaces **DÉCIDÉ** (2026-12-12, porteur) ; chaîne de préparation, placement de l'API et syntaxe **PROPOSÉ** ; points marqués OUVERT
+- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; reste de la chaîne de préparation, placement de l'API et syntaxe **PROPOSÉ** ; points marqués OUVERT
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
 
 ## Contexte
@@ -59,9 +59,10 @@ Règles [PROPOSÉ] :
 1. **Image de départ** : dernière RELEASE FreeBSD (15.2 au 2026-12-12), image `BASIC-CLOUDINIT` **ZFS** (`FreeBSD-15.2-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz`). ZFS requis pour les boot environments (ADR-0003, ADR-0017).
 2. **Initialisation** : [HYPOTHÈSE, à vérifier sur l'image] cloud-init assuré par **nuageinit** (base FreeBSD, sans Python), cohérent avec ADR-0012 et la cible `cloison-init`. « Le plus complet possible » = périmètre de nuageinit : utilisateurs, clés SSH, `write_files`, paquets, `runcmd`, réseau.
 3. **QEMU** : seed NoCloud (ISO étiquetée `cidata` : `user-data`, `meta-data`, `network-config`) ; port série sur un socket Unix pour s'y reconnecter ; console multiple (vidéo + série) ; deux `virtio-net` (rang 0 WAN, rang 1 admin).
-4. **Ansible** en deux phases, mêmes rôles :
-   - **Phase 0 — prototype** : playbook appliqué par SSH à la VM (rebranding, durcissement, intégrations). Python y est temporairement présent : image **jamais livrée**, sert à explorer.
-   - **Phase 1 — chaîne cible** : les rôles produisent des **artefacts** (overlay de fichiers, `src.conf`/`make.conf`, liste de paquets, options noyau) consommés par **poudriere** pour construire l'image Flex, testée dans QEMU avec le même seed. Image reproductible, sans interpréteur (ADR-0012).
+4. **Ansible** [DÉCIDÉ, 2026-12-12] : playbook et rôles appliqués par SSH à la VM (rebranding, durcissement, intégrations cibles) pour produire l'image Flex testable.
+   - Python n'est présent que **pendant la personnalisation** ; il est retiré **à la toute fin**, soit hors d'Ansible, soit par Ansible en mode shell sans Python (module `ansible.builtin.raw`).
+   - Dernière étape [PROPOSÉ], en mode `raw` : `pkg autoremove`, suppression des répertoires temporaires d'Ansible, puis **contrôle bloquant** de l'absence d'interpréteur (python, perl, ruby, node, tcl) dans les paquets et le système de fichiers ; échec = image rejetée.
+   - [PROPOSÉ] Cible ultérieure : les mêmes rôles produisent des **artefacts** (overlay de fichiers, `src.conf`/`make.conf`, liste de paquets, options noyau) consommés par **poudriere**, pour une image reproductible construite sans interpréteur à aucun moment (nécessaire pour Locked, ADR-0010).
 
 ## 5. Placement de l'API [PROPOSÉ]
 L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute que sur un socket Unix**, exposé dans `mgmt` par montage `nullfs`. Un relais HTTPS dans `mgmt` le publie sur le réseau d'administration. Aucun port réseau ouvert dans `system`.
