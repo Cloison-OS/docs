@@ -6,7 +6,7 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Clients d'administration : aegix (CLI), Web UI, provider OpenTofu│
+│ Clients d'admin : cloison (CLI), Web UI, provider OpenTofu       │
 │ AWX / Squest, export Git signé                                   │
 ├──────────────────────────────────────────────────────────────────┤
 │ API / control plane (Go, module Caddy) [PROPOSÉ]                 │
@@ -20,9 +20,9 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 │  Dans chaque Enclave : Perimeters (FIB), pf, BIRD2, strongSwan,  │
 │  modules (WAF HAProxy+Coraza+CrowdSec, DNS, DHCP, NTP)           │
 ├──────────────────────────────────────────────────────────────────┤
-│ aegix-secretd (secrets en mémoire, cache scellé) [DÉCIDÉ cible]  │
+│ cloison-secretd (secrets en mémoire, cache scellé) [DÉCIDÉ cible]│
 ├──────────────────────────────────────────────────────────────────┤
-│ FreeBSD RELEASE/STABLE + patchset AegiX minimal (Locked)         │
+│ FreeBSD RELEASE/STABLE + patchset CloisonOS minimal (Locked)     │
 │ ZFS (boot environments, datasets durcis) [PROPOSÉ]               │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -40,9 +40,9 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 | HAProxy + Coraza + CrowdSec | Module WAF | DÉCIDÉ (périmètre fonctionnel initial) |
 | DNS / DHCP / NTP | Modules | DÉCIDÉ (principe), implémentations non choisies |
 | API Go (module Caddy) | Control plane, binaire unique | PROPOSÉ |
-| `aegix` | CLI | DÉCIDÉ (nom) |
-| `aegix-init` | Init cloud-init compatible + namespace `aegix:` | DÉCIDÉ |
-| `aegix-secretd` | Light vault | DÉCIDÉ (cible) |
+| `cloison` | CLI | DÉCIDÉ (nom) |
+| `cloison-init` | Init cloud-init compatible + namespace `cloison:` | DÉCIDÉ |
+| `cloison-secretd` | Light vault | DÉCIDÉ (cible) |
 | Lynis + contrôles BP-028 maison | Audit natif continu | PROPOSÉ |
 | poudriere | Builder (seul endroit avec interpréteurs) | DÉCIDÉ |
 
@@ -53,13 +53,13 @@ OpenTofu ──► infra CSP (VPC, instances, Flexible IP)
    │
    ├──► dépôt des secrets dans OpenBAO                         [PROPOSÉ]
    │
-   └──► user-data #cloud-config + aegix: (socle, sans secret)  [DÉCIDÉ]
+   └──► user-data #cloud-config + cloison: (socle, sans secret)  [DÉCIDÉ]
              │
              ▼
-        aegix-init (premier boot)
+        cloison-init (premier boot)
              ├─ vérifie la signature de la dernière bonne config [PROPOSÉ]
              ├─ applique la config via l'API (mêmes validations)
-             └─ token wrappé à usage unique ─► OpenBAO ─► aegix-secretd [PROPOSÉ]
+             └─ token wrappé à usage unique ─► OpenBAO ─► cloison-secretd [PROPOSÉ]
              ▼
         Firewall opérationnel et conforme dès le premier boot
 ```

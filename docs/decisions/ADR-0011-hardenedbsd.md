@@ -12,5 +12,5 @@ Bus factor critique (~2 contributeurs actifs, dont Shawn Webb) ; synchronisation
 ## Proposition
 - Base **FreeBSD RELEASE/STABLE** (équipe sécurité, FreeBSD Foundation).
 - **poudriere propre** : patch et rebuild des ports nous-mêmes en cas de CVE.
-- **Patchset AegiX minimal et rebasable** pour Locked, reprenant sélectivement des durcissements HBSD (restrictions sysctl/ptrace, auto-init des variables, éléments PaX NOEXEC/MPROTECT). Règle : patch noyau seulement s'il n'existe aucun équivalent en configuration ou en compilation.
+- **Patchset CloisonOS minimal et rebasable** pour Locked, reprenant sélectivement des durcissements HBSD (restrictions sysctl/ptrace, auto-init des variables, éléments PaX NOEXEC/MPROTECT). Règle : patch noyau seulement s'il n'existe aucun équivalent en configuration ou en compilation.
 - FreeBSD intègre déjà ASLR par défaut, PIE, options W^X.

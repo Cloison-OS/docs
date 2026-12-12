@@ -21,13 +21,13 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A13 | Compte brise-glace console uniquement (pas web) | Valider | 0018 |
 | A14 | WebAuthn dès la v1 (coût faible), FQDN obligatoire | Valider | 0018 |
 | A15 | API/CLI sans mot de passe, mTLS/OIDC, jetons statiques Flex seulement | Valider | 0018 |
-| A16 | Chaîne OpenTofu → OpenBAO → token wrappé → aegix-init ; export Git signé | Valider | 0014 |
+| A16 | Chaîne OpenTofu → OpenBAO → token wrappé → cloison-init ; export Git signé | Valider | 0014 |
 | A17 | Audit : Lynis + référentiel BP-028 maison | Valider | 0020 |
 | A18 | Conventions de nommage d'Enclaves (`enclave0`/`root`, `ops`, `tenant-*`, `svc-*`) | Valider | 0004 |
 
 ## B. Questions sans réponse
 
-1. **Marque** : antériorité INPI/EUIPO classes 9/42 (société « Aegix » sur cybersectools.com) ; domaines ; org GitHub.
+1. **Marque CloisonOS** (ADR-0023) : recherche d'antériorité par un conseil en propriété industrielle (INPI, EUIPO, OMPI, recherche phonétique UE) ; caractère descriptif de « cloison » ; réservation des domaines `cloisonos` et de l'organisation GitHub `cloisonos`. *(La question « Aegix » est close : nom remplacé.)*
 2. **Scaleway multi-AZ** : mécanisme de bascule (DNS, BGP, LB) avec Flexible IP zonale.
 3. **vTPM Scaleway** (et OVH) : disponibilité.
 4. **RFC 8229** : support strongSwan actuel et clients (Windows, Android, macOS, iOS) ; client à recommander.

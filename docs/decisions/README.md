@@ -1,10 +1,10 @@
 # Index des décisions (ADR)
 
-Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut). Date de toutes les entrées : 2026-12-11.
+Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut). Date des entrées : 2026-12-11, sauf mention contraire.
 
 | ADR | Sujet | Statut |
 |---|---|---|
-| [0001](ADR-0001-branding.md) | Nom AegiX OS, slogan | DÉCIDÉ (vérif marque OUVERT) |
+| [0001](ADR-0001-branding.md) | Nom AegiX OS, slogan | **REMPLACÉ** par 0023 (2026-12-12) |
 | [0002](ADR-0002-base-os-freebsd.md) | Base FreeBSD, NixOS rejeté | DÉCIDÉ |
 | [0003](ADR-0003-filesystem-zfs.md) | ZFS | PROPOSÉ |
 | [0004](ADR-0004-isolation-enclaves.md) | Enclaves = VNET jails | DÉCIDÉ ; nommage PROPOSÉ |
@@ -17,15 +17,16 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base | PROPOSÉ |
 | [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |
 | [0013](ADR-0013-api-language.md) | API en Go (module Caddy) | PROPOSÉ |
-| [0014](ADR-0014-aegix-init.md) | aegix-init (Go) | DÉCIDÉ ; chaîne secrets PROPOSÉ |
-| [0015](ADR-0015-secrets-management.md) | aegix-secretd, cache scellé, KEK | Cible DÉCIDÉ ; clés PROPOSÉ |
+| [0014](ADR-0014-cloison-init.md) | cloison-init (Go) | DÉCIDÉ ; chaîne secrets PROPOSÉ |
+| [0015](ADR-0015-secrets-management.md) | cloison-secretd, cache scellé, KEK | Cible DÉCIDÉ ; clés PROPOSÉ |
 | [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (break-glass) ; détails PROPOSÉ |
 | [0017](ADR-0017-backup-rollback-console.md) | Backup, rollback, console fermée | Exigences DÉCIDÉ ; mise en œuvre PROPOSÉ |
 | [0018](ADR-0018-authentication.md) | Authentification | Mixte (voir tableau) |
 | [0019](ADR-0019-remote-access-vpn.md) | VPN d'accès distant IKEv2 | Pas de VPN SSL DÉCIDÉ ; chaîne PROPOSÉ |
 | [0020](ADR-0020-audit-compliance.md) | Audit, BP-028 niveau E | Objectif DÉCIDÉ ; outillage PROPOSÉ |
 | [0021](ADR-0021-deployment-target-scaleway.md) | Scaleway 2 AZ, Flexible IP | HYPOTHÈSE |
-| [0022](ADR-0022-tooling-names.md) | CLI `aegix`, démons `aegix-*` | DÉCIDÉ |
+| [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` | DÉCIDÉ ; révisé le 2026-12-12 |
+| [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
@@ -33,4 +34,5 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 - `ipsec_binding` comme attribut du Perimeter → remplacé par le mode porté par le **binding** (ADR-0006).
 - « Meilleure suite acceptée par le pair, écart documenté » → **REMPLACÉ** par « pas de dégradation » (ADR-0009).
 - « Développement / production » → **Flex / Locked** (ADR-0010).
-- `aegixctl` → **`aegix`** (ADR-0022).
+- `aegixctl` → **`aegix`** (ADR-0022), puis `aegix` → **`cloison`** (ADR-0022, révision du 2026-12-12).
+- **AegiX OS** → **CloisonOS** (ADR-0023, 2026-12-12) ; `aegix-init`, `aegix-secretd`, namespace `aegix:` → `cloison-init`, `cloison-secretd`, `cloison:`.

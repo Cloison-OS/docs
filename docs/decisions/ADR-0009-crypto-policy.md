@@ -3,7 +3,7 @@
 - **Statut** : DÉCIDÉ (2026-12-11)
 
 ## Décision
-- AegiX **ne propose pas et ne compile pas** de protocoles dont la survie, la sécurité ou le durcissement posent problème : **IKEv1**, DES/3DES, MD5, SHA-1, groupes DH < 2048, etc.
+- CloisonOS **ne propose pas et ne compile pas** de protocoles dont la survie, la sécurité ou le durcissement posent problème : **IKEv1**, DES/3DES, MD5, SHA-1, groupes DH < 2048, etc.
 - Uniquement des suites **solides et validées ANSSI**. **Aucune dégradation** : un pair qui n'accepte pas une suite conforme ne monte pas ; l'API le **refuse à la déclaration**.
 - S'applique à **Flex comme à Locked** (socle commun non négociable).
 

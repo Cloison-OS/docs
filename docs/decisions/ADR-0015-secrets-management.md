@@ -1,15 +1,15 @@
-# ADR-0015 — Gestion des secrets : aegix-secretd, cache scellé, KEK
+# ADR-0015 — Gestion des secrets : cloison-secretd, cache scellé, KEK
 
-- **Statut** : cible `aegix-secretd` + cache local scellé obligatoire **DÉCIDÉ** ; schéma de clés **PROPOSÉ** (contre-proposition au schéma du porteur, en attente)
+- **Statut** : cible `cloison-secretd` + cache local scellé obligatoire **DÉCIDÉ** ; schéma de clés **PROPOSÉ** (contre-proposition au schéma du porteur, en attente)
 - **Liens** : [security-model.md §1](../architecture/security-model.md)
 
 ## Décidé
 - Pas de secret en clair au repos ; injection en mémoire (VICI, HAProxy runtime API, include BIRD sur tmpfs).
-- `aegix-secretd` (Go, mlock, socket Unix, politique par Enclave, Capsicum) ; OpenBAO source de vérité ; cache avec leases.
+- `cloison-secretd` (Go, mlock, socket Unix, politique par Enclave, Capsicum) ; OpenBAO source de vérité ; cache avec leases.
 - **Cache local scellé toujours requis** (OpenBAO potentiellement injoignable au boot).
 
 ## Proposition du porteur
-Clé symétrique CBC compilée dans `aegix-secretd` ; 2 slots numérotés ; rotation à chaque release ; rechiffrement à la montée de version ; source externe OpenBAO/Vault optionnelle.
+Clé symétrique CBC compilée dans `cloison-secretd` ; 2 slots numérotés ; rotation à chaque release ; rechiffrement à la montée de version ; source externe OpenBAO/Vault optionnelle.
 
 ## Contre-proposition [PROPOSÉ]
 - Garder la rotation 2 slots + rechiffrement.

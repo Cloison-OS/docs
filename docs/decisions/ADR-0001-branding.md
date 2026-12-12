@@ -1,6 +1,6 @@
 # ADR-0001 — Nom du produit : AegiX OS
 
-- **Statut** : DÉCIDÉ (2026-12-11)
+- **Statut** : DÉCIDÉ (2026-12-11), **REMPLACÉ** le 2026-12-12 par [ADR-0023](ADR-0023-branding-cloisonos.md) (CloisonOS)
 - **Liens** : ADR-0022 (nommage des outils)
 
 ## Contexte

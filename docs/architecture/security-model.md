@@ -14,14 +14,14 @@ Aucun secret au repos en clair ; chaque démon reçoit ses secrets **en mémoire
 
 À faire : cartographier quels démons acceptent l'injection en mémoire (fixe la faisabilité).
 
-### 1.2 `aegix-secretd` [DÉCIDÉ — cible]
+### 1.2 `cloison-secretd` [DÉCIDÉ — cible]
 - Démon Go ; secrets en mémoire (`mlock`, pas de core dump) ; distribution par **socket Unix** avec **politique par Enclave** (un jail ne voit que ses secrets), Capsicum.
 - Source de vérité : **OpenBAO** ; `secretd` = cache avec leases, rafraîchi, révocable à distance. Pas d'OpenBAO complet embarqué.
 - **Cache local scellé toujours requis** (DÉCIDÉ) : OpenBAO peut être injoignable au boot, l'appliance portant elle-même le réseau.
 - Locked : `secretd` obligatoire, aucun secret sur disque. Flex : `secretd` aussi, fallback fichier chiffré toléré [PROPOSÉ].
 
 ### 1.3 Clés du cache scellé
-Proposition du porteur : clé symétrique **CBC compilée** dans `aegix-secretd`, **2 slots** numérotés (nouvelle + précédente), rotation à chaque release, rechiffrement à la montée de version ; source externe OpenBAO/Vault au choix du client.
+Proposition du porteur : clé symétrique **CBC compilée** dans `cloison-secretd`, **2 slots** numérotés (nouvelle + précédente), rotation à chaque release, rechiffrement à la montée de version ; source externe OpenBAO/Vault au choix du client.
 
 Contre-proposition [PROPOSÉ — en attente] :
 - **Garder** la rotation 2 slots numérotés + rechiffrement à la montée.
@@ -35,7 +35,7 @@ Référence FortiGate : clé statique commune (CVE-2019-6693) ; `private-data-en
 
 ### 1.4 Standalone sans vault ni pair [PROPOSÉ]
 1. **vTPM/TPM** auto-détecté et activé.
-2. Sinon KEK locale verrouillée par couches : lisible **uniquement par l'uid dédié de `aegix-secretd`** (MAC `mac_bsdextended`/ugidfw) ; **securelevel ≥ 2** (pas d'écriture disque brute, pas de chargement de module, pf/MAC figés, fichiers `schg`) ; dataset ZFS dédié démonté après chargement. Limite : protège d'un compromis logiciel à chaud, **pas d'un snapshot disque**.
+2. Sinon KEK locale verrouillée par couches : lisible **uniquement par l'uid dédié de `cloison-secretd`** (MAC `mac_bsdextended`/ugidfw) ; **securelevel ≥ 2** (pas d'écriture disque brute, pas de chargement de module, pf/MAC figés, fichiers `schg`) ; dataset ZFS dédié démonté après chargement. Limite : protège d'un compromis logiciel à chaud, **pas d'un snapshot disque**.
 3. Option : **unseal opérateur** à la console (passphrase ou clé PIV/FIDO), incompatible avec un reboot sans intervention.
 
 ## 2. Modèle de privilèges
@@ -68,7 +68,7 @@ Propositions [PROPOSÉ] :
 - **WebAuthn** (passkeys + clés physiques) presque gratuit en Go (`go-webauthn`), y compris sans SSO ; exige un **FQDN** stable (RP ID, ex. `fw-par1-a.mgmt.client.fr`), sinon seul le bloc local + TOTP fonctionne.
 - **Compte brise-glace initial** : hash **argon2id** (ou bcrypt) défini par cloud-init, phrase de passe longue, **sans TOTP**, **console uniquement** (éventuellement interface de management locale, jamais une interface exposée), **alerte à chaque usage + rotation forcée**. Couvre notamment la dérive d'horloge quand NTP tombe.
 - **Console** (série/KVM/noVNC, sans presse-papier, hors ligne) : brise-glace ou compte + TOTP ; **passkey impossible** ; privilégier des phrases de passe.
-- **API/CLI : jamais de mot de passe**. Humains : `aegix login` via **OIDC device flow** (si SSO) ou compte local + TOTP → **jeton court** (15–60 min) avec RBAC. Automatisation (provider OpenTofu, AWX, Squest) : **mTLS à courte durée** (PKI OpenBAO) ou **OIDC client credentials**, scopés par Enclave et rôle. Jetons statiques : **Flex uniquement** (et standalone sans PKI), expiration obligatoire, périmètre restreint, révocables. **Pas de SSH en Locked.**
+- **API/CLI : jamais de mot de passe**. Humains : `cloison login` via **OIDC device flow** (si SSO) ou compte local + TOTP → **jeton court** (15–60 min) avec RBAC. Automatisation (provider OpenTofu, AWX, Squest) : **mTLS à courte durée** (PKI OpenBAO) ou **OIDC client credentials**, scopés par Enclave et rôle. Jetons statiques : **Flex uniquement** (et standalone sans PKI), expiration obligatoire, périmètre restreint, révocables. **Pas de SSH en Locked.**
 
 ## 5. VPN d'accès distant
 

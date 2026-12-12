@@ -1,10 +1,10 @@
-# AGENTS.md — AegiX OS
+# AGENTS.md — CloisonOS
 
 Instructions pour tout agent de développement ou de rédaction (outil-agnostique). En cas d'écart, les ADR de [docs/decisions/](docs/decisions/README.md) font foi.
 
 ## Projet
 
-AegiX OS : distribution routeur/firewall dérivée de FreeBSD, durcie (SecNumCloud, ANSSI BP-028 niveau E), API First, déployée as-code. Phase de conception, pas encore de code.
+CloisonOS : distribution routeur/firewall dérivée de FreeBSD, durcie (SecNumCloud, ANSSI BP-028 niveau E), API First, déployée as-code. Phase de conception, pas encore de code.
 
 ## Avant d'agir
 
@@ -20,10 +20,10 @@ AegiX OS : distribution routeur/firewall dérivée de FreeBSD, durcie (SecNumClo
 - Aucun interpréteur (python, perl, ruby, node, tcl) dans l'image appliance.
 - Enclave = VNET jail ; Perimeter obligatoire ; `default` auto, non supprimable ; les tunnels ne quittent jamais `default` (SA 0/0, seule la sonde ICMP `203.0.113.254/32` autorisée).
 - Modes de binding : `shared` (défaut) et `dedicated`.
-- Aucun secret dans cloud-init ; cache local scellé obligatoire ; `aegix-secretd` cible.
+- Aucun secret dans cloud-init ; cache local scellé obligatoire ; `cloison-secretd` cible.
 - Pas de break-glass en Locked ; recours = rebuild à la dernière bonne configuration connue.
 - TOTP natif sur tous les comptes de gestion ou d'accès.
-- CLI `aegix` ; démons `aegix-*`.
+- CLI `cloison` ; démons `cloison-*`.
 
 ## Conventions
 
@@ -39,7 +39,7 @@ README.md            vision, plan du corpus
 AGENTS.md            ce fichier
 docs/glossary.md
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model
-docs/decisions/      ADR-0001 … ADR-0022 + index
+docs/decisions/      ADR-0001 … ADR-0023 + index
 docs/open-questions.md
 docs/backlog.md
 docs/history/        journal chronologique de la conception

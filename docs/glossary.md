@@ -2,7 +2,8 @@
 
 | Terme | Définition |
 |---|---|
-| **AegiX OS** | Nom du produit (ex-« FWA »). Slogan « No need for a plan B ». |
+| **CloisonOS** | Nom du produit depuis le 2026-12-12 (ADR-0023), ex-« AegiX OS », ex-« FWA ». Slogan « No need for a plan B ». |
+| **Cloisonnement** | Terme ANSSI de séparation des systèmes ; principe porté par les Enclaves et les Perimeters, et origine du nom du produit. |
 | **Flex** | Flavor de release à durcissement par configuration (minimum compilé). Jamais présentée comme conforme BP-028 E. |
 | **Locked** | Flavor de release à durcissement compilé ; seule une marge de configuration raisonnable reste ouverte. |
 | **Enclave** | Unité d'isolation, implémentée par un **VNET jail** : pile réseau complète (interfaces, routes, ARP, pf, sysctl). Équivalent vDom FortiGate. Conventions proposées : `enclave0`/`root` (admin, API, audit, non supprimable), `ops`, `tenant-<nom>`, `svc-<nom>`. |
@@ -18,9 +19,9 @@
 | **`require_mode`** | Attribut proposé de Perimeter (`dedicated`) exigeant la séparation cryptographique ; refuse les tunnels cloud. |
 | **Peer profile** | Profil de pair au niveau tunnel décrivant ses capacités (TS, CHILD_SA, routage, BFD, suite crypto). |
 | **`on_delete: rebind_default`** | Option explicite de suppression d'un Perimeter ayant des bindings. |
-| **`aegix`** | CLI d'administration (humains). |
-| **`aegix-init`** | Agent Go d'initialisation, compatible avec un sous-ensemble de `#cloud-config`, avec namespace `aegix:`. |
-| **`aegix-secretd`** | « Light vault » Go : secrets en mémoire, politique par Enclave, cache OpenBAO, cache local scellé. |
+| **`cloison`** | CLI d'administration (humains). |
+| **`cloison-init`** | Agent Go d'initialisation, compatible avec un sous-ensemble de `#cloud-config`, avec namespace `cloison:`. |
+| **`cloison-secretd`** | « Light vault » Go : secrets en mémoire, politique par Enclave, cache OpenBAO, cache local scellé. |
 | **DEK / KEK** | Data Encryption Key / Key Encryption Key (hiérarchie proposée pour le cache scellé). |
 | **Pepper** | Valeur compilée par release, proposée comme facteur additionnel HKDF, jamais comme clé seule. |
 | **Dernière bonne configuration connue** | Configuration déclarative signée et versionnée servant de cible au rebuild (PRA). |
