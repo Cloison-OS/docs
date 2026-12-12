@@ -1,36 +1,76 @@
 # AGENTS.md — CloisonOS
 
-Instructions pour tout agent de développement ou de rédaction (outil-agnostique). En cas d'écart, les ADR de [docs/decisions/](docs/decisions/README.md) font foi.
+Instructions pour tout agent de développement ou de rédaction (outil-agnostique). Lire ce fichier en entier, puis [docs/decisions/README.md](docs/decisions/README.md) et [docs/open-questions.md](docs/open-questions.md) avant toute proposition. En cas d'écart, les ADR de [docs/decisions/](docs/decisions/README.md) font foi.
 
 ## Projet
 
-CloisonOS : distribution routeur/firewall dérivée de FreeBSD, durcie (SecNumCloud, ANSSI BP-028 niveau E), API First, déployée as-code. Phase de conception, pas encore de code.
+- **CloisonOS** : distribution routeur/firewall dérivée de **FreeBSD**, durcie (cible **SecNumCloud**, **ANSSI BP-028 niveau E** adapté à FreeBSD), **API First**, déployée as-code. Slogan : « No need for a plan B ».
+- Stack : FreeBSD RELEASE/STABLE, ZFS, pf, BIRD2, strongSwan (IKEv2 seul). Pas de VPN SSL. Modules : WAF (HAProxy + Coraza + CrowdSec), DNS, DHCP, NTP.
+- Isolation : **Enclave** (VNET jail) → **Perimeter** (FIB, portée de routage/NAT/filtrage) ← **binding** (mode `shared` | `dedicated`) → **Tunnel**.
+- Releases : **CloisonOS Flex** (durcissement par configuration) / **CloisonOS Locked** (durcissement compilé).
+- Outils : CLI `cloison`, démons `cloison-*` (`cloison-init`, `cloison-secretd`), API en Go (proposé).
+- Phase : **conception**, pas encore de code.
 
-## Avant d'agir
+## Doctrine « zéro improvisation »
 
-1. Lire `docs/decisions/README.md` (statuts), `docs/open-questions.md`, `docs/glossary.md`.
-2. Ne jamais contredire une décision **DÉCIDÉ** ; ne jamais présenter une proposition **PROPOSÉ** comme acquise.
-3. Vérifier toute information externe (versions, offres cloud, support de protocoles) : les notes datent du 2026-12-11.
+1. **Tout est déclaré, validé, tracé.** L'API calcule les mécanismes (TS IPsec, reqid, FIB, règles pf, filtres BIRD) à partir d'une **intention** ; l'humain ne manipule jamais les mécanismes à la main.
+2. **Refuser à la déclaration, jamais découvrir en production.** Toute incompatibilité (mode non supporté par un pair, recouvrement de préfixes, suite crypto non conforme) est rejetée par l'API avec un message clair.
+3. **Aucun effet de bord.** Une action destructive précise son sort (ex. `on_delete: rebind_default`) et est auditée.
+4. **Ce qui n'est pas compilé ne peut pas être activé.** Le durcissement compilé prime sur l'option désactivée.
+5. **Sortir du cadre est possible, jamais invisible** (ex. profil `custom` marqué « non validé » dans l'audit ; flavor Flex jamais présentée comme conforme BP-028 E).
+6. **Reconstruire plutôt que réparer** : en Locked, le recours est le rebuild à la dernière bonne configuration connue.
 
 ## Invariants (DÉCIDÉ)
 
-- Base FreeBSD ; pas de NixOS.
-- Crypto ANSSI uniquement, sans dégradation ; IKEv1 et algorithmes faibles ni proposés ni compilés (Flex comme Locked).
-- Pas de VPN SSL.
-- Aucun interpréteur (python, perl, ruby, node, tcl) dans l'image appliance.
-- Enclave = VNET jail ; Perimeter obligatoire ; `default` auto, non supprimable ; les tunnels ne quittent jamais `default` (SA 0/0, seule la sonde ICMP `203.0.113.254/32` autorisée).
-- Modes de binding : `shared` (défaut) et `dedicated`.
-- Aucun secret dans cloud-init ; cache local scellé obligatoire ; `cloison-secretd` cible.
-- Pas de break-glass en Locked ; recours = rebuild à la dernière bonne configuration connue.
-- TOTP natif sur tous les comptes de gestion ou d'accès.
-- CLI `cloison` ; démons `cloison-*`.
+- Base **FreeBSD** (NixOS rejeté).
+- **Aucun protocole ni algorithme faible ou obsolète proposé ou compilé** : pas d'IKEv1, DES/3DES, MD5, SHA-1, DH < 2048… Suites **ANSSI** uniquement, **aucune dégradation** : un pair non conforme est refusé à la déclaration. Vaut pour **Flex et Locked**.
+- **Pas de VPN SSL.**
+- **Aucun interpréteur sur l'appliance** (python, perl, ruby, node, tcl) : uniquement sur le builder poudriere. Réduction maximale de la surface (`src.conf` `WITHOUT_*` massif, inventaire justifié binaire par binaire).
+- **Enclave = VNET jail.** **Perimeter obligatoire** ; `default` créé automatiquement par Enclave, non supprimable.
+- **Les tunnels ne quittent jamais le Perimeter `default`** : SA 0/0 permanente, seul l'ICMP echo-request vers la sonde `203.0.113.254/32` est autorisé, le reste est rejeté et journalisé.
+- Modes de binding : **`shared`** (SA partagée, routage par tag, défaut) et **`dedicated`** (SA dédiée, séparation cryptographique). `strict`, `passthrough`, `transparent` sont **rejetés**.
+- **Aucun secret dans cloud-init.** Cache local scellé de secrets **toujours** présent ; `cloison-secretd` cible.
+- **Pas de break-glass en Locked** ; recours = reconstruction à la dernière bonne configuration connue.
+- **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance.
+- Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 
-## Conventions
+## Conventions de statut
 
-- Langue : français ; identifiants techniques en anglais.
-- Statuts : DÉCIDÉ, PROPOSÉ, HYPOTHÈSE, REJETÉ, REMPLACÉ, OUVERT (définitions ci-dessous).
-- Toute modification de décision : nouvel ADR ou section « Révision » datée, mise à jour de l'index et des questions ouvertes.
+| Statut | Sens |
+|---|---|
+| **DÉCIDÉ** | Validé explicitement par le porteur du projet (GuismoJames). |
+| **PROPOSÉ** | Proposition non encore validée par le porteur. Ne jamais la présenter comme une décision. |
+| **HYPOTHÈSE** | Hypothèse de travail retenue pour avancer, sans validation formelle. |
+| **REJETÉ** | Écarté, avec la raison. Ne pas re-proposer sans élément nouveau. |
+| **REMPLACÉ** | Supplanté par une décision ultérieure (le document indique laquelle). |
+| **OUVERT** | Question sans réponse, à instruire. |
+
+Règles :
+- Ne jamais transformer un PROPOSÉ en DÉCIDÉ sans validation explicite du porteur ; consigner la date et la source.
+- Respecter les remplacements : en cas de doute, l'ADR le plus récent fait foi, et les journaux de [docs/history/](docs/history/2026-12-11-design-session.md) donnent l'ordre chronologique.
+- Une décision modifiée donne un **nouvel ADR** ou une section « Révision » datée ; on ne réécrit pas l'historique. Mettre à jour l'index et `open-questions.md` dans le même changement.
+
+## Reprendre le travail
+
+1. Lire [docs/decisions/README.md](docs/decisions/README.md) (index et statuts), [docs/open-questions.md](docs/open-questions.md) et [docs/glossary.md](docs/glossary.md).
+2. Les questions ouvertes sont les arbitrages attendus du porteur : les présenter avec **une recommandation**, pas une liste d'options neutres.
+3. Choisir dans [docs/backlog.md](docs/backlog.md) ; premiers livrables attendus : ADR consolidé, matrice BP-028 → FreeBSD, inventaire de la base minimale.
+4. **Vérifier** toute affirmation dépendant de l'état du monde (versions, support RFC 8229, vTPM Scaleway, état HardenedBSD, offres cloud) avant de l'écrire : les notes datent du 2026-12-11.
+
+## Style
+
+- Rédaction en **français**, identifiants techniques en **anglais** (`Enclave`, `Perimeter`, `binding`, `shared`, `remote_prefixes`, `exposures`…).
+- Interlocuteur : lead solution architect senior, souveraineté cloud. Être **concis, précis, argumenté**, donner une recommandation tranchée.
+- Relier chaque proposition aux exigences : BP-028 niveau E, SecNumCloud, délai de patch CVE, PRA, intégration OpenTofu / Ansible-AWX / Squest / Kubernetes / OpenBao.
 - Les configurations sont décrites par **intention** (YAML déclaratif) ; l'API dérive les mécanismes.
+
+## Pièges connus
+
+- `default` désigne le **Perimeter** par défaut ; le profil de pair « default » de la liste initiale est **proposé** à renommer `generic-ikev2` pour éviter la confusion.
+- La sonde `203.0.113.254/32` (TEST-NET-3) doit être annoncée en BGP et acceptée par les filtres du pair (risque de filtre bogon) ; elle est surchargeable par Enclave.
+- Les VPN cloud (Azure route-based, AWS, Scaleway) n'offrent qu'une paire de SA : **`dedicated` impossible** face à eux.
+- WebAuthn exige un **FQDN** (RP ID) ; impossible sur console série/noVNC.
+- Le nombre de FIB (`net.fibs`) est fixé au boot : pool alloué par l'API.
 
 ## Structure
 
@@ -39,7 +79,7 @@ README.md            vision, plan du corpus
 AGENTS.md            ce fichier
 docs/glossary.md
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model
-docs/decisions/      ADR-0001 … ADR-0023 + index
+docs/decisions/      ADR-0001 … ADR-0024 + index
 docs/open-questions.md
 docs/backlog.md
 docs/history/        journal chronologique de la conception
