@@ -26,9 +26,9 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A18 | Conventions de nommage des Enclaves supplémentaires (`ops`, `tenant-*`, `svc-*`) ; Enclaves par défaut fixées par ADR-0025 | Valider | 0004, 0025 |
 | A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, contrôle bloquant « aucun interpréteur » en fin de personnalisation, puis artefacts poudriere (cible Locked) | Valider | 0025 |
 | A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | Valider | 0025 |
+| A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
 | A22 | Générateur de secrets : alphabet `[A-Za-z0-9]`, 64 car. par défaut (plancher 22), contraintes par profil, contournement limité à la robustesse et toujours visible | Valider | 0026 |
 | A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | Valider | 0026 |
-| A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
 
 ## B. Questions sans réponse
 
