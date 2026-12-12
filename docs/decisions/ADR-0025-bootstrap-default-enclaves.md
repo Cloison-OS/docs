@@ -52,12 +52,13 @@ cloison:
 Règles [PROPOSÉ] :
 - Chaque sélecteur doit désigner **exactement une** interface ; zéro ou plusieurs correspondances, ou une interface revendiquée par deux Enclaves : **refus** au démarrage, appliance maintenue sur la console fermée avec le diagnostic (doctrine « refuser à la déclaration »).
 - Sans déclaration : `byOrder`, rang 0 → `edge`, rang 1 → `mgmt` ; une seule interface → `mgmt` (§ 2).
+- Correspondance avec nuageinit (`network.ethernets.<id>.match`) : `byMAC` ↔ `macaddress`, `byName` ↔ `name`, `byOrder` ↔ `driver` (pilote + numéro d'unité, motifs Lua). **`byAddress` n'a pas d'équivalent** : extension propre à `cloison-init`.
 - `byOrder` suit l'ordre d'énumération du pilote (numéro d'unité : `vtnet0`, `vtnet1`…). [OUVERT] Comportement avec des pilotes différents sur une même instance.
 - [OUVERT] Résolution de `byAddress` sans trafic dans `system` : proposition, découverte DHCP dans une jail VNET transitoire, puis déplacement de l'interface vers l'Enclave cible.
 
 ## 4. Chaîne de préparation [PROPOSÉ]
 1. **Image de départ** : dernière RELEASE FreeBSD (15.2 au 2026-12-12), image `BASIC-CLOUDINIT` **ZFS** (`FreeBSD-15.2-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz`). ZFS requis pour les boot environments (ADR-0003, ADR-0017).
-2. **Initialisation** : [HYPOTHÈSE, à vérifier sur l'image] cloud-init assuré par **nuageinit** (base FreeBSD, sans Python), cohérent avec ADR-0012 et la cible `cloison-init`. « Le plus complet possible » = périmètre de nuageinit : utilisateurs, clés SSH, `write_files`, paquets, `runcmd`, réseau.
+2. **Initialisation** : cloud-init assuré par **nuageinit** (base FreeBSD, Lua via `flua`, sans Python), cohérent avec ADR-0012 et la cible `cloison-init`. **Vérifié le 2026-12-12** sur l'image 15.2 (banc QEMU) : `users` (avec `doas`/`sudo` par utilisateur), `ssh_authorized_keys`, `packages`, `package_update`, `write_files`, `runcmd`, `bootcmd`, `network`, `mounts`, `ntp`, `ca_certs`, `timezone`, `resolv_conf`, `power_state`, `phone_home`, `chpasswd`… Le disque est agrandi au premier boot ; la base est gérée par **pkgbase** (dépôt `FreeBSD-base`).
 3. **QEMU** : seed NoCloud (ISO étiquetée `cidata` : `user-data`, `meta-data`, `network-config`) ; port série sur un socket Unix pour s'y reconnecter ; console multiple (vidéo + série) ; deux `virtio-net` (rang 0 WAN, rang 1 admin).
 4. **Ansible** [DÉCIDÉ, 2026-12-12] : playbook et rôles appliqués par SSH à la VM (rebranding, durcissement, intégrations cibles) pour produire l'image Flex testable.
    - Python n'est présent que **pendant la personnalisation** ; il est retiré **à la toute fin**, soit hors d'Ansible, soit par Ansible en mode shell sans Python (module `ansible.builtin.raw`).

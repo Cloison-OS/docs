@@ -46,5 +46,5 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 14. **`byAddress`** : résolution sans trafic dans `system` (jail de découverte transitoire ?).
 15. **`byOrder`** avec des pilotes réseau différents sur une même instance.
 16. **Métadonnées cloud** par HTTP alors que `system` n'a pas de réseau : relais depuis `mgmt`/`edge` ou datasources sans réseau seulement.
-17. **nuageinit** : confirmer qu'il équipe l'image BASIC-CLOUDINIT 15.2 et son périmètre exact.
+17. ~~**nuageinit** : présence dans l'image 15.2~~ → **confirmé** le 2026-12-12 (ADR-0025 § 4). Reste : `flua` (B7) est l'interpréteur de nuageinit ; à remplacer par `cloison-init` (Go) dans l'image finale.
 18. **Graphie du logo** (ADR-0023, docs/brand) : « Cloison-OS » sur le logo, « CloisonOS » comme nom de produit ; unifier ou acter. Variante du logo pour fond sombre.
