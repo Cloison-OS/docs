@@ -1,0 +1,41 @@
+# Questions ouvertes et propositions en attente
+
+Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
+
+## A. Propositions en attente de validation
+
+| # | Sujet | Recommandation | ADR |
+|---|---|---|---|
+| A1 | API en Go (module Caddy) + helpers Rust/C Capsicum, Node.js écarté | Valider Go | 0013 |
+| A2 | HardenedBSD inspiration seulement ; FreeBSD + poudriere + patchset minimal | Valider | 0011 |
+| A3 | Schéma de clés : AEAD, KEK par appliance, pepper HKDF, unseal par pair par défaut | Valider (remplace CBC + clé compilée) | 0015 |
+| A4 | Standalone : vTPM > KEK uid secretd + securelevel ≥ 2 > unseal opérateur | Valider | 0015 |
+| A5 | Profils de pairs : traits, versionnage + CI, nommage `vendor-produit-mode`, `default` → `generic-ikev2`, `custom` « non validé » | Valider ; arrêter la liste finale | 0008 |
+| A6 | Compatibilité au niveau tunnel + `require_mode: dedicated` | Valider | 0008 |
+| A7 | Étagement routage Enclave / Tunnel / Binding, BIRD2 tables + pipes | Valider | 0007 |
+| A8 | Objet binding N:N, garde-fous API, `on_delete: rebind_default` | Valider formellement | 0006 |
+| A9 | Modalités Flex/Locked (arbre unique, CI double, flavor visible, promotion) | Valider | 0010 |
+| A10 | ZFS | Valider | 0003 |
+| A11 | Ne pas renommer root ; détails Locked/Flex | Valider | 0016 |
+| A12 | Backup : S3 Object Lock par défaut, Git/SSH, SFTP, **FTPS exclu** ; flux secrets `age` | Valider l'exclusion FTPS | 0017 |
+| A13 | Compte brise-glace console uniquement (pas web) | Valider | 0018 |
+| A14 | WebAuthn dès la v1 (coût faible), FQDN obligatoire | Valider | 0018 |
+| A15 | API/CLI sans mot de passe, mTLS/OIDC, jetons statiques Flex seulement | Valider | 0018 |
+| A16 | Chaîne OpenTofu → OpenBAO → token wrappé → aegix-init ; export Git signé | Valider | 0014 |
+| A17 | Audit : Lynis + référentiel BP-028 maison | Valider | 0020 |
+| A18 | Conventions de nommage d'Enclaves (`enclave0`/`root`, `ops`, `tenant-*`, `svc-*`) | Valider | 0004 |
+
+## B. Questions sans réponse
+
+1. **Marque** : antériorité INPI/EUIPO classes 9/42 (société « Aegix » sur cybersectools.com) ; domaines ; org GitHub.
+2. **Scaleway multi-AZ** : mécanisme de bascule (DNS, BGP, LB) avec Flexible IP zonale.
+3. **vTPM Scaleway** (et OVH) : disponibilité.
+4. **RFC 8229** : support strongSwan actuel et clients (Windows, Android, macOS, iOS) ; client à recommander.
+5. **Injection en mémoire** : cartographie des démons compatibles (strongSwan VICI, HAProxy runtime API, BIRD, modules DNS/DHCP/NTP, CrowdSec).
+6. **Implémentations des modules** DNS, DHCP, NTP : non choisies.
+7. **`flua`** dans la base FreeBSD : conserver ou retirer (règle « aucun interpréteur »).
+8. **Usages de FIB** au-delà des cas listés ; taille du pool par Enclave.
+9. **AWS BFD** : confirmer l'absence. **Scaleway S2S** : TS réellement négociés, BFD.
+10. **Sonde** : valeur par défaut si filtres bogons des pairs rejettent TEST-NET-3.
+11. **Clés physiques** pour la console/hors web : conserver en backlog ?
+12. **Durée de rétention n** minimale des configurations.

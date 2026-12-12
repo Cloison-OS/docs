@@ -1,0 +1,29 @@
+# Glossaire
+
+| Terme | Définition |
+|---|---|
+| **AegiX OS** | Nom du produit (ex-« FWA »). Slogan « No need for a plan B ». |
+| **Flex** | Flavor de release à durcissement par configuration (minimum compilé). Jamais présentée comme conforme BP-028 E. |
+| **Locked** | Flavor de release à durcissement compilé ; seule une marge de configuration raisonnable reste ouverte. |
+| **Enclave** | Unité d'isolation, implémentée par un **VNET jail** : pile réseau complète (interfaces, routes, ARP, pf, sysctl). Équivalent vDom FortiGate. Conventions proposées : `enclave0`/`root` (admin, API, audit, non supprimable), `ops`, `tenant-<nom>`, `svc-<nom>`. |
+| **Perimeter** | Portée à l'intérieur d'une Enclave, adossée à une **FIB** : interfaces/VLAN, préfixes, routes, NAT/BINAT, règles de filtrage, services. Obligatoire. Plus large que la « zone » FortiGate. |
+| **Perimeter `default`** | Créé automatiquement dans chaque Enclave ; non supprimable ; nom et existence en lecture seule ; deny-all à la création ; socle permanent de chaque tunnel (SA 0/0 + sonde). |
+| **Tunnel** | Tunnel IPsec IKEv2 rattaché à une Enclave ; porte la session BGP/BFD et un profil de pair. |
+| **Binding** | Objet reliant un Tunnel et un Perimeter (relation N:N), portant le **mode** et la portée des routes (filtres import/export). |
+| **`shared`** | Mode de binding : SA partagée (TS 0/0 hérité de `default`), classement par tag pf selon CIDR source/destination. Mode par défaut. |
+| **`dedicated`** | Mode de binding : CHILD_SA dédiée (if_ipsec / reqid) par binding, séparation cryptographique. Impossible face aux VPN cloud. |
+| **Sonde (`probe`)** | `203.0.113.254/32` (TEST-NET-3, RFC 5737), loopback par Enclave, surchargeable ; seule cible autorisée (ICMP echo-request) dans `default`. |
+| **`remote_prefixes`** | Préfixes distants déclarés sur un Perimeter (qui est en face). |
+| **`exposures`** | Ressources locales exposées par un Perimeter, avec `binat` optionnel (identité vue par le pair). Les TS locaux sont calculés post-NAT. |
+| **`require_mode`** | Attribut proposé de Perimeter (`dedicated`) exigeant la séparation cryptographique ; refuse les tunnels cloud. |
+| **Peer profile** | Profil de pair au niveau tunnel décrivant ses capacités (TS, CHILD_SA, routage, BFD, suite crypto). |
+| **`on_delete: rebind_default`** | Option explicite de suppression d'un Perimeter ayant des bindings. |
+| **`aegix`** | CLI d'administration (humains). |
+| **`aegix-init`** | Agent Go d'initialisation, compatible avec un sous-ensemble de `#cloud-config`, avec namespace `aegix:`. |
+| **`aegix-secretd`** | « Light vault » Go : secrets en mémoire, politique par Enclave, cache OpenBAO, cache local scellé. |
+| **DEK / KEK** | Data Encryption Key / Key Encryption Key (hiérarchie proposée pour le cache scellé). |
+| **Pepper** | Valeur compilée par release, proposée comme facteur additionnel HKDF, jamais comme clé seule. |
+| **Dernière bonne configuration connue** | Configuration déclarative signée et versionnée servant de cible au rebuild (PRA). |
+| **Console fermée** | Menu TUI sans shell, accessible par console CSP (série, KVM, noVNC). |
+| **Compte brise-glace** | Compte initial défini par cloud-init (hash) ; proposé : console uniquement, sans TOTP, alerte + rotation forcée. À distinguer du *break-glass Locked* (procédure de récupération root), rejeté. |
+| **BP-028** | Guide ANSSI de configuration sécurisée (Linux), cible niveau E (Élevé), à transposer à FreeBSD. |

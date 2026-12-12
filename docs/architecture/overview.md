@@ -1,0 +1,81 @@
+# Vue d'ensemble de l'architecture
+
+Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détails et justification dans les ADR.
+
+## 1. Couches
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ Clients d'administration : aegix (CLI), Web UI, provider OpenTofu│
+│ AWX / Squest, export Git signé                                   │
+├──────────────────────────────────────────────────────────────────┤
+│ API / control plane (Go, module Caddy) [PROPOSÉ]                 │
+│  RBAC par Enclave, validation d'intention, audit, versions config│
+├──────────────────────────────────────────────────────────────────┤
+│ Helpers privilégiés minimaux (Rust ou C audité, Capsicum)        │
+│  pf, ifconfig, jails, FIB  [PROPOSÉ]                             │
+├──────────────────────────────────────────────────────────────────┤
+│ Enclaves (VNET jails) [DÉCIDÉ]                                   │
+│  enclave0/root : API, admin, audit │ ops │ tenant-* │ svc-*      │
+│  Dans chaque Enclave : Perimeters (FIB), pf, BIRD2, strongSwan,  │
+│  modules (WAF HAProxy+Coraza+CrowdSec, DNS, DHCP, NTP)           │
+├──────────────────────────────────────────────────────────────────┤
+│ aegix-secretd (secrets en mémoire, cache scellé) [DÉCIDÉ cible]  │
+├──────────────────────────────────────────────────────────────────┤
+│ FreeBSD RELEASE/STABLE + patchset AegiX minimal (Locked)         │
+│ ZFS (boot environments, datasets durcis) [PROPOSÉ]               │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+## 2. Composants
+
+| Composant | Rôle | Statut |
+|---|---|---|
+| FreeBSD | Base OS | DÉCIDÉ |
+| ZFS | BEs, datasets `readonly`/`exec=off`/`setuid=off`, chiffrement natif, checksums | PROPOSÉ (recommandé) |
+| pf | Filtrage, NAT/BINAT, tags, `rtable` ; VNET-aware | DÉCIDÉ (implicite au modèle Enclave) |
+| BIRD2 | BGP, BFD ; table par tunnel, pipes filtrés vers tables de Perimeter | DÉCIDÉ (stack) ; étagement PROPOSÉ |
+| strongSwan | IKEv2 uniquement, compilé sans IKEv1 ni algorithmes faibles ; injection des secrets via VICI | DÉCIDÉ |
+| if_ipsec | Tunnels route-based, une interface par reqid | PROPOSÉ |
+| HAProxy + Coraza + CrowdSec | Module WAF | DÉCIDÉ (périmètre fonctionnel initial) |
+| DNS / DHCP / NTP | Modules | DÉCIDÉ (principe), implémentations non choisies |
+| API Go (module Caddy) | Control plane, binaire unique | PROPOSÉ |
+| `aegix` | CLI | DÉCIDÉ (nom) |
+| `aegix-init` | Init cloud-init compatible + namespace `aegix:` | DÉCIDÉ |
+| `aegix-secretd` | Light vault | DÉCIDÉ (cible) |
+| Lynis + contrôles BP-028 maison | Audit natif continu | PROPOSÉ |
+| poudriere | Builder (seul endroit avec interpréteurs) | DÉCIDÉ |
+
+## 3. Chaîne de déploiement as-code (PRA)
+
+```
+OpenTofu ──► infra CSP (VPC, instances, Flexible IP)
+   │
+   ├──► dépôt des secrets dans OpenBAO                         [PROPOSÉ]
+   │
+   └──► user-data #cloud-config + aegix: (socle, sans secret)  [DÉCIDÉ]
+             │
+             ▼
+        aegix-init (premier boot)
+             ├─ vérifie la signature de la dernière bonne config [PROPOSÉ]
+             ├─ applique la config via l'API (mêmes validations)
+             └─ token wrappé à usage unique ─► OpenBAO ─► aegix-secretd [PROPOSÉ]
+             ▼
+        Firewall opérationnel et conforme dès le premier boot
+```
+
+Principe DÉCIDÉ : rebuild « à la dernière bonne configuration connue » ; cloud-init porte le socle, jamais de secret ; OpenTofu porte ce qui implique des secrets.
+
+## 4. Hypothèse de déploiement initiale [HYPOTHÈSE]
+
+Deux instances FreeBSD dans un VPC **Scaleway**, sur **deux AZ**, chacune avec une **Flexible IP** (IPv4 + IPv6). Une Flexible IP est zonale : pas de VIP partagé inter-AZ, donc actif/actif ; bascule à étudier (DNS, BGP, load balancer amont) [OUVERT].
+
+## 5. Hiérarchie des objets (résumé)
+
+```
+Enclave ──┬── Tunnels (IKEv2, peer profile, session BGP/BFD)
+          ├── Perimeters (default + n) : interfaces, prefixes, exposures, NAT, routes, policies
+          └── Bindings  (Tunnel × Perimeter, mode shared|dedicated, filtres import/export)
+```
+
+Voir [object-model.md](object-model.md) et [routing.md](routing.md).

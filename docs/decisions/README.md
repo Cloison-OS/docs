@@ -1,0 +1,36 @@
+# Index des décisions (ADR)
+
+Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut). Date de toutes les entrées : 2026-12-11.
+
+| ADR | Sujet | Statut |
+|---|---|---|
+| [0001](ADR-0001-branding.md) | Nom AegiX OS, slogan | DÉCIDÉ (vérif marque OUVERT) |
+| [0002](ADR-0002-base-os-freebsd.md) | Base FreeBSD, NixOS rejeté | DÉCIDÉ |
+| [0003](ADR-0003-filesystem-zfs.md) | ZFS | PROPOSÉ |
+| [0004](ADR-0004-isolation-enclaves.md) | Enclaves = VNET jails | DÉCIDÉ ; nommage PROPOSÉ |
+| [0005](ADR-0005-perimeter.md) | Perimeter (FIB), `default` | DÉCIDÉ ; pool FIB PROPOSÉ |
+| [0006](ADR-0006-ipsec-attachment-model.md) | Binding, `shared`/`dedicated`, sonde | Mixte (voir tableau) |
+| [0007](ADR-0007-routing-layering.md) | Étagement BGP/BFD | PROPOSÉ ; parenté DÉCIDÉ |
+| [0008](ADR-0008-peer-profiles-cloud-interop.md) | Profils de pairs, interop cloud | PROPOSÉ |
+| [0009](ADR-0009-crypto-policy.md) | Crypto ANSSI, pas de dégradation | DÉCIDÉ |
+| [0010](ADR-0010-release-flavors.md) | Flex / Locked | DÉCIDÉ ; modalités PROPOSÉ |
+| [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base | PROPOSÉ |
+| [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |
+| [0013](ADR-0013-api-language.md) | API en Go (module Caddy) | PROPOSÉ |
+| [0014](ADR-0014-aegix-init.md) | aegix-init (Go) | DÉCIDÉ ; chaîne secrets PROPOSÉ |
+| [0015](ADR-0015-secrets-management.md) | aegix-secretd, cache scellé, KEK | Cible DÉCIDÉ ; clés PROPOSÉ |
+| [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (break-glass) ; détails PROPOSÉ |
+| [0017](ADR-0017-backup-rollback-console.md) | Backup, rollback, console fermée | Exigences DÉCIDÉ ; mise en œuvre PROPOSÉ |
+| [0018](ADR-0018-authentication.md) | Authentification | Mixte (voir tableau) |
+| [0019](ADR-0019-remote-access-vpn.md) | VPN d'accès distant IKEv2 | Pas de VPN SSL DÉCIDÉ ; chaîne PROPOSÉ |
+| [0020](ADR-0020-audit-compliance.md) | Audit, BP-028 niveau E | Objectif DÉCIDÉ ; outillage PROPOSÉ |
+| [0021](ADR-0021-deployment-target-scaleway.md) | Scaleway 2 AZ, Flexible IP | HYPOTHÈSE |
+| [0022](ADR-0022-tooling-names.md) | CLI `aegix`, démons `aegix-*` | DÉCIDÉ |
+
+## Remplacements à connaître
+- « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
+- Mode `strict` → **REJETÉ** au profit de `dedicated` (ADR-0006).
+- `ipsec_binding` comme attribut du Perimeter → remplacé par le mode porté par le **binding** (ADR-0006).
+- « Meilleure suite acceptée par le pair, écart documenté » → **REMPLACÉ** par « pas de dégradation » (ADR-0009).
+- « Développement / production » → **Flex / Locked** (ADR-0010).
+- `aegixctl` → **`aegix`** (ADR-0022).
