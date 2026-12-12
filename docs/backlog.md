@@ -7,7 +7,12 @@ Priorités indicatives (P1 = prochain).
 - [ ] **ADR d'architecture consolidé** (Scaleway multi-AZ, ZFS, stack, Enclaves/Perimeters/binding, chaîne d'authentification VPN).
 - [ ] **Matrice BP-028 → FreeBSD** : règles applicables, adaptations, niveau E, par flavor.
 - [x] Recherche d'un nouveau nom : **CloisonOS** (ADR-0023, 2026-12-12).
-- [ ] Recherche d'antériorité CloisonOS par un CPI (INPI/EUIPO/OMPI 9/42) ; réservation des domaines `cloisonos` et de l'org GitHub.
+- [ ] Recherche d'antériorité CloisonOS par un CPI (INPI/EUIPO/OMPI 9/42).
+- [x] Organisation GitHub `Cloison-OS` (plan Free) : dépôts publics `.github`, `cloisonos`, `build`, `compliance` ; licence BSD-2-Clause (ADR-0024).
+- [x] Domaine `cloison-os.fr` (OVHcloud, 10 ans, avec messagerie).
+- [ ] Délégation DNS de `cloison-os.fr` vers Scaleway (en cours, 2026-12-12).
+- [ ] Achat des domaines `cloisonos.fr`, `cloisonos.com`, `cloison-os.com` (DÉCIDÉ, 2026-12-12) : ne laisser aucune variante disponible au détournement de référencement.
+- [ ] Remplacer les clés API historiques (GitHub PAT, clés Scaleway, clés OVH) par des **comptes de service OAuth** aux droits très fins (DÉCIDÉ comme cible, 2026-12-12), une fois les actions récurrentes maîtrisées. D'ici là, les clés actuelles sont temporaires et à révoquer après l'initialisation.
 
 ## P2 — Socle OS
 - [ ] Inventaire de la base minimale : `src.conf` `WITHOUT_*`, justification binaire par binaire.
