@@ -9,9 +9,15 @@
 | Web : bloc SSO + « continue with your passkey » ; encart séparé comptes locaux + TOTP | DÉCIDÉ |
 | Clés physiques : priorité basse sauf si simple | DÉCIDÉ (porteur) |
 | WebAuthn (passkeys + clés physiques) via go-webauthn, exige FQDN (RP ID) | PROPOSÉ |
-| Compte brise-glace initial : hash argon2id via cloud-init, sans TOTP, console uniquement, alerte + rotation forcée | PROPOSÉ (porteur demandait aussi usage web : déconseillé) |
-| Console : brise-glace ou compte + TOTP ; passkey impossible ; phrases de passe | PROPOSÉ |
+| Compte initial (brise-glace) **avec TOTP, console comprise** : aucune exception au TOTP | DÉCIDÉ (2026-12-12, remplace « sans TOTP ») |
+| Compte initial : hash argon2id via cloud-init, console uniquement, alerte à chaque usage + rotation forcée | PROPOSÉ (porteur demandait aussi usage web : déconseillé) |
+| Enrôlement TOTP du compte initial à la première connexion console, avant toute autre action ; graine affichée en base32 et en QR code texte ; jamais transmise par cloud-init | PROPOSÉ |
+| Codes de secours à usage unique (générés, ADR-0026) en second facteur de repli du compte initial : perte du terminal TOTP, dérive d'horloge sans NTP ; chaque usage alerte et invalide le code | PROPOSÉ |
+| Console : compte + TOTP (compte initial compris) ; passkey impossible ; phrases de passe | PROPOSÉ |
 | API/CLI sans mot de passe : OIDC device flow ou local + TOTP → jetons courts 15–60 min | PROPOSÉ |
 | Automatisation : mTLS courte durée (PKI OpenBAO) ou OIDC client credentials, scopés Enclave/rôle | PROPOSÉ |
 | Jetons statiques Flex uniquement (et standalone sans PKI), expiration obligatoire | PROPOSÉ |
 | Pas de SSH en Locked | PROPOSÉ |
+
+## Révision 2026-12-12
+Le compte initial n'est plus exempté du TOTP (arbitrage porteur, ADR-0026 § 5) : le compte le plus puissant, qui peut lire les secrets du vault, ne peut pas être le moins protégé. La dérive d'horloge, que l'exemption couvrait, est reportée sur les codes de secours.

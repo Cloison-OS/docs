@@ -26,5 +26,5 @@
 | **Pepper** | Valeur compilée par release, proposée comme facteur additionnel HKDF, jamais comme clé seule. |
 | **Dernière bonne configuration connue** | Configuration déclarative signée et versionnée servant de cible au rebuild (PRA). |
 | **Console fermée** | Menu TUI sans shell, accessible par console CSP (série, KVM, noVNC). |
-| **Compte brise-glace** | Compte initial défini par cloud-init (hash) ; proposé : console uniquement, sans TOTP, alerte + rotation forcée. À distinguer du *break-glass Locked* (procédure de récupération root), rejeté. |
+| **Compte brise-glace** | Compte initial défini par cloud-init (hash) ; TOTP obligatoire, console comprise (décidé) ; proposé : console uniquement, codes de secours, alerte + rotation forcée. À distinguer du *break-glass Locked* (procédure de récupération root), rejeté. |
 | **BP-028** | Guide ANSSI de configuration sécurisée (Linux), cible niveau E (Élevé), à transposer à FreeBSD. |

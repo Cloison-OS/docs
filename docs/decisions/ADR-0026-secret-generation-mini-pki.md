@@ -39,7 +39,7 @@ Les secrets choisis par un humain sont le maillon faible des intégrations (PSK 
 - Ces rôles ne sont attribués qu'à des **comptes locaux non fédérés**, avec **TOTP embarqué ou passkey** (une compromission du fournisseur d'identité ne donne pas accès aux secrets).
 - Le **compte initial** (brise-glace) peut accéder aux secrets du vault.
 - [PROPOSÉ] Garde-fous pour le compte initial : accès aux secrets **depuis la console uniquement**, chaque lecture journalisée et signalée par alerte, rotation forcée de sa phrase de passe après usage ; usage normal attendu : créer ou rétablir les comptes des trois rôles, pas lire les secrets au quotidien.
-- [OUVERT] Le compte initial est sans TOTP (ADR-0018, PROPOSÉ) alors que le TOTP est DÉCIDÉ sur tous les comptes de gestion, console comprise : trancher (TOTP sur le compte initial, ou exception limitée à la console). Passkey impossible à la console (pas de FQDN, ADR-0018).
+- [DÉCIDÉ 2026-12-12] Le compte initial est soumis au **TOTP, console comprise**, sans exception (ADR-0018 révisé). Enrôlement à la première connexion console et codes de secours à usage unique : PROPOSÉ (ADR-0018). Passkey impossible à la console (pas de FQDN).
 - [PROPOSÉ] Séparation des tâches : ces rôles sont distincts des rôles d'administration réseau ; aucun rôle réseau ne lit un secret en clair.
 
 ## Conséquences

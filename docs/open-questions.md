@@ -50,5 +50,5 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 16. **Métadonnées cloud** par HTTP alors que `system` n'a pas de réseau : relais depuis `mgmt`/`edge` ou datasources sans réseau seulement.
 17. ~~**nuageinit** : présence dans l'image 15.2~~ → **confirmé** le 2026-12-12 (ADR-0025 § 4). Reste : `flua` (B7) est l'interpréteur de nuageinit ; à remplacer par `cloison-init` (Go) dans l'image finale.
 18. **Organisation GitHub** (ADR-0023) : renommer `Cloison-OS` ou réserver une seconde organisation `CloisonOS` (recommandé : réserver, ne pas renommer). Graphie et variantes du logo : tranchées le 2026-12-12.
-19. **Compte initial et secrets** (ADR-0026, ADR-0018) : TOTP sur le compte initial ou exception console ; garde-fous de son accès au vault.
+19. **Compte initial et secrets** (ADR-0026, ADR-0018) : ~~TOTP ou exception console~~ → **TOTP imposé, console comprise** (2026-12-12). Reste : garde-fous de son accès au vault, enrôlement à la première connexion, codes de secours.
 20. **Limites PSK des équipements tiers** (ADR-0026) : longueur et alphabet réels, à porter dans les profils de pairs.

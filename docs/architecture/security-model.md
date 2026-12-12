@@ -66,8 +66,8 @@ DÉCIDÉ (porteur) :
 
 Propositions [PROPOSÉ] :
 - **WebAuthn** (passkeys + clés physiques) presque gratuit en Go (`go-webauthn`), y compris sans SSO ; exige un **FQDN** stable (RP ID, ex. `fw-par1-a.mgmt.client.fr`), sinon seul le bloc local + TOTP fonctionne.
-- **Compte brise-glace initial** : hash **argon2id** (ou bcrypt) défini par cloud-init, phrase de passe longue, **sans TOTP**, **console uniquement** (éventuellement interface de management locale, jamais une interface exposée), **alerte à chaque usage + rotation forcée**. Couvre notamment la dérive d'horloge quand NTP tombe.
-- **Console** (série/KVM/noVNC, sans presse-papier, hors ligne) : brise-glace ou compte + TOTP ; **passkey impossible** ; privilégier des phrases de passe.
+- **Compte brise-glace initial** : hash **argon2id** (ou bcrypt) défini par cloud-init, phrase de passe longue, **avec TOTP, console comprise** (DÉCIDÉ 2026-12-12), **console uniquement** (éventuellement interface de management locale, jamais une interface exposée), **alerte à chaque usage + rotation forcée**. Enrôlement TOTP à la première connexion console (graine en base32 et QR code texte, jamais dans cloud-init) ; **codes de secours** à usage unique en repli (perte du terminal TOTP, dérive d'horloge quand NTP tombe).
+- **Console** (série/KVM/noVNC, sans presse-papier, hors ligne) : compte + TOTP, compte initial compris ; **passkey impossible** ; privilégier des phrases de passe.
 - **API/CLI : jamais de mot de passe**. Humains : `cloison login` via **OIDC device flow** (si SSO) ou compte local + TOTP → **jeton court** (15–60 min) avec RBAC. Automatisation (provider OpenTofu, AWX, Squest) : **mTLS à courte durée** (PKI OpenBAO) ou **OIDC client credentials**, scopés par Enclave et rôle. Jetons statiques : **Flex uniquement** (et standalone sans PKI), expiration obligatoire, périmètre restreint, révocables. **Pas de SSH en Locked.**
 
 ## 5. VPN d'accès distant
