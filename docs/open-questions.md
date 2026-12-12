@@ -26,6 +26,8 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A18 | Conventions de nommage des Enclaves supplémentaires (`ops`, `tenant-*`, `svc-*`) ; Enclaves par défaut fixées par ADR-0025 | Valider | 0004, 0025 |
 | A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, contrôle bloquant « aucun interpréteur » en fin de personnalisation, puis artefacts poudriere (cible Locked) | Valider | 0025 |
 | A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | Valider | 0025 |
+| A22 | Générateur de secrets : alphabet `[A-Za-z0-9]`, 64 car. par défaut (plancher 22), contraintes par profil, contournement limité à la robustesse et toujours visible | Valider | 0026 |
+| A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | Valider | 0026 |
 | A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
 
 ## B. Questions sans réponse
@@ -48,3 +50,5 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 16. **Métadonnées cloud** par HTTP alors que `system` n'a pas de réseau : relais depuis `mgmt`/`edge` ou datasources sans réseau seulement.
 17. ~~**nuageinit** : présence dans l'image 15.2~~ → **confirmé** le 2026-12-12 (ADR-0025 § 4). Reste : `flua` (B7) est l'interpréteur de nuageinit ; à remplacer par `cloison-init` (Go) dans l'image finale.
 18. **Organisation GitHub** (ADR-0023) : renommer `Cloison-OS` ou réserver une seconde organisation `CloisonOS` (recommandé : réserver, ne pas renommer). Graphie et variantes du logo : tranchées le 2026-12-12.
+19. **Compte initial et secrets** (ADR-0026, ADR-0018) : TOTP sur le compte initial ou exception console ; garde-fous de son accès au vault.
+20. **Limites PSK des équipements tiers** (ADR-0026) : longueur et alphabet réels, à porter dans les profils de pairs.
