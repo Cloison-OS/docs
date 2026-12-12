@@ -23,6 +23,7 @@ Phase de **conception**. Aucun code, aucun dépôt. Ce corpus consigne l'intégr
 | Fichier | Contenu |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Instructions pour tout agent : doctrine, règles non négociables, conventions de statut, reprise du travail |
+| [docs/brand/](docs/brand/README.md) | Identité visuelle : kit de logo (SVG, PNG, ICO), couleurs, typographie, règles d'usage |
 | [docs/glossary.md](docs/glossary.md) | Glossaire des termes CloisonOS |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Vue d'ensemble : couches, composants, chaîne de déploiement |
 | [docs/architecture/object-model.md](docs/architecture/object-model.md) | Modèle Enclave → Perimeter ← binding → Tunnel, règles, exemples YAML |

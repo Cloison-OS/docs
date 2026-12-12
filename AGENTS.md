@@ -79,6 +79,7 @@ Règles :
 README.md            vision, plan du corpus
 AGENTS.md            ce fichier
 docs/glossary.md
+docs/brand/          kit de logo, couleurs, typographie
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model
 docs/decisions/      ADR-0001 … ADR-0025 + index
 docs/open-questions.md

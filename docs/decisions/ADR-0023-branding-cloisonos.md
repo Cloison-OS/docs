@@ -63,3 +63,8 @@ Méthode : RDAP ou whois pour les domaines, API publiques pour les forges et reg
 - [OUVERT] **Caractère descriptif** : « cloisonnement » est un terme courant en sécurité réseau. La forme composée « CloisonOS » réduit le risque de refus ou de marque faible sans l'éliminer. Le terme générique « cloisonnement » reste libre d'usage dans le discours produit.
 - [OUVERT] **Prononciation anglaise** (« kloy-zon ») et association à l'émail *cloisonné* : à accompagner (prononciation indiquée sur le site, logo).
 - [OUVERT] **Réservation** des domaines (au minimum .com, .eu, .fr, .io, .org) et de l'organisation GitHub `cloisonos`.
+
+## Révision (2026-12-12) — identité visuelle
+Kit de logo fourni par le porteur et intégré au corpus : [docs/brand/](../brand/README.md) (SVG, PNG, ICO, couleurs, police Exo 2 Bold sous OFL).
+- [OUVERT] Le texte du logo est « Cloison-OS », le nom du produit « CloisonOS » : graphie unique à choisir, ou double graphie à acter.
+- [OUVERT] Dépôt de la marque figurative avec la marque verbale.
