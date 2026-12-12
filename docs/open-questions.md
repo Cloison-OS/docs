@@ -47,4 +47,4 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 15. **`byOrder`** avec des pilotes réseau différents sur une même instance.
 16. **Métadonnées cloud** par HTTP alors que `system` n'a pas de réseau : relais depuis `mgmt`/`edge` ou datasources sans réseau seulement.
 17. ~~**nuageinit** : présence dans l'image 15.2~~ → **confirmé** le 2026-12-12 (ADR-0025 § 4). Reste : `flua` (B7) est l'interpréteur de nuageinit ; à remplacer par `cloison-init` (Go) dans l'image finale.
-18. **Graphie du logo** (ADR-0023, docs/brand) : « Cloison-OS » sur le logo, « CloisonOS » comme nom de produit ; unifier ou acter. Variante du logo pour fond sombre.
+18. **Organisation GitHub** (ADR-0023) : renommer `Cloison-OS` ou réserver une seconde organisation `CloisonOS` (recommandé : réserver, ne pas renommer). Graphie et variantes du logo : tranchées le 2026-12-12.

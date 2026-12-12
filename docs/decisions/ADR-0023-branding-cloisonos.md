@@ -66,5 +66,7 @@ Méthode : RDAP ou whois pour les domaines, API publiques pour les forges et reg
 
 ## Révision (2026-12-12) — identité visuelle
 Kit de logo fourni par le porteur et intégré au corpus : [docs/brand/](../brand/README.md) (SVG, PNG, ICO, couleurs, police Exo 2 Bold sous OFL).
-- [OUVERT] Le texte du logo est « Cloison-OS », le nom du produit « CloisonOS » : graphie unique à choisir, ou double graphie à acter.
+- **Graphie [DÉCIDÉ, 2026-12-12]** : « CloisonOS » et « Cloison-OS » sont équivalents et tous deux reconnus. **« CloisonOS » est la graphie de référence** : plus simple visuellement, et sans tiret, qui pose des problèmes d'intégration technique (identifiants, noms de paquets, variables, `os-release`). « Cloison-OS » reste l'identifiant de l'organisation GitHub et du domaine `cloison-os.fr`.
+- **Logo [DÉCIDÉ]** : texte du logo à passer en « CloisonOS » ; produire une **version contrastée** et une **version mode sombre** (texte clair).
+- [OUVERT] Organisation GitHub : renommer `Cloison-OS` en `CloisonOS`, ou réserver une seconde organisation `CloisonOS` pour verrouiller les deux graphies (comme pour les domaines). Recommandation : **ne pas renommer** (un renommage libère l'ancien identifiant, que n'importe qui peut alors reprendre) ; détenir les deux, `CloisonOS` restant une organisation de réservation sans dépôt, dont le profil renvoie vers `Cloison-OS`.
 - [OUVERT] Dépôt de la marque figurative avec la marque verbale.

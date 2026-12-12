@@ -1,6 +1,6 @@
 # Identité visuelle CloisonOS
 
-Kit de logo intégré au corpus le 2026-12-12 (fourni par le porteur). Fond transparent ; texte vectorisé (tracés), aucune police à installer.
+Kit de logo intégré au corpus le 2026-12-12 (fourni par le porteur). Graphie de référence : **CloisonOS** ; « Cloison-OS » reste reconnu (ADR-0023). Fond transparent ; texte vectorisé (tracés), aucune police à installer.
 
 ![Logo horizontal](png/cloison-os-logo-horizontal-h128.png)
 
@@ -33,9 +33,9 @@ Police de référence : **Exo 2 Bold** (licence SIL Open Font License). Le texte
 ## Règles d'usage
 - Ne pas déformer, recolorer ni réorganiser les éléments ; utiliser le SVG dès que possible.
 - Icône simplifiée en dessous de 48 px (favicon, barres d'onglets).
-- Texte marine `#0A1C40` : prévoir un fond clair. [OUVERT] Variante pour fond sombre (texte blanc) à produire pour le mode sombre du site et les consoles.
+- Texte marine `#0A1C40` : réservé aux fonds clairs.
 - Le symbole combine la tour crénelée et le cadenas (bastion), le mur de briques (cloisonnement) et l'arc bleu-blanc-rouge (souveraineté française).
 
 ## Points ouverts
-- [OUVERT] **Graphie** : le logo porte « Cloison-OS » (organisation GitHub, domaine `cloison-os.fr`) alors que le nom du produit est **CloisonOS** (ADR-0023). Choisir une graphie unique pour le texte du logo, ou acter la double graphie (marque visuelle « Cloison-OS », nom de produit « CloisonOS »).
+- **À produire [DÉCIDÉ]** : texte du logo en « CloisonOS » (la version actuelle porte « Cloison-OS ») ; **version contrastée** ; **version mode sombre** (texte clair, contours adaptés aux fonds sombres) pour le site et les consoles.
 - [OUVERT] Dépôt de la marque figurative (logo) en même temps que la marque verbale (ADR-0023).
