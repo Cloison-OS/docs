@@ -31,6 +31,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, retrait Python DÉCIDÉ ; reste de la chaîne PROPOSÉ |
 | [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes DÉCIDÉ ; paramètres PROPOSÉ |
 | [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | DÉCIDÉ (TOTP : module CloisonOS SHA-256) ; graines au repos OUVERT, signatures post-quantiques à tester |
+| [0028](ADR-0028-access-policies.md) | Politiques d'accès par compte/groupe (source, jours, heures), certificats SSH à la demande (2026-12-13) | PROPOSÉ |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).

@@ -83,7 +83,7 @@ AGENTS.md            ce fichier
 docs/glossary.md
 docs/brand/          kit de logo, couleurs, typographie
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model
-docs/decisions/      ADR-0001 … ADR-0027 + index
+docs/decisions/      ADR-0001 … ADR-0028 + index
 docs/open-questions.md
 docs/backlog.md
 docs/history/        journal chronologique de la conception

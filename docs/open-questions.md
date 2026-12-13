@@ -32,6 +32,8 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A24 | SSH : échange de clés hybride ML-KEM en tête (`mlkem768x25519` conservé pour les clients actuels), AES-GCM seul, clé d'hôte P-384 | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
 | A25 | SSH activable par le client : temporisé, Enclave `mgmt` seule, CLI `cloison` ; shell en Flex, CLI seul en Locked | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
 | A26 | Fédérés en SSH : certificats OpenSSH courts (mini-PKI/OpenBao après OIDC) plutôt que `sssd` | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
+| A27 | Politiques d'accès attachées aux comptes et groupes : source CIDR, canal, jours ISO (1 = lundi), plage en heure locale + fuseau IANA ; refus par défaut, droits additifs ; moteur de décision unique | Valider | 0028 |
+| A28 | Comptes de service par certificats SSH courts demandés par l'API (mTLS), plus de clés dans `authorized_keys` ; le certificat n'est pas un second facteur, à compléter par clé non exportable ou approbation humaine | Valider | 0028 |
 
 ## B. Questions sans réponse
 
@@ -60,3 +62,4 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 23. ~~**TOTP en SSH**~~ → **tranché** le 2026-12-13 : module `pam_cloison_totp` (HMAC-SHA-256/512, ADR-0027 § 7). Reste B25.
 24. **Signatures SSH post-quantiques** (ADR-0027) : `ssh-mldsa44-ed25519` (OpenSSH 10.6) repose sur Ed25519, exclu ; exception de test ou attente d'un hybride NIST.
 25. **Graines TOTP au repos** (ADR-0027 § 7) : en clair (root, 0600) dans `/var/db/cloison/totp` ; cible : vérification par `cloison-secretd` sans exposer la graine.
+26. **Politiques d'accès** (ADR-0028) : coupure ou rétrogradation des sessions en fin de plage ; refus explicite ou non ; usage unique des certificats SSH par `AuthorizedPrincipalsCommand` (à tester).
