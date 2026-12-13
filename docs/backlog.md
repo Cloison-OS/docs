@@ -5,7 +5,7 @@ Priorités indicatives (P1 = prochain).
 ## P1 — Cadrage
 - [ ] Faire arbitrer les propositions en attente ([open-questions.md](open-questions.md) §A).
 - [ ] **ADR d'architecture consolidé** (Scaleway multi-AZ, ZFS, stack, Enclaves/Perimeters/binding, chaîne d'authentification VPN).
-- [ ] **Matrice BP-028 → FreeBSD** : règles applicables, adaptations, niveau E, par flavor.
+- [ ] **Matrice BP-028 → FreeBSD** : règles applicables, adaptations, niveau E, par flavor. Première version Flex (R1–R80, BP-028 v2.0) : `build/ansible/roles/hardening/README.md` (2026-12-13) ; reste la colonne Locked et le niveau E.
 - [x] Recherche d'un nouveau nom : **CloisonOS** (ADR-0023, 2026-12-12).
 - [ ] Recherche d'antériorité CloisonOS par un CPI (INPI/EUIPO/OMPI 9/42).
 - [x] Organisation GitHub `Cloison-OS` (plan Free) : dépôts publics `.github`, `cloisonos`, `build`, `compliance` ; licence BSD-2-Clause (ADR-0024).

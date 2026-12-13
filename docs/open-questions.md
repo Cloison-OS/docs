@@ -52,3 +52,5 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 18. **Organisation GitHub** (ADR-0023) : renommer `Cloison-OS` ou réserver une seconde organisation `CloisonOS` (recommandé : réserver, ne pas renommer). Graphie et variantes du logo : tranchées le 2026-12-12.
 19. **Compte initial et secrets** (ADR-0026, ADR-0018) : ~~TOTP ou exception console~~ → **TOTP imposé, console comprise** (2026-12-12). Reste : garde-fous de son accès au vault, enrôlement à la première connexion, codes de secours.
 20. **Limites PSK des équipements tiers** (ADR-0026) : longueur et alphabet réels, à porter dans les profils de pairs.
+21. **Algorithmes SSH Flex** (ADR-0009, rôle `hardening`) : X25519 (`curve25519`, `mlkem768x25519`) et ChaCha20-Poly1305 conservés pour la compatibilité, ou NIST et AES-GCM uniquement.
+22. **Ensembles pkgbase** (rôle `hardening`) : métapaquets `FreeBSD-set-*` retirés, base gérée paquet par paquet ; acceptable jusqu'au dépôt CloisonOS ?
