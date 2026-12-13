@@ -39,3 +39,10 @@ Phase de **conception**, premiers composants en cours dans l'organisation GitHub
 ## Contexte du porteur
 
 Lead solution architect (15+ ans), accompagnement multi-cloud et souveraineté numérique. Outillage cible côté client : OpenTofu, Ansible CLI + AWX, Squest, Kubernetes, OpenBAO.
+
+## Contrôles
+
+`python3 -I scripts/check_docs.py` (bibliothèque standard uniquement), lancé par la CI sur chaque PR :
+liens relatifs et ancres, ADR (nom, numérotation continue, titre, statut, présence dans l'index),
+plage d'ADR d'`AGENTS.md`, ADR cités par les questions ouvertes, hygiène des fichiers (UTF-8, LF,
+espaces en fin de ligne) et absence de mention d'assistant d'IA.
