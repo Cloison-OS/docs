@@ -1,0 +1,66 @@
+# ADR-0029 — Accès d'administration : API et console, aucun SSH ; TOTP console et codes de secours
+
+- **Statut** : **DÉCIDÉ** (2026-12-13, porteur) pour §§ 1–3 et le principe des codes de secours (§ 4) ; format des codes, tolérance de disposition clavier et recalage d'horloge **PROPOSÉ** (§§ 4–6)
+- **Remplace** : [ADR-0027](ADR-0027-ssh-policy.md) §§ 1–6 (SSH dans le produit) ; la partie certificats SSH de l'[ADR-0028](ADR-0028-access-policies.md) § 4
+- **Liens** : [ADR-0016](ADR-0016-privilege-model.md) (privilèges), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (secrets générés), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked)
+
+## Contexte
+L'ADR-0027 gardait SSH comme option activable par le client, à la manière d'un ESXi. Après examen des comptes de service, des politiques d'accès et des certificats SSH (ADR-0028), le porteur retient qu'il ne faut **pas proposer SSH du tout**. Même activable à la demande, il reste une surface et une incitation aux bricolages.
+
+## 1. Pas de SSH [DÉCIDÉ]
+- **sshd n'est ni livré ni activable** dans les images, Flex comme Locked. Il n'y a plus d'activation par le client : cela remplace l'ADR-0027 § 3.
+- OpenSSH (serveur) est **retiré de la build**, pas seulement désactivé.
+- **Le banc n'est pas concerné** : la personnalisation par Ansible passe par SSH (ADR-0025 § 4). Le rôle `finalize` retire sshd et ses clés en fin de chaîne, et le contrôle de fin de personnalisation vérifie son absence.
+- Le rôle `ssh_totp` (dépôt `build`) ne sert plus qu'au banc ; le module `pam_cloison_totp` est réaffecté à la console (§ 3).
+
+## 2. Voies d'administration [DÉCIDÉ]
+
+| Voie | Comptes admis | Authentification |
+|---|---|---|
+| **API** (et CLI `cloison`, IHM) | locaux et fédérés | ADR-0018 : OIDC, ou compte local + TOTP ; automatisation par mTLS ou OIDC client credentials |
+| **Console** : port série, noVNC/KVM des fournisseurs (Scaleway, OVHcloud), console Proxmox | **comptes locaux uniquement** | mot de passe + **TOTP embarqué** ; c'est l'accès **brise-glace** |
+
+- La console ne dépend d'aucun service externe : ni fournisseur d'identité, ni coffre, ni NTP (§ 5).
+- L'accès à la console du fournisseur est lui-même protégé par l'IAM du fournisseur (avec MFA côté client), ce qui ajoute une couche.
+
+## 3. TOTP console [DÉCIDÉ]
+- Le module `pam_cloison_totp` (ADR-0027 § 7 : HMAC-SHA-256/512, anti-rejeu, verrouillage, échec fermé) est branché sur la pile PAM `login` au lieu de `sshd`.
+- L'invite affiche **l'heure système (UTC) et l'état NTP**. L'heure n'est pas un secret, et l'opérateur voit qu'un refus vient d'une horloge fausse et non d'un mauvais code.
+- L'invite rappelle d'utiliser **le pavé numérique**, dont les chiffres ne dépendent pas de la disposition du clavier.
+
+## 4. Codes de secours [principe DÉCIDÉ ; format PROPOSÉ]
+Ils couvrent la perte de l'heure et la perte du terminal TOTP. La RFC 6238 ne les définit pas, mais c'est la pratique standard.
+- **Principe [DÉCIDÉ]** :
+  - **10 codes à usage unique**, générés par l'appliance à l'enrôlement (ADR-0026), affichés une seule fois, à conserver hors ligne (coffre, gestionnaire de mots de passe de l'organisation) ;
+  - un code de secours **remplace le TOTP, jamais le mot de passe** ;
+  - chaque usage est **journalisé et alerté** ; l'écran indique le nombre de codes restants et demande un nouveau jeu après usage.
+- **Stockage [PROPOSÉ]** : empreinte salée **Argon2id** (OpenSSL ≥ 3.2), jamais le code en clair. Les codes sont ainsi mieux protégés que la graine TOTP (B25).
+- **Format insensible à la disposition du clavier [PROPOSÉ]** :
+  - **16 lettres minuscules**, tirées d'un alphabet de 17 lettres placées au même endroit en AZERTY, QWERTY et QWERTZ : `b c d e f g h j k n p r s t u v x`, soit environ 65 bits ;
+  - sont exclus `a q z w m y` (position différente selon la disposition), `i l o` (confusion visuelle), les chiffres (Maj en AZERTY) et le tiret (position différente) ;
+  - affichage par groupes de 4 séparés par des espaces, par exemple `kdrt bpvn sefh cxju` ; à la saisie, les espaces et la casse sont ignorés ;
+  - les codes sont courts : l'absence de copier-coller (noVNC, KVM) n'est pas gênante.
+
+## 5. Perte ou dérive de l'heure [PROPOSÉ]
+- **Cas courant** : dérive lente quand NTP tombe. Chez Scaleway, OVHcloud et Proxmox, la VM reprend l'horloge de l'hôte au démarrage, et la fenêtre de ±1 période tient plusieurs jours. **La fenêtre n'est pas élargie en permanence.**
+- **Recalage par deux codes consécutifs (optionnel)** :
+  - l'opérateur saisit deux codes TOTP successifs ; le module les cherche sur une fenêtre large (±24 h) ;
+  - s'ils correspondent tous les deux au même décalage, la connexion est acceptée et le décalage est mémorisé et journalisé ;
+  - la probabilité d'un faux succès est de l'ordre de 10⁻⁹ par tentative, et le verrouillage après 5 échecs s'applique ;
+  - le recours ultime reste le code de secours.
+
+## 6. Tolérance AZERTY pour les chiffres du TOTP [PROPOSÉ, à tester]
+- Quand la console attend du QWERTY et que l'utilisateur tape en AZERTY sans Maj, la rangée des chiffres produit `&é"'(-è_çà`. Le module accepterait ces caractères comme `1234567890`.
+- La correspondance est exacte, un caractère pour un chiffre : la sécurité du code ne change pas.
+- À tester avant d'adopter : encodage des accents sur la console FreeBSD (`vt`, UTF-8) via noVNC (Scaleway, OVHcloud), la console Proxmox et le port série.
+
+## Questions ouvertes
+- **Brise-glace en Locked** : l'ADR-0016 pose « pas de break-glass en Locked ; root verrouillé, pas de login ». La console avec comptes locaux + TOTP est-elle ouverte en Locked, ou réservée à Flex ? (B27)
+- Disponibilité et comportement des consoles des fournisseurs : port série, noVNC, disposition clavier (B28).
+
+## Conséquences
+- **ADR-0027** : §§ 1–6 remplacés ; § 7 (module TOTP) conservé et réaffecté à la console.
+- **ADR-0028** : les politiques d'accès restent valables pour l'API, la CLI, l'IHM et la console. La partie certificats SSH (§ 4) est caduque ; ses garde-fous (validité courte, identité distincte, approbation humaine) restent à reprendre pour les jetons de l'API.
+- **ADR-0010, ADR-0018** : lignes SSH mises à jour.
+- **Propositions** : A25, A26 et A28 caduques ; B24 (signatures SSH post-quantiques) sans objet.
+- **Dépôt `build`** : `finalize` retire sshd de l'image ; `ssh_totp` limité au banc ; brancher `pam_cloison_totp` sur `login` ; générer les codes de secours dans `cloison-totp`.

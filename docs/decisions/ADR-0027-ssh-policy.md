@@ -1,6 +1,6 @@
 # ADR-0027 — SSH : activation, algorithmes et clés par population
 
-- **Statut** : **DÉCIDÉ** (2026-12-13, porteur : §§ 1–2, puis §§ 3, 4 et 6 validés comme recommandé, A24–A26) ; TOTP en SSH : module CloisonOS **DÉCIDÉ** (2026-12-13, § 7) ; signatures post-quantiques **à tester** (B24)
+- **Statut** : **REMPLACÉ** par [ADR-0029](ADR-0029-admin-access-no-ssh.md) (2026-12-13) pour §§ 1–6 : aucun SSH dans le produit. § 7 (module TOTP) conservé et réaffecté à la console. Historique ci-dessous : DÉCIDÉ le 2026-12-13 (§§ 1–4, 6 et 7)
 - **Liens** : [ADR-0009](ADR-0009-crypto-policy.md) (crypto ANSSI), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0016](ADR-0016-privilege-model.md) (privilèges), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (mini-PKI) ; mise en œuvre Flex : rôle Ansible `hardening` (dépôt `build`)
 
 ## Contexte
@@ -42,7 +42,7 @@ Le rôle `hardening` (BP-028 R79) a posé une première liste d'algorithmes SSH 
 - `sssd` existe pour FreeBSD (`sssd2` 2.13.1), mais il apporte LDAP/Kerberos et un démon de cache privilégié sur l'appliance.
 - Retenu : **certificats OpenSSH courts** émis par la mini-PKI (`cloison-secretd`) ou OpenBao après authentification OIDC (`cloison login`, device flow, ADR-0018) ; sshd n'a besoin que de `TrustedUserCAKeys` et de principals par population, sans annuaire sur l'appliance.
 
-## 7. TOTP en SSH [DÉCIDÉ 2026-12-13]
+## 7. TOTP en SSH [DÉCIDÉ 2026-12-13 ; réaffecté à la console par ADR-0029 § 3]
 - Les modules PAM TOTP disponibles pour FreeBSD (`pam_oath` 2.6.14, `pam_google_authenticator` 1.11) ne gèrent que **HMAC-SHA-1** (vérifié dans leurs binaires le 2026-12-13), contraire à l'ADR-0009. Retenu (porteur) : un **module CloisonOS**, `pam_cloison_totp` (dépôt `helpers`, C).
 - TOTP RFC 6238 en **HMAC-SHA-256** (défaut) ou SHA-512 ; SHA-1 non compilé. Graine générée par l'appliance (ADR-0026), affichée une seule fois, activée après un premier code valide (`cloison-totp enroll`). Anti-rejeu, fenêtre ±1 période, verrouillage après 5 échecs (300 s), échec fermé.
 - sshd : `UsePAM yes` ; population `cloison-local` : `AuthenticationMethods publickey,keyboard-interactive:pam`. La pile PAM `auth` de sshd ne contient que le TOTP (jamais de mot de passe).

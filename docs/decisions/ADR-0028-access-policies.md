@@ -1,6 +1,6 @@
 # ADR-0028 — Politiques d'accès par compte et groupe (source, jours, heures) et certificats SSH à la demande
 
-- **Statut** : **PROPOSÉ** (2026-12-13, piste de réflexion du porteur) ; aucun élément décidé
+- **Statut** : **PROPOSÉ** (2026-12-13, piste de réflexion du porteur) ; § 4 (certificats SSH) **caduc** : aucun SSH dans le produit (ADR-0029)
 - **Liens** : [ADR-0016](ADR-0016-privilege-model.md) (privilèges), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0022](ADR-0022-tooling-names.md) (CLI `cloison`), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (Enclave `mgmt`), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (mini-PKI), [ADR-0027](ADR-0027-ssh-policy.md) (SSH)
 
 ## Contexte
@@ -18,7 +18,7 @@ Exemple du porteur, pour un même compte ou groupe :
 - **Groupe de comptes** : objet CloisonOS, distinct des groupes Unix de population (`cloison-local`, `cloison-service`…), qui ne servent qu'à sshd.
 - **Conditions**, toutes requises (ET) :
   - `sources` : liste CIDR IPv4/IPv6 ;
-  - `canaux` : `console`, `ssh`, `ihm`, `api` (la source n'a pas de sens pour la console locale) ;
+  - `canaux` : `console`, `ihm`, `api` (la source n'a pas de sens pour la console locale) ;
   - `jours` : ISO 8601, 1 = lundi … 7 = dimanche ;
   - `plage` : heure de début et de fin locales, ou `toute-la-journée` ; une plage peut passer minuit (20:00–06:00, rattachée au jour de début) ;
   - `fuseau` : nom IANA (`Europe/Paris`) ;
@@ -42,7 +42,8 @@ Exemple du porteur, pour un même compte ou groupe :
 - **À chaque action** : les droits dépendent du contexte, donc la CLI et l'API réévaluent la politique à chaque commande. Contexte de session : compte, source, canal, méthode d'authentification, heure d'ouverture.
 - **Fin de plage** : à l'heure de fin, les sessions ouvertes sont coupées ou perdent les droits de la politique échue. sshd ne coupe pas une session quand la plage se termine.
 
-## 4. Certificats SSH à la demande [PROPOSÉ]
+## 4. Certificats SSH à la demande [CADUC, ADR-0029]
+> SSH n'est plus proposé (ADR-0029). Cette section est conservée pour l'historique : ses garde-fous (validité courte, justificatif distinct, approbation humaine) sont à reprendre pour les jetons de l'API.
 
 ### Ce que fait un certificat OpenSSH
 Un certificat OpenSSH est la clé publique de l'utilisateur, signée par une autorité de confiance de l'appliance (`TrustedUserCAKeys`). Il porte :

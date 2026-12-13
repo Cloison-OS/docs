@@ -22,5 +22,5 @@
 | Shell admin | `doas` limité, journalisé (PROPOSÉ) | aucun : root verrouillé, pas de su/sudo/doas (PROPOSÉ) |
 | Break-glass | — | aucun (DÉCIDÉ) |
 | Jetons API statiques | autorisés avec expiration (PROPOSÉ) | interdits |
-| SSH | non activé par défaut ; activable par le client, temporisé, `mgmt` seule, CLI + shell `doas` (DÉCIDÉ, ADR-0027) | non activé par défaut ; activable en CLI seul, sans shell (DÉCIDÉ, ADR-0027) |
+| SSH | **aucun**, ni livré ni activable (DÉCIDÉ 2026-12-13, ADR-0029, remplace ADR-0027) | **aucun** (DÉCIDÉ 2026-12-13, ADR-0029) |
 | Patchset CloisonOS (durcissements HBSD) | — | appliqué (PROPOSÉ) |

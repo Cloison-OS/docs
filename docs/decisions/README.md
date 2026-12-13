@@ -30,8 +30,9 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
 | [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, retrait Python DÉCIDÉ ; reste de la chaîne PROPOSÉ |
 | [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes DÉCIDÉ ; paramètres PROPOSÉ |
-| [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | DÉCIDÉ (TOTP : module CloisonOS SHA-256) ; graines au repos OUVERT, signatures post-quantiques à tester |
-| [0028](ADR-0028-access-policies.md) | Politiques d'accès par compte/groupe (source, jours, heures), certificats SSH à la demande (2026-12-13) | PROPOSÉ |
+| [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | **REMPLACÉ** par 0029 (§ 7, module TOTP, conservé pour la console) |
+| [0028](ADR-0028-access-policies.md) | Politiques d'accès par compte/groupe (source, jours, heures), certificats SSH à la demande (2026-12-13) | PROPOSÉ ; § 4 (SSH) caduc |
+| [0029](ADR-0029-admin-access-no-ssh.md) | Accès d'administration : API + console, aucun SSH ; TOTP console, codes de secours (2026-12-13) | Pas de SSH, voies, TOTP console, codes de secours DÉCIDÉ ; format, tolérance clavier, recalage PROPOSÉ |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
@@ -39,6 +40,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 - `ipsec_binding` comme attribut du Perimeter → remplacé par le mode porté par le **binding** (ADR-0006).
 - « Meilleure suite acceptée par le pair, écart documenté » → **REMPLACÉ** par « pas de dégradation » (ADR-0009).
 - « Développement / production » → **Flex / Locked** (ADR-0010).
+- « SSH activable par le client » (ADR-0027) → **REMPLACÉ** par « aucun SSH, ni livré ni activable » (ADR-0029).
 - `aegixctl` → **`aegix`** (ADR-0022), puis `aegix` → **`cloison`** (ADR-0022, révision du 2026-12-12).
 - Enclave `enclave0`/`root` → **`system`** (ID 0), plus `mgmt` (ID 1) et `edge` (ID 2) non supprimables (ADR-0025, 2026-12-12).
 - **AegiX OS** → **CloisonOS** (ADR-0023, 2026-12-12) ; `aegix-init`, `aegix-secretd`, namespace `aegix:` → `cloison-init`, `cloison-secretd`, `cloison:`.

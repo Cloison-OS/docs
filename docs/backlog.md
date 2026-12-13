@@ -17,7 +17,7 @@ Priorités indicatives (P1 = prochain).
 ## P2 — Socle OS
 - [ ] Inventaire de la base minimale : `src.conf` `WITHOUT_*`, justification binaire par binaire.
 - [ ] Contrôle CI « aucun interpréteur dans l'image ».
-- [ ] Liste des protocoles/algorithmes « jamais compilés » (livrable de conformité) ; options de build strongSwan, OpenSSL, OpenSSH.
+- [ ] Liste des protocoles/algorithmes « jamais compilés » (livrable de conformité) ; options de build strongSwan, OpenSSL ; serveur OpenSSH retiré de la build (ADR-0029).
 - [ ] Pipeline poudriere + deux flavors (Flex/Locked) ; image immuable ; BEs ZFS.
 - [ ] Étude du patchset CloisonOS Locked (sélection des durcissements HardenedBSD).
 - [ ] Schéma des datasets ZFS et propriétés.

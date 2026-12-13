@@ -29,11 +29,11 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
 | A22 | Générateur de secrets : alphabet `[A-Za-z0-9]`, 64 car. par défaut (plancher 22), contraintes par profil, contournement limité à la robustesse et toujours visible | Valider | 0026 |
 | A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | Valider | 0026 |
-| A24 | SSH : échange de clés hybride ML-KEM en tête (`mlkem768x25519` conservé pour les clients actuels), AES-GCM seul, clé d'hôte P-384 | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
-| A25 | SSH activable par le client : temporisé, Enclave `mgmt` seule, CLI `cloison` ; shell en Flex, CLI seul en Locked | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
-| A26 | Fédérés en SSH : certificats OpenSSH courts (mini-PKI/OpenBao après OIDC) plutôt que `sssd` | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
+| A24 | SSH : échange de clés hybride ML-KEM en tête (`mlkem768x25519` conservé pour les clients actuels), AES-GCM seul, clé d'hôte P-384 | Validé le 2026-12-13 ; **sans objet** (aucun SSH, ADR-0029) | 0027, 0029 |
+| A25 | SSH activable par le client : temporisé, Enclave `mgmt` seule, CLI `cloison` ; shell en Flex, CLI seul en Locked | Validé le 2026-12-13 ; **REMPLACÉ** par ADR-0029 (aucun SSH) | 0027, 0029 |
+| A26 | Fédérés en SSH : certificats OpenSSH courts (mini-PKI/OpenBao après OIDC) plutôt que `sssd` | Validé le 2026-12-13 ; **caduc** (aucun SSH, ADR-0029) | 0027, 0029 |
 | A27 | Politiques d'accès attachées aux comptes et groupes : source CIDR, canal, jours ISO (1 = lundi), plage en heure locale + fuseau IANA ; refus par défaut, droits additifs ; moteur de décision unique | Valider | 0028 |
-| A28 | Comptes de service par certificats SSH courts demandés par l'API (mTLS), plus de clés dans `authorized_keys` ; le certificat n'est pas un second facteur, à compléter par clé non exportable ou approbation humaine | Valider | 0028 |
+| A28 | Comptes de service par certificats SSH courts demandés par l'API (mTLS), plus de clés dans `authorized_keys` ; le certificat n'est pas un second facteur, à compléter par clé non exportable ou approbation humaine | **Caduc** (aucun SSH, ADR-0029) ; garde-fous à reprendre pour les jetons API | 0028, 0029 |
 
 ## B. Questions sans réponse
 
@@ -60,6 +60,8 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 21. ~~**Algorithmes SSH Flex**~~ → **tranché** le 2026-12-13 pour les signatures (ADR-0027 : pas d'Ed25519, P-256/P-384/P-521, RSA 4096 services). A24 validée le 2026-12-13.
 22. **Ensembles pkgbase** (rôle `hardening`) : métapaquets `FreeBSD-set-*` retirés, base gérée paquet par paquet ; acceptable jusqu'au dépôt CloisonOS ?
 23. ~~**TOTP en SSH**~~ → **tranché** le 2026-12-13 : module `pam_cloison_totp` (HMAC-SHA-256/512, ADR-0027 § 7). Reste B25.
-24. **Signatures SSH post-quantiques** (ADR-0027) : `ssh-mldsa44-ed25519` (OpenSSH 10.6) repose sur Ed25519, exclu ; exception de test ou attente d'un hybride NIST.
-25. **Graines TOTP au repos** (ADR-0027 § 7) : en clair (root, 0600) dans `/var/db/cloison/totp` ; cible : vérification par `cloison-secretd` sans exposer la graine.
+24. ~~**Signatures SSH post-quantiques**~~ → **sans objet** (aucun SSH, ADR-0029). Historique : (ADR-0027) : `ssh-mldsa44-ed25519` (OpenSSH 10.6) repose sur Ed25519, exclu ; exception de test ou attente d'un hybride NIST.
+25. **Graines TOTP au repos** (ADR-0027 § 7, console : ADR-0029 § 3) : en clair (root, 0600) dans `/var/db/cloison/totp` ; cible : vérification par `cloison-secretd` sans exposer la graine.
 26. **Politiques d'accès** (ADR-0028) : coupure ou rétrogradation des sessions en fin de plage ; refus explicite ou non ; usage unique des certificats SSH par `AuthorizedPrincipalsCommand` (à tester).
+27. **Brise-glace en Locked** (ADR-0029, ADR-0016) : la console avec comptes locaux + TOTP est-elle ouverte en Locked (ADR-0016 : « pas de break-glass, pas de login »), ou réservée à Flex ?
+28. **Consoles des fournisseurs** (ADR-0029) : port série, noVNC/KVM (Scaleway, OVHcloud), Proxmox ; disposition du clavier et encodage des accents (tolérance AZERTY, § 6) à tester.
