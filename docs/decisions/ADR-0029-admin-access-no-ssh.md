@@ -27,6 +27,7 @@ L'ADR-0027 gardait SSH comme option activable par le client, à la manière d'un
 - Le module `pam_cloison_totp` (ADR-0027 § 7 : HMAC-SHA-256/512, anti-rejeu, verrouillage, échec fermé) est branché sur la pile PAM `login` au lieu de `sshd`.
 - L'invite affiche **l'heure système (UTC) et l'état NTP**. L'heure n'est pas un secret, et l'opérateur voit qu'un refus vient d'une horloge fausse et non d'un mauvais code.
 - L'invite rappelle d'utiliser **le pavé numérique**, dont les chiffres ne dépendent pas de la disposition du clavier.
+- **Mise en œuvre Flex (2026-12-13)** : rôle `totp` (dépôt `build`). Pile `login` : `pam_unix` puis `pam_cloison_totp console`, tous deux `required` : les deux sont toujours demandés et un refus ne dit pas lequel a échoué ; `pam_self` retiré. L'état NTP vient du noyau (`ntp_adjtime`). [PROPOSÉ] La saisie du code est **visible** à la console, pour repérer une disposition de clavier erronée : le code est à usage unique, et un code de secours est retiré dès qu'il est accepté.
 
 ## 4. Codes de secours [principe DÉCIDÉ ; format PROPOSÉ]
 Ils couvrent la perte de l'heure et la perte du terminal TOTP. La RFC 6238 ne les définit pas, mais c'est la pratique standard.
@@ -40,6 +41,8 @@ Ils couvrent la perte de l'heure et la perte du terminal TOTP. La RFC 6238 ne le
   - sont exclus `a q z w m y` (position différente selon la disposition), `i l o` (confusion visuelle), les chiffres (Maj en AZERTY) et le tiret (position différente) ;
   - affichage par groupes de 4 séparés par des espaces, par exemple `kdrt bpvn sefh cxju` ; à la saisie, les espaces et la casse sont ignorés ;
   - les codes sont courts : l'absence de copier-coller (noVNC, KVM) n'est pas gênante.
+- **Mise en œuvre Flex (2026-12-13)** : `cloison-totp enroll` affiche les 10 codes après l'activation du TOTP, `cloison-totp recovery` en génère un nouveau jeu (l'ancien est invalidé). Empreintes Argon2id (OpenSSL 3.5 de la base) : 19 Mio, 2 passes, sel de 16 octets, environ 50 ms par empreinte. Un code accepté est retiré avant l'ouverture de session, sous verrou. Le verrouillage (5 échecs, 300 s) est commun au TOTP et aux codes de secours.
+- **Validé sur le banc (port série)** : mot de passe + TOTP accepté ; rejeu refusé ; mauvais mot de passe refusé ; code de secours accepté en majuscules et avec espaces, puis refusé au second usage ; horloge décalée de 10 min : TOTP refusé, code de secours accepté ; sans graine ni code : refusé. Chaque usage d'un code de secours est journalisé (`LOG_ALERT`) et s'affiche sur la console.
 
 ## 5. Perte ou dérive de l'heure [PROPOSÉ]
 - **Cas courant** : dérive lente quand NTP tombe. Chez Scaleway, OVHcloud et Proxmox, la VM reprend l'horloge de l'hôte au démarrage, et la fenêtre de ±1 période tient plusieurs jours. **La fenêtre n'est pas élargie en permanence.**
