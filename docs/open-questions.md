@@ -57,5 +57,6 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 20. **Limites PSK des équipements tiers** (ADR-0026) : longueur et alphabet réels, à porter dans les profils de pairs.
 21. ~~**Algorithmes SSH Flex**~~ → **tranché** le 2026-12-13 pour les signatures (ADR-0027 : pas d'Ed25519, P-256/P-384/P-521, RSA 4096 services). A24 validée le 2026-12-13.
 22. **Ensembles pkgbase** (rôle `hardening`) : métapaquets `FreeBSD-set-*` retirés, base gérée paquet par paquet ; acceptable jusqu'au dépôt CloisonOS ?
-23. **TOTP en SSH** (ADR-0027) : module PAM TOTP pour `cloison-local` (paquet, stockage des graines dans `cloison-secretd`), `UsePAM` à activer.
+23. ~~**TOTP en SSH**~~ → **tranché** le 2026-12-13 : module `pam_cloison_totp` (HMAC-SHA-256/512, ADR-0027 § 7). Reste B25.
 24. **Signatures SSH post-quantiques** (ADR-0027) : `ssh-mldsa44-ed25519` (OpenSSH 10.6) repose sur Ed25519, exclu ; exception de test ou attente d'un hybride NIST.
+25. **Graines TOTP au repos** (ADR-0027 § 7) : en clair (root, 0600) dans `/var/db/cloison/totp` ; cible : vérification par `cloison-secretd` sans exposer la graine.
