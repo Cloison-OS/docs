@@ -17,7 +17,7 @@
 | API/CLI sans mot de passe : OIDC device flow ou local + TOTP → jetons courts 15–60 min | PROPOSÉ |
 | Automatisation : mTLS courte durée (PKI OpenBAO) ou OIDC client credentials, scopés Enclave/rôle | PROPOSÉ |
 | Jetons statiques Flex uniquement (et standalone sans PKI), expiration obligatoire | PROPOSÉ |
-| Pas de SSH en Locked | PROPOSÉ |
+| Pas de SSH en Locked | PROPOSÉ → révisé par ADR-0027 : sshd non activé par défaut (DÉCIDÉ) ; activation client temporisée, CLI seul en Locked (PROPOSÉ) |
 
 ## Révision 2026-12-12
 Le compte initial n'est plus exempté du TOTP (arbitrage porteur, ADR-0026 § 5) : le compte le plus puissant, qui peut lire les secrets du vault, ne peut pas être le moins protégé. La dérive d'horloge, que l'exemption couvrait, est reportée sur les codes de secours.

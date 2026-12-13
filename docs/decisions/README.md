@@ -30,6 +30,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
 | [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, retrait Python DÉCIDÉ ; reste de la chaîne PROPOSÉ |
 | [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes DÉCIDÉ ; paramètres PROPOSÉ |
+| [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | Clés et activation par défaut DÉCIDÉ ; échange de clés, activation client PROPOSÉ |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
