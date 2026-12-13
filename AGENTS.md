@@ -33,7 +33,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - Modes de binding : **`shared`** (SA partagée, routage par tag, défaut) et **`dedicated`** (SA dédiée, séparation cryptographique). `strict`, `passthrough`, `transparent` sont **rejetés**.
 - **Aucun secret dans cloud-init.** Cache local scellé de secrets **toujours** présent ; `cloison-secretd` cible.
 - **Pas de break-glass en Locked** ; recours = reconstruction à la dernière bonne configuration connue.
-- **SSH** (ADR-0027) : sshd **non activé** dans l'image ; clés par population (fédérés ECDSA P-256, locaux P-384, services P-521 ou RSA 4096) ; **pas d'Ed25519** ; RSA jamais pour un humain.
+- **SSH** (ADR-0027) : sshd **non activé** dans l'image ; clés par population (fédérés ECDSA P-256, locaux P-384, services P-521 ou RSA 4096) ; **pas d'Ed25519** ; RSA jamais pour un humain. Activation client temporisée, Enclave `mgmt` seule, CLI `cloison` (shell en Flex, CLI seul en Locked) ; fédérés par certificats SSH courts ; échange de clés hybride ML-KEM en tête, AES-GCM.
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 

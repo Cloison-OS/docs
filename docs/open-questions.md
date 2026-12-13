@@ -29,9 +29,9 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
 | A22 | Générateur de secrets : alphabet `[A-Za-z0-9]`, 64 car. par défaut (plancher 22), contraintes par profil, contournement limité à la robustesse et toujours visible | Valider | 0026 |
 | A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | Valider | 0026 |
-| A24 | SSH : échange de clés hybride ML-KEM en tête (`mlkem768x25519` conservé pour les clients actuels), AES-GCM seul, clé d'hôte P-384 | Valider | 0027 |
-| A25 | SSH activable par le client : temporisé, Enclave `mgmt` seule, CLI `cloison` ; shell en Flex, CLI seul en Locked | Valider | 0027 |
-| A26 | Fédérés en SSH : certificats OpenSSH courts (mini-PKI/OpenBao après OIDC) plutôt que `sssd` | Valider | 0027 |
+| A24 | SSH : échange de clés hybride ML-KEM en tête (`mlkem768x25519` conservé pour les clients actuels), AES-GCM seul, clé d'hôte P-384 | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
+| A25 | SSH activable par le client : temporisé, Enclave `mgmt` seule, CLI `cloison` ; shell en Flex, CLI seul en Locked | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
+| A26 | Fédérés en SSH : certificats OpenSSH courts (mini-PKI/OpenBao après OIDC) plutôt que `sssd` | Validé le 2026-12-13 (DÉCIDÉ) | 0027 |
 
 ## B. Questions sans réponse
 
@@ -55,7 +55,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 18. **Organisation GitHub** (ADR-0023) : renommer `Cloison-OS` ou réserver une seconde organisation `CloisonOS` (recommandé : réserver, ne pas renommer). Graphie et variantes du logo : tranchées le 2026-12-12.
 19. **Compte initial et secrets** (ADR-0026, ADR-0018) : ~~TOTP ou exception console~~ → **TOTP imposé, console comprise** (2026-12-12). Reste : garde-fous de son accès au vault, enrôlement à la première connexion, codes de secours.
 20. **Limites PSK des équipements tiers** (ADR-0026) : longueur et alphabet réels, à porter dans les profils de pairs.
-21. ~~**Algorithmes SSH Flex**~~ → **tranché** le 2026-12-13 pour les signatures (ADR-0027 : pas d'Ed25519, P-256/P-384/P-521, RSA 4096 services). Reste A24.
+21. ~~**Algorithmes SSH Flex**~~ → **tranché** le 2026-12-13 pour les signatures (ADR-0027 : pas d'Ed25519, P-256/P-384/P-521, RSA 4096 services). A24 validée le 2026-12-13.
 22. **Ensembles pkgbase** (rôle `hardening`) : métapaquets `FreeBSD-set-*` retirés, base gérée paquet par paquet ; acceptable jusqu'au dépôt CloisonOS ?
 23. **TOTP en SSH** (ADR-0027) : module PAM TOTP pour `cloison-local` (paquet, stockage des graines dans `cloison-secretd`), `UsePAM` à activer.
 24. **Signatures SSH post-quantiques** (ADR-0027) : `ssh-mldsa44-ed25519` (OpenSSH 10.6) repose sur Ed25519, exclu ; exception de test ou attente d'un hybride NIST.
