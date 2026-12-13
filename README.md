@@ -16,7 +16,7 @@ Deux flavors de release : **CloisonOS Flex** (durcissement par configuration) et
 
 ## État du projet
 
-Phase de **conception**. Aucun code, aucun dépôt. Ce corpus consigne l'intégralité des échanges de conception du 2026-12-11, puis la recherche du nom du 2026-12-12 (AegiX OS → CloisonOS), avec leur statut exact (décidé, proposé, rejeté, ouvert).
+Phase de **conception**, premiers composants en cours dans l'organisation GitHub Cloison-OS (`build`, `helpers`, `lab`, `website`). Ce corpus consigne l'intégralité des échanges de conception du 2026-12-11, puis la recherche du nom du 2026-12-12 (AegiX OS → CloisonOS), avec leur statut exact (décidé, proposé, rejeté, ouvert).
 
 ## Plan du corpus
 
