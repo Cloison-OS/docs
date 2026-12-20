@@ -10,8 +10,9 @@
 | Clés physiques : priorité basse sauf si simple | DÉCIDÉ (porteur) |
 | WebAuthn (passkeys + clés physiques) via go-webauthn, exige FQDN (RP ID) | PROPOSÉ |
 | Compte initial (brise-glace) **avec TOTP, console comprise** : aucune exception au TOTP | DÉCIDÉ (2026-12-12, remplace « sans TOTP ») |
-| Compte initial : hash argon2id via cloud-init (indisponible tant que `cloison-init` n'est pas livré, flua étant retiré : B29), **console uniquement, jamais web**, alerte à chaque usage + rotation forcée ; il ouvre la console fermée (menu sans shell), Flex et Locked | DÉCIDÉ (2026-12-20, A13 ; B27) |
-| Enrôlement TOTP du compte initial à la première connexion console, avant toute autre action ; graine affichée en base32 et en QR code texte ; jamais transmise par cloud-init | PROPOSÉ |
+| Phrase de passe du compte initial : générée par l'appliance dans l'alphabet des codes de secours (`bcdefghjknprstuvx`, mêmes touches en AZERTY, QWERTY et QWERTZ), 6 groupes de 5 lettres (≈ 122 bits) ; même format à chaque rotation | DÉCIDÉ (2026-12-20, B29) |
+| Compte initial **créé au premier démarrage sur la console** (jamais par cloud-init, ni avant ni après `cloison-init`) : l'appliance démarre en état « non initialisé » sur la console fermée, l'API reste fermée ; la phrase de passe est générée par l'appliance et affichée une seule fois ; **console uniquement, jamais web**, alerte à chaque usage + rotation forcée ; il ouvre la console fermée (menu sans shell), Flex et Locked | DÉCIDÉ (2026-12-20, A13, B27, B29) |
+| Enrôlement TOTP du compte initial à la création du compte sur la console, avant toute autre action, puis affichage des codes de secours ; graine affichée en base32 et en QR code texte ; jamais transmise par cloud-init | DÉCIDÉ (2026-12-20, B29) |
 | Codes de secours à usage unique (générés, ADR-0026) en second facteur de repli du compte initial : perte du terminal TOTP, dérive d'horloge sans NTP ; chaque usage alerte et invalide le code | DÉCIDÉ (2026-12-13, ADR-0029 § 4) ; format insensible à la disposition du clavier PROPOSÉ |
 | Console : compte + TOTP (compte initial compris) ; passkey impossible ; phrases de passe | PROPOSÉ |
 | API/CLI sans mot de passe : OIDC device flow ou local + TOTP → jetons courts 15–60 min | PROPOSÉ |
