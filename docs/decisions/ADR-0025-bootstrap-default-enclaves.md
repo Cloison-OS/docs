@@ -1,6 +1,6 @@
 # ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
 
-- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; reste de la chaîne de préparation, placement de l'API et syntaxe **PROPOSÉ** ; points marqués OUVERT
+- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19) ; placement de l'API **PROPOSÉ** ; points marqués OUVERT
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
 
 ## Contexte
@@ -25,7 +25,7 @@ Une instance n'ayant qu'une interface la rattache à **`mgmt`** ; `edge` existe 
 - **Adresses RFC 1918 uniquement** (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) : un bail ou une adresse statique hors de ces plages est **refusé** (adresse non configurée, événement journalisé et affiché sur la console fermée). L'administration n'est jamais exposée sur une adresse publique.
 - [OUVERT] Traitement d'IPv6 (ULA `fc00::/7` seule ? aucune adresse IPv6 ?) et de l'espace partagé `100.64.0.0/10` (RFC 6598), utilisé par certains réseaux privés cloud.
 
-## 3. Sélection des interfaces [DÉCIDÉ ; syntaxe PROPOSÉ]
+## 3. Sélection des interfaces [DÉCIDÉ ; syntaxe DÉCIDÉ 2026-12-20]
 Le rattachement d'une interface à une Enclave est déclaré dans cloud-init (namespace `cloison:`), avec l'un des sélecteurs :
 
 | Sélecteur | Valeur | Usage |
@@ -35,7 +35,7 @@ Le rattachement d'une interface à une Enclave est déclaré dans cloud-init (na
 | `byName` | nom FreeBSD (`vtnet1`, `ixl0`…) | matériel ou hyperviseur connu |
 | `byAddress` | réseau en notation CIDR | interface identifiée par le sous-réseau qu'elle reçoit (DHCP ou métadonnées) |
 
-Exemple [PROPOSÉ] :
+Exemple :
 
 ```yaml
 #cloud-config
@@ -49,21 +49,21 @@ cloison:
         - byAddress: 172.16.0.0/12
 ```
 
-Règles [PROPOSÉ] :
+Règles [DÉCIDÉ 2026-12-20] :
 - Chaque sélecteur doit désigner **exactement une** interface ; zéro ou plusieurs correspondances, ou une interface revendiquée par deux Enclaves : **refus** au démarrage, appliance maintenue sur la console fermée avec le diagnostic (doctrine « refuser à la déclaration »).
 - Sans déclaration : `byOrder`, rang 0 → `edge`, rang 1 → `mgmt` ; une seule interface → `mgmt` (§ 2).
 - Correspondance avec nuageinit (`network.ethernets.<id>.match`) : `byMAC` ↔ `macaddress`, `byName` ↔ `name`, `byOrder` ↔ `driver` (pilote + numéro d'unité, motifs Lua). **`byAddress` n'a pas d'équivalent** : extension propre à `cloison-init`.
 - `byOrder` suit l'ordre d'énumération du pilote (numéro d'unité : `vtnet0`, `vtnet1`…). [OUVERT] Comportement avec des pilotes différents sur une même instance.
 - [OUVERT] Résolution de `byAddress` sans trafic dans `system` : proposition, découverte DHCP dans une jail VNET transitoire, puis déplacement de l'interface vers l'Enclave cible.
 
-## 4. Chaîne de préparation [PROPOSÉ]
+## 4. Chaîne de préparation [DÉCIDÉ 2026-12-20]
 1. **Image de départ** : dernière RELEASE FreeBSD (15.2 au 2026-12-12), image `BASIC-CLOUDINIT` **ZFS** (`FreeBSD-15.2-RELEASE-amd64-BASIC-CLOUDINIT-zfs.qcow2.xz`). ZFS requis pour les boot environments (ADR-0003, ADR-0017).
 2. **Initialisation** : cloud-init assuré par **nuageinit** (base FreeBSD, Lua via `flua`, sans Python), cohérent avec ADR-0012 et la cible `cloison-init`. **Vérifié le 2026-12-12** sur l'image 15.2 (banc QEMU) : `users` (avec `doas`/`sudo` par utilisateur), `ssh_authorized_keys`, `packages`, `package_update`, `write_files`, `runcmd`, `bootcmd`, `network`, `mounts`, `ntp`, `ca_certs`, `timezone`, `resolv_conf`, `power_state`, `phone_home`, `chpasswd`… Le disque est agrandi au premier boot ; la base est gérée par **pkgbase** (dépôt `FreeBSD-base`).
 3. **QEMU** : seed NoCloud (ISO étiquetée `cidata` : `user-data`, `meta-data`, `network-config`) ; port série sur un socket Unix pour s'y reconnecter ; console multiple (vidéo + série) ; deux `virtio-net` (rang 0 WAN, rang 1 admin).
 4. **Ansible** [DÉCIDÉ, 2026-12-12] : playbook et rôles appliqués par SSH à la VM (rebranding, durcissement, intégrations cibles) pour produire l'image Flex testable.
    - Python n'est présent que **pendant la personnalisation** ; il est retiré **à la toute fin**, soit hors d'Ansible, soit par Ansible en mode shell sans Python (module `ansible.builtin.raw`).
-   - Dernière étape [PROPOSÉ], en mode `raw` : `pkg autoremove`, suppression des répertoires temporaires d'Ansible, puis **contrôle bloquant** de l'absence d'interpréteur (python, perl, ruby, node, tcl) dans les paquets et le système de fichiers ; échec = image rejetée.
-   - [PROPOSÉ] Cible ultérieure : les mêmes rôles produisent des **artefacts** (overlay de fichiers, `src.conf`/`make.conf`, liste de paquets, options noyau) consommés par **poudriere**, pour une image reproductible construite sans interpréteur à aucun moment (nécessaire pour Locked, ADR-0010).
+   - Dernière étape, en mode `raw` : `pkg autoremove`, suppression des répertoires temporaires d'Ansible, puis **contrôle bloquant** de l'absence d'interpréteur (python, perl, ruby, node, tcl) dans les paquets et le système de fichiers ; échec = image rejetée.
+   - Cible ultérieure : les mêmes rôles produisent des **artefacts** (overlay de fichiers, `src.conf`/`make.conf`, liste de paquets, options noyau) consommés par **poudriere**, pour une image reproductible construite sans interpréteur à aucun moment (nécessaire pour Locked, ADR-0010).
 
 ## 5. Placement de l'API [PROPOSÉ]
 L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute que sur un socket Unix**, exposé dans `mgmt` par montage `nullfs`. Un relais HTTPS dans `mgmt` le publie sur le réseau d'administration. Aucun port réseau ouvert dans `system`.

@@ -10,7 +10,7 @@
 | Clés physiques : priorité basse sauf si simple | DÉCIDÉ (porteur) |
 | WebAuthn (passkeys + clés physiques) via go-webauthn, exige FQDN (RP ID) | PROPOSÉ |
 | Compte initial (brise-glace) **avec TOTP, console comprise** : aucune exception au TOTP | DÉCIDÉ (2026-12-12, remplace « sans TOTP ») |
-| Compte initial : hash argon2id via cloud-init, console uniquement, alerte à chaque usage + rotation forcée | PROPOSÉ (porteur demandait aussi usage web : déconseillé) |
+| Compte initial : hash argon2id via cloud-init, **console uniquement, jamais web**, alerte à chaque usage + rotation forcée ; il ouvre la console fermée (menu sans shell), Flex et Locked | DÉCIDÉ (2026-12-20, A13 ; B27) |
 | Enrôlement TOTP du compte initial à la première connexion console, avant toute autre action ; graine affichée en base32 et en QR code texte ; jamais transmise par cloud-init | PROPOSÉ |
 | Codes de secours à usage unique (générés, ADR-0026) en second facteur de repli du compte initial : perte du terminal TOTP, dérive d'horloge sans NTP ; chaque usage alerte et invalide le code | DÉCIDÉ (2026-12-13, ADR-0029 § 4) ; format insensible à la disposition du clavier PROPOSÉ |
 | Console : compte + TOTP (compte initial compris) ; passkey impossible ; phrases de passe | PROPOSÉ |

@@ -58,7 +58,7 @@ Ils couvrent la perte de l'heure et la perte du terminal TOTP. La RFC 6238 ne le
 - À tester avant d'adopter : encodage des accents sur la console FreeBSD (`vt`, UTF-8) via noVNC (Scaleway, OVHcloud), la console Proxmox et le port série.
 
 ## Questions ouvertes
-- **Brise-glace en Locked** : l'ADR-0016 pose « pas de break-glass en Locked ; root verrouillé, pas de login ». La console avec comptes locaux + TOTP est-elle ouverte en Locked, ou réservée à Flex ? (B27)
+- ~~**Brise-glace en Locked** (B27)~~ → **tranché** le 2026-12-20 : la console reste ouverte en Locked au compte local + TOTP, mais elle ne donne que le menu de la console fermée (ADR-0017), sans shell ni accès root ; le shell `doas` limité n'existe qu'en Flex (ADR-0016, ADR-0010).
 - Disponibilité et comportement des consoles des fournisseurs : port série, noVNC, disposition clavier (B28).
 
 ## Conséquences

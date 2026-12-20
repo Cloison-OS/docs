@@ -1,8 +1,8 @@
 # ADR-0003 — Système de fichiers : ZFS
 
-- **Statut** : PROPOSÉ (recommandation non contestée, pas de validation formelle)
+- **Statut** : **DÉCIDÉ** (2026-12-20, porteur, A10)
 
-## Proposition
+## Décision
 **ZFS** plutôt qu'UFS :
 - **boot environments** : mises à jour atomiques avec rollback (image immuable sur FreeBSD) ;
 - datasets à propriétés imposées (`readonly`, `exec=off`, `setuid=off` sur /var, /tmp…) ;
