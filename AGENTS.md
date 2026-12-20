@@ -34,6 +34,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Aucun secret dans cloud-init.** Cache local scellé de secrets **toujours** présent ; `cloison-secretd` cible.
 - **Pas de break-glass en Locked** ; recours = reconstruction à la dernière bonne configuration connue.
 - **Aucun SSH** (ADR-0029, remplace ADR-0027) : sshd ni livré ni activable, Flex comme Locked ; SSH seulement sur le banc de préparation. Administration par l'**API** (comptes locaux et fédérés) et la **console** des fournisseurs/hyperviseurs (série, noVNC/KVM, Proxmox), console réservée aux **comptes locaux + TOTP** (brise-glace), avec **codes de secours** à usage unique.
+- **Heure** (ADR-0030) : **ntpd-rs**, **NTS obligatoire** (aucun NTP non authentifié), démon dans `mgmt`, sortie Internet par un lien inter-Enclave filtré vers `edge`.
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 
@@ -83,7 +84,7 @@ AGENTS.md            ce fichier
 docs/glossary.md
 docs/brand/          kit de logo, couleurs, typographie
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model
-docs/decisions/      ADR-0001 … ADR-0029 + index
+docs/decisions/      ADR-0001 … ADR-0030 + index
 docs/open-questions.md
 docs/backlog.md
 docs/history/        journal chronologique de la conception
