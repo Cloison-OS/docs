@@ -13,7 +13,7 @@ Agent **`cloison-init` en Go** :
 - namespace d'extension **`cloison:`** (Enclaves, Perimeters, tunnels, profils) **appliqué via l'API** avec les mêmes validations qu'en exploitation ;
 - `runcmd`, `bootcmd`, scripts : **refusés en Locked**, acceptés en Flex.
 
-Argument PRA (DÉCIDÉ) : rebuild **« à la dernière bonne configuration connue »** ; **cloud-init porte le socle, jamais de secret** ; OpenTofu pour ce qui porte des secrets.
+Argument PRA (DÉCIDÉ) : rebuild **« à la dernière bonne configuration connue »** ; **cloud-init porte le socle, jamais de secret** (ni le compte initial, ni son empreinte : il est créé sur la console, ADR-0018, 2026-12-20, B29) ; OpenTofu pour ce qui porte des secrets.
 
 ```yaml
 #cloud-config
