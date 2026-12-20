@@ -43,25 +43,26 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 4. **RFC 8229** : support strongSwan actuel et clients (Windows, Android, macOS, iOS) ; client à recommander.
 5. **Injection en mémoire** : cartographie des démons compatibles (strongSwan VICI, HAProxy runtime API, BIRD, modules DNS/DHCP/NTP, CrowdSec).
 6. **Implémentations des modules** DNS, DHCP, NTP : non choisies.
-7. **`flua`** dans la base FreeBSD : conserver ou retirer (règle « aucun interpréteur »).
+7. ~~**`flua`** dans la base FreeBSD~~ → **tranché** le 2026-12-20 : retiré de l'image finale dès maintenant, Flex comme Locked, avec nuageinit et l'installateur qui l'utilisent ; il ne sert plus que pendant la préparation (ADR-0012, ADR-0025 § 4). Le Lua du chargeur de démarrage (`/boot/lua`) est hors règle. Conséquence : B29.
 8. **Usages de FIB** au-delà des cas listés ; taille du pool par Enclave.
 9. **AWS BFD** : confirmer l'absence. **Scaleway S2S** : TS réellement négociés, BFD.
 10. **Sonde** : valeur par défaut si filtres bogons des pairs rejettent TEST-NET-3.
 11. **Clés physiques** pour la console/hors web : conserver en backlog ?
 12. **Durée de rétention n** minimale des configurations.
-13. **Mono-interface** (ADR-0025) : IPv6 (ULA seule ou aucune) et `100.64.0.0/10` (RFC 6598) acceptés ou non.
-14. **`byAddress`** : résolution sans trafic dans `system` (jail de découverte transitoire ?).
-15. **`byOrder`** avec des pilotes réseau différents sur une même instance.
-16. **Métadonnées cloud** par HTTP alors que `system` n'a pas de réseau : relais depuis `mgmt`/`edge` ou datasources sans réseau seulement.
-17. ~~**nuageinit** : présence dans l'image 15.2~~ → **confirmé** le 2026-12-12 (ADR-0025 § 4). Reste : `flua` (B7) est l'interpréteur de nuageinit ; à remplacer par `cloison-init` (Go) dans l'image finale.
+13. ~~**Mono-interface**~~ → **tranché** le 2026-12-20 : IPv6 ULA (`fc00::/7`, plus le lien local) et `100.64.0.0/10` acceptées en plus du RFC 1918 ; toute autre adresse refusée et journalisée (ADR-0025 § 2).
+14. ~~**`byAddress`**~~ → **tranché** le 2026-12-20 : découverte DHCP dans une jail VNET transitoire, puis déplacement de l'interface vers son Enclave (ADR-0025 § 3).
+15. ~~**`byOrder`** avec des pilotes différents~~ → **tranché** le 2026-12-20 : refus au démarrage si les interfaces candidates ont des pilotes différents ; le diagnostic demande `byMAC` ou `byName` (ADR-0025 § 3).
+16. ~~**Métadonnées cloud** par HTTP~~ → **tranché** le 2026-12-20 : datasources sans réseau en priorité (NoCloud, config-drive) ; datasources HTTP (Scaleway `169.254.42.42`) lues depuis la jail qui porte l'interface et transmises à `system` par socket (ADR-0025).
+17. ~~**nuageinit** : présence dans l'image 15.2~~ → **confirmé** le 2026-12-12 (ADR-0025 § 4). nuageinit et `flua` sont retirés de l'image finale (B7, 2026-12-20) ; `cloison-init` (Go) les remplacera.
 18. **Organisation GitHub** (ADR-0023) : renommer `Cloison-OS` ou réserver une seconde organisation `CloisonOS` (recommandé : réserver, ne pas renommer). Graphie et variantes du logo : tranchées le 2026-12-12.
 19. **Compte initial et secrets** (ADR-0026, ADR-0018) : ~~TOTP ou exception console~~ → **TOTP imposé, console comprise** (2026-12-12). Reste : garde-fous de son accès au vault, enrôlement à la première connexion, codes de secours.
 20. **Limites PSK des équipements tiers** (ADR-0026) : longueur et alphabet réels, à porter dans les profils de pairs.
 21. ~~**Algorithmes SSH Flex**~~ → **tranché** le 2026-12-13 pour les signatures (ADR-0027 : pas d'Ed25519, P-256/P-384/P-521, RSA 4096 services). A24 validée le 2026-12-13.
-22. **Ensembles pkgbase** (rôle `hardening`) : métapaquets `FreeBSD-set-*` retirés, base gérée paquet par paquet ; acceptable jusqu'au dépôt CloisonOS ?
+22. ~~**Ensembles pkgbase**~~ → **tranché** le 2026-12-20 : base gérée paquet par paquet acceptée jusqu'au dépôt CloisonOS, avec un contrôle à chaque montée de version (comparaison avec les ensembles FreeBSD, alerte sur tout nouveau paquet) (ADR-0012).
 23. ~~**TOTP en SSH**~~ → **tranché** le 2026-12-13 : module `pam_cloison_totp` (HMAC-SHA-256/512, ADR-0027 § 7). Reste B25.
 24. ~~**Signatures SSH post-quantiques**~~ → **sans objet** (aucun SSH, ADR-0029). Historique : (ADR-0027) : `ssh-mldsa44-ed25519` (OpenSSH 10.6) repose sur Ed25519, exclu ; exception de test ou attente d'un hybride NIST.
 25. **Graines TOTP au repos** (ADR-0027 § 7, console : ADR-0029 § 3) : en clair (root, 0600) dans `/var/db/cloison/totp` ; cible : vérification par `cloison-secretd` sans exposer la graine.
 26. **Politiques d'accès** (ADR-0028) : coupure ou rétrogradation des sessions en fin de plage ; refus explicite ou non ; usage unique des certificats SSH par `AuthorizedPrincipalsCommand` (à tester).
 27. ~~**Brise-glace en Locked**~~ → **tranché** le 2026-12-20 : console ouverte en Locked au compte local + TOTP, menu de la console fermée sans shell ni accès root ; shell `doas` limité en Flex seulement (ADR-0016, ADR-0017, ADR-0029).
 28. **Consoles des fournisseurs** (ADR-0029) : port série, noVNC/KVM (Scaleway, OVHcloud), Proxmox ; disposition du clavier et encodage des accents (tolérance AZERTY, § 6) à tester.
+29. **Compte initial sans cloud-init** (B7, ADR-0018, ADR-0025) : flua et nuageinit étant retirés de l'image finale (2026-12-20), le compte initial ne peut plus être créé par cloud-init avant `cloison-init` (J2). Pistes : création et enrôlement TOTP imposés au premier démarrage sur la console fermée ; avancer `cloison-init` en J1 ; image Flex réservée au banc jusque-là.
