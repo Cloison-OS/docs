@@ -14,19 +14,19 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A6 | Compatibilité au niveau tunnel + `require_mode: dedicated` | Valider | 0008 |
 | A7 | Étagement routage Enclave / Tunnel / Binding, BIRD2 tables + pipes | Valider | 0007 |
 | A8 | Objet binding N:N, garde-fous API, `on_delete: rebind_default` | Valider formellement | 0006 |
-| A9 | Modalités Flex/Locked (arbre unique, CI double, flavor visible, promotion) | Valider | 0010 |
-| A10 | ZFS | Valider | 0003 |
-| A11 | Ne pas renommer root ; détails Locked/Flex | Valider | 0016 |
-| A12 | Backup : S3 Object Lock par défaut, Git/SSH, SFTP, **FTPS exclu** ; flux secrets `age` | Valider l'exclusion FTPS | 0017 |
-| A13 | Compte brise-glace console uniquement (pas web) | Valider | 0018 |
+| A9 | Modalités Flex/Locked (arbre unique, CI double, flavor visible, promotion) | **Validé** le 2026-12-20 | 0010 |
+| A10 | ZFS | **Validé** le 2026-12-20 | 0003 |
+| A11 | Ne pas renommer root ; détails Locked/Flex | **Validé** le 2026-12-20 | 0016 |
+| A12 | Backup : S3 Object Lock par défaut, Git/SSH, SFTP, **FTPS exclu** ; flux secrets `age` | **Validé** le 2026-12-20, amendé : S3 Object Lock par défaut + export Git de la configuration signée en HTTPS ; Git/SSH et SFTP retirés (ADR-0029) ; FTPS exclu | 0017 |
+| A13 | Compte brise-glace console uniquement (pas web) | **Validé** le 2026-12-20 ; le compte ouvre la console fermée, menu sans shell, Flex et Locked (B27) | 0018 |
 | A14 | WebAuthn dès la v1 (coût faible), FQDN obligatoire | Valider | 0018 |
 | A15 | API/CLI sans mot de passe, mTLS/OIDC, jetons statiques Flex seulement | Valider | 0018 |
 | A16 | Chaîne OpenTofu → OpenBAO → token wrappé → cloison-init ; export Git signé | Valider | 0014 |
 | A17 | Audit : Lynis + référentiel BP-028 maison | Valider | 0020 |
 | A18 | Conventions de nommage des Enclaves supplémentaires (`ops`, `tenant-*`, `svc-*`) ; Enclaves par défaut fixées par ADR-0025 | Valider | 0004, 0025 |
-| A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, contrôle bloquant « aucun interpréteur » en fin de personnalisation, puis artefacts poudriere (cible Locked) | Valider | 0025 |
+| A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, contrôle bloquant « aucun interpréteur » en fin de personnalisation, puis artefacts poudriere (cible Locked) | **Validé** le 2026-12-20 | 0025 |
 | A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | Valider | 0025 |
-| A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | Valider | 0025 |
+| A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | **Validé** le 2026-12-20 | 0025 |
 | A22 | Générateur de secrets : alphabet `[A-Za-z0-9]`, 64 car. par défaut (plancher 22), contraintes par profil, contournement limité à la robustesse et toujours visible | Valider | 0026 |
 | A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | Valider | 0026 |
 | A24 | SSH : échange de clés hybride ML-KEM en tête (`mlkem768x25519` conservé pour les clients actuels), AES-GCM seul, clé d'hôte P-384 | Validé le 2026-12-13 ; **sans objet** (aucun SSH, ADR-0029) | 0027, 0029 |
@@ -63,5 +63,5 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 24. ~~**Signatures SSH post-quantiques**~~ → **sans objet** (aucun SSH, ADR-0029). Historique : (ADR-0027) : `ssh-mldsa44-ed25519` (OpenSSH 10.6) repose sur Ed25519, exclu ; exception de test ou attente d'un hybride NIST.
 25. **Graines TOTP au repos** (ADR-0027 § 7, console : ADR-0029 § 3) : en clair (root, 0600) dans `/var/db/cloison/totp` ; cible : vérification par `cloison-secretd` sans exposer la graine.
 26. **Politiques d'accès** (ADR-0028) : coupure ou rétrogradation des sessions en fin de plage ; refus explicite ou non ; usage unique des certificats SSH par `AuthorizedPrincipalsCommand` (à tester).
-27. **Brise-glace en Locked** (ADR-0029, ADR-0016) : la console avec comptes locaux + TOTP est-elle ouverte en Locked (ADR-0016 : « pas de break-glass, pas de login »), ou réservée à Flex ?
+27. ~~**Brise-glace en Locked**~~ → **tranché** le 2026-12-20 : console ouverte en Locked au compte local + TOTP, menu de la console fermée sans shell ni accès root ; shell `doas` limité en Flex seulement (ADR-0016, ADR-0017, ADR-0029).
 28. **Consoles des fournisseurs** (ADR-0029) : port série, noVNC/KVM (Scaleway, OVHcloud), Proxmox ; disposition du clavier et encodage des accents (tolérance AZERTY, § 6) à tester.

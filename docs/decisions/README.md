@@ -6,21 +6,21 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 |---|---|---|
 | [0001](ADR-0001-branding.md) | Nom AegiX OS, slogan | **REMPLACÉ** par 0023 (2026-12-12) |
 | [0002](ADR-0002-base-os-freebsd.md) | Base FreeBSD, NixOS rejeté | DÉCIDÉ |
-| [0003](ADR-0003-filesystem-zfs.md) | ZFS | PROPOSÉ |
+| [0003](ADR-0003-filesystem-zfs.md) | ZFS | DÉCIDÉ (2026-12-20) |
 | [0004](ADR-0004-isolation-enclaves.md) | Enclaves = VNET jails | DÉCIDÉ ; nommage PROPOSÉ |
 | [0005](ADR-0005-perimeter.md) | Perimeter (FIB), `default` | DÉCIDÉ ; pool FIB PROPOSÉ |
 | [0006](ADR-0006-ipsec-attachment-model.md) | Binding, `shared`/`dedicated`, sonde | Mixte (voir tableau) |
 | [0007](ADR-0007-routing-layering.md) | Étagement BGP/BFD | PROPOSÉ ; parenté DÉCIDÉ |
 | [0008](ADR-0008-peer-profiles-cloud-interop.md) | Profils de pairs, interop cloud | PROPOSÉ |
 | [0009](ADR-0009-crypto-policy.md) | Crypto ANSSI, pas de dégradation | DÉCIDÉ |
-| [0010](ADR-0010-release-flavors.md) | Flex / Locked | DÉCIDÉ ; modalités PROPOSÉ |
+| [0010](ADR-0010-release-flavors.md) | Flex / Locked | DÉCIDÉ ; modalités DÉCIDÉ (2026-12-20) |
 | [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base | PROPOSÉ |
 | [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |
 | [0013](ADR-0013-api-language.md) | API en Go (module Caddy) | PROPOSÉ |
 | [0014](ADR-0014-cloison-init.md) | cloison-init (Go) | DÉCIDÉ ; chaîne secrets PROPOSÉ |
 | [0015](ADR-0015-secrets-management.md) | cloison-secretd, cache scellé, KEK | Cible DÉCIDÉ ; clés PROPOSÉ |
-| [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (break-glass) ; détails PROPOSÉ |
-| [0017](ADR-0017-backup-rollback-console.md) | Backup, rollback, console fermée | Exigences DÉCIDÉ ; mise en œuvre PROPOSÉ |
+| [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (détails 2026-12-20) |
+| [0017](ADR-0017-backup-rollback-console.md) | Backup, rollback, console fermée | Exigences, cibles, accès console DÉCIDÉ ; reste PROPOSÉ |
 | [0018](ADR-0018-authentication.md) | Authentification | Mixte (voir tableau) |
 | [0019](ADR-0019-remote-access-vpn.md) | VPN d'accès distant IKEv2 | Pas de VPN SSL DÉCIDÉ ; chaîne PROPOSÉ |
 | [0020](ADR-0020-audit-compliance.md) | Audit, BP-028 niveau E | Objectif DÉCIDÉ ; outillage PROPOSÉ |
@@ -28,7 +28,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` | DÉCIDÉ ; révisé le 2026-12-12 |
 | [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
-| [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, retrait Python DÉCIDÉ ; reste de la chaîne PROPOSÉ |
+| [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, chaîne de préparation DÉCIDÉ ; placement de l'API PROPOSÉ |
 | [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes DÉCIDÉ ; paramètres PROPOSÉ |
 | [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | **REMPLACÉ** par 0029 (§ 7, module TOTP, conservé pour la console) |
 | [0028](ADR-0028-access-policies.md) | Politiques d'accès par compte/groupe (source, jours, heures), certificats SSH à la demande (2026-12-13) | PROPOSÉ ; § 4 (SSH) caduc |
