@@ -42,7 +42,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 3. **vTPM Scaleway** (et OVH) : disponibilité.
 4. **RFC 8229** : support strongSwan actuel et clients (Windows, Android, macOS, iOS) ; client à recommander.
 5. **Injection en mémoire** : cartographie des démons compatibles (strongSwan VICI, HAProxy runtime API, BIRD, modules DNS/DHCP/NTP, CrowdSec).
-6. **Implémentations des modules** DNS, DHCP, NTP : non choisies.
+6. **Implémentations des modules** DNS, DHCP : non choisies. ~~NTP~~ → **tranché** le 2026-12-20 : ntpd-rs, NTS obligatoire, démon dans `mgmt` avec lien inter-Enclave vers `edge` (ADR-0030).
 7. ~~**`flua`** dans la base FreeBSD~~ → **tranché** le 2026-12-20 : retiré de l'image finale dès maintenant, Flex comme Locked, avec nuageinit et l'installateur qui l'utilisent ; il ne sert plus que pendant la préparation (ADR-0012, ADR-0025 § 4). Le Lua du chargeur de démarrage (`/boot/lua`) est hors règle. Conséquence : B29.
 8. **Usages de FIB** au-delà des cas listés ; taille du pool par Enclave.
 9. **AWS BFD** : confirmer l'absence. **Scaleway S2S** : TS réellement négociés, BFD.
