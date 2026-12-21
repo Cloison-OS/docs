@@ -1,11 +1,18 @@
 # ADR-0013 — Langage de l'API et du control plane : Go
 
-- **Statut** : PROPOSÉ (en attente)
+- **Statut** : **DÉCIDÉ** (2026-12-21, porteur, A1)
+- **Liens** : [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) § 5 (API dans `system`, relais L4 dans `mgmt`), [ADR-0016](ADR-0016-privilege-model.md) (privilèges), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0018](ADR-0018-authentication.md) (authentification)
 
 ## Contexte
-Le porteur envisageait Caddy + Node.js (N-API vers Rust/C++) ou Go sur mesure.
+Le porteur envisageait Caddy + Node.js (N-API vers Rust/C++) ou Go sur mesure. La proposition initiale faisait de l'API un **module Caddy** (TLS, mTLS, ACME et API dans un binaire unique). Elle ne tient plus depuis que l'API est placée dans `system`, sans réseau, derrière un relais dans `mgmt` (A20, ADR-0025 § 5).
 
-## Proposition
-- **Go** : binaire statique, sûr en mémoire, bien supporté sur FreeBSD, dépendances vendorisables ; Caddy est en Go → API en **module Caddy** (TLS, mTLS, ACME et API dans un binaire unique) ou service Go derrière Caddy ; même écosystème que CrowdSec, Coraza, `cloison-init`, `cloison-secretd`, go-webauthn.
-- **Node.js rejeté** (par recommandation) : runtime lourd, supply chain npm, **JIT incompatible avec W^X strict** (rédhibitoire en Locked), et contraire à la règle « aucun interpréteur ».
-- **Rust (ou C audité)** pour les **helpers privilégiés** minimaux (pf, ifconfig, jails par ioctl), séparés par privilèges (**Capsicum**).
+## Décision (DÉCIDÉ 2026-12-21)
+- **API et control plane en Go** : binaire statique, sûr en mémoire, bien supporté sur FreeBSD, dépendances vendorisées. Même écosystème que `cloison-init`, `cloison-secretd`, CrowdSec, Coraza et go-webauthn. Capsicum est accessible depuis Go (`golang.org/x/sys/unix`).
+- **L'API termine elle-même le TLS** (`crypto/tls`, TLS 1.3, ADR-0009), dans `system`, et vérifie elle-même les certificats clients mTLS (ADR-0025 § 5).
+- **Relais de `mgmt` en Go**, minimal : transmission des octets vers le socket de l'API, sans état ni secret. Pas de Caddy.
+- **Helpers privilégiés minimaux en C audité ou en Rust**, sous Capsicum : pf, ifconfig, jails par ioctl, et les helpers TOTP existants (`cloison-totp`, `pam_cloison_totp`). L'API délègue à ces helpers ce qui demande des privilèges ou des secrets. Elle ne réimplémente pas la vérification TOTP.
+- **Node.js écarté** : runtime lourd, supply chain npm, **JIT incompatible avec W^X strict** (rédhibitoire en Locked), et contraire à la règle « aucun interpréteur ».
+
+## Conséquences
+- Le module Caddy disparaît de la vue d'architecture. Les certificats publics (ACME), utiles pour un FQDN et WebAuthn (A14), passent par l'API : la mini-PKI de l'appliance (ADR-0026) reste la source par défaut.
+- Le squelette v0 (cloisonos#18) part sur cette base : API Go sur socket Unix, relais L4 Go, helpers C existants.

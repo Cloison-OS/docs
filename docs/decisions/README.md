@@ -16,7 +16,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0010](ADR-0010-release-flavors.md) | Flex / Locked | DÉCIDÉ ; modalités DÉCIDÉ (2026-12-20) |
 | [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base | PROPOSÉ |
 | [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |
-| [0013](ADR-0013-api-language.md) | API en Go (module Caddy) | PROPOSÉ |
+| [0013](ADR-0013-api-language.md) | API en Go, helpers C/Rust sous Capsicum, relais L4 Go (2026-12-21) | DÉCIDÉ |
 | [0014](ADR-0014-cloison-init.md) | cloison-init (Go) | DÉCIDÉ ; chaîne secrets PROPOSÉ |
 | [0015](ADR-0015-secrets-management.md) | cloison-secretd, cache scellé, KEK | Cible DÉCIDÉ ; clés PROPOSÉ |
 | [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (détails 2026-12-20) |
@@ -28,7 +28,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` | DÉCIDÉ ; révisé le 2026-12-12 |
 | [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
-| [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, chaîne de préparation DÉCIDÉ ; placement de l'API PROPOSÉ |
+| [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, chaîne de préparation, placement de l'API (relais L4, TLS dans `system`) DÉCIDÉ |
 | [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes DÉCIDÉ ; paramètres PROPOSÉ |
 | [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | **REMPLACÉ** par 0029 (§ 7, module TOTP, conservé pour la console) |
 | [0028](ADR-0028-access-policies.md) | Politiques d'accès par compte/groupe (source, jours, heures), certificats SSH à la demande (2026-12-13) | PROPOSÉ ; § 4 (SSH) caduc |

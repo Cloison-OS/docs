@@ -6,7 +6,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 
 | # | Sujet | Recommandation | ADR |
 |---|---|---|---|
-| A1 | API en Go (module Caddy) + helpers Rust/C Capsicum, Node.js écarté | Valider Go | 0013 |
+| A1 | API en Go (module Caddy) + helpers Rust/C Capsicum, Node.js écarté | **Validé** le 2026-12-21 : Go, sans module Caddy (incompatible avec A20) ; relais L4 en Go | 0013 |
 | A2 | HardenedBSD inspiration seulement ; FreeBSD + poudriere + patchset minimal | Valider | 0011 |
 | A3 | Schéma de clés : AEAD, KEK par appliance, pepper HKDF, unseal par pair par défaut | Valider (remplace CBC + clé compilée) | 0015 |
 | A4 | Standalone : vTPM > KEK uid secretd + securelevel ≥ 2 > unseal opérateur | Valider | 0015 |
@@ -20,12 +20,12 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A12 | Backup : S3 Object Lock par défaut, Git/SSH, SFTP, **FTPS exclu** ; flux secrets `age` | **Validé** le 2026-12-20, amendé : S3 Object Lock par défaut + export Git de la configuration signée en HTTPS ; Git/SSH et SFTP retirés (ADR-0029) ; FTPS exclu | 0017 |
 | A13 | Compte brise-glace console uniquement (pas web) | **Validé** le 2026-12-20 ; le compte ouvre la console fermée, menu sans shell, Flex et Locked (B27) | 0018 |
 | A14 | WebAuthn dès la v1 (coût faible), FQDN obligatoire | Valider | 0018 |
-| A15 | API/CLI sans mot de passe, mTLS/OIDC, jetons statiques Flex seulement | Valider | 0018 |
+| A15 | API/CLI sans mot de passe, mTLS/OIDC, jetons statiques Flex seulement | **Validé** le 2026-12-21 : jetons courts de 15 min par défaut (60 au plus) | 0018 |
 | A16 | Chaîne OpenTofu → OpenBAO → token wrappé → cloison-init ; export Git signé | Valider | 0014 |
 | A17 | Audit : Lynis + référentiel BP-028 maison | Valider | 0020 |
 | A18 | Conventions de nommage des Enclaves supplémentaires (`ops`, `tenant-*`, `svc-*`) ; Enclaves par défaut fixées par ADR-0025 | Valider | 0004, 0025 |
 | A19 | Chaîne de préparation : image 15.2 BASIC-CLOUDINIT ZFS, QEMU + NoCloud, contrôle bloquant « aucun interpréteur » en fin de personnalisation, puis artefacts poudriere (cible Locked) | **Validé** le 2026-12-20 | 0025 |
-| A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | Valider | 0025 |
+| A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | **Validé** le 2026-12-21 : relais L4, TLS terminé dans l'API | 0025 |
 | A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | **Validé** le 2026-12-20 | 0025 |
 | A22 | Générateur de secrets : alphabet `[A-Za-z0-9]`, 64 car. par défaut (plancher 22), contraintes par profil, contournement limité à la robustesse et toujours visible | Valider | 0026 |
 | A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | Valider | 0026 |

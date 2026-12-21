@@ -9,7 +9,7 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 │ Clients d'admin : cloison (CLI), Web UI, provider OpenTofu       │
 │ AWX / Squest, export Git signé                                   │
 ├──────────────────────────────────────────────────────────────────┤
-│ API / control plane (Go, module Caddy) [PROPOSÉ]                 │
+│ API / control plane (Go, dans system, socket Unix) [DÉCIDÉ]      │
 │  RBAC par Enclave, validation d'intention, audit, versions config│
 ├──────────────────────────────────────────────────────────────────┤
 │ Helpers privilégiés minimaux (Rust ou C audité, Capsicum)        │
@@ -39,7 +39,7 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 | if_ipsec | Tunnels route-based, une interface par reqid | PROPOSÉ |
 | HAProxy + Coraza + CrowdSec | Module WAF | DÉCIDÉ (périmètre fonctionnel initial) |
 | DNS / DHCP / NTP | Modules | DÉCIDÉ (principe), implémentations non choisies |
-| API Go (module Caddy) | Control plane, binaire unique | PROPOSÉ |
+| API Go | Control plane dans `system`, socket Unix, TLS terminé dans l'API ; relais L4 Go dans `mgmt` | DÉCIDÉ (ADR-0013, ADR-0025 § 5) |
 | `cloison` | CLI | DÉCIDÉ (nom) |
 | `cloison-init` | Init cloud-init compatible + namespace `cloison:` | DÉCIDÉ |
 | `cloison-secretd` | Light vault | DÉCIDÉ (cible) |
