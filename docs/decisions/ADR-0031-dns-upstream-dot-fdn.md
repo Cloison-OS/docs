@@ -1,6 +1,6 @@
 # ADR-0031 — Résolution DNS de la plateforme : DNS over TLS vers FDN par défaut
 
-- **Statut** : résolveurs amont par défaut, protocole et règle de sortie **DÉCIDÉ** (2026-12-21, porteur, B6) ; mise en œuvre (strict ou non, logiciel du résolveur local, placement) **PROPOSÉ**, réalisée sur l'hôte et vérifiée sur le banc (build #18) ; module DNS proposé aux usagers (B6) **OUVERT**
+- **Statut** : résolveurs amont par défaut, protocole et règle de sortie **DÉCIDÉ** (2026-12-21, porteur, B6) ; mise en œuvre (DoT strict, validation DNSSEC locale, `local-unbound`, placement, serveurs NTS dans `/etc/hosts`) **DÉCIDÉ** (2026-12-21, porteur), réalisée sur l'hôte et vérifiée sur le banc (build #18) ; module DNS proposé aux usagers (B6) **OUVERT**
 - **Liens** : [ADR-0030](ADR-0030-time-sync-ntpd-rs-nts.md) (le démon NTP résout les noms des serveurs NTS), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (Enclaves `system`/`mgmt`/`edge`), [ADR-0004](ADR-0004-isolation-enclaves.md) (inter-Enclave par epair filtrés), [ADR-0009](ADR-0009-crypto-policy.md) (politique cryptographique), [ADR-0012](ADR-0012-attack-surface-reduction.md) (surface)
 
 ## Contexte
@@ -22,7 +22,7 @@ Vérifié le 2026-12-21 depuis le poste de travail :
 - les deux résolveurs répondent en DoT, en IPv4 et en IPv6 (TLS 1.3, certificats Let's Encrypt valides, `ns0.fdn.fr` et `ns1.fdn.fr` dans le SAN) ;
 - ils valident DNSSEC : réponse authentifiée (bit AD) pour `fdn.fr`, `SERVFAIL` pour `dnssec-failed.org`.
 
-## Mise en œuvre (PROPOSÉ)
+## Mise en œuvre (DÉCIDÉ 2026-12-21)
 - **DoT strict**, par cohérence avec NTS obligatoire (ADR-0030) : aucun repli vers DNS en clair sur le port 53, ni vers un résolveur fourni par DHCP. Sans résolveur DoT joignable, la résolution échoue et la console le signale.
 - **Validation DNSSEC locale** en plus de celle de FDN : le résolveur local ne fait pas confiance au bit AD reçu.
 - **Résolveur local** : `local-unbound` de la base FreeBSD (paquet `FreeBSD-local-unbound`, unbound 1.26.2 dans FreeBSD 15.2), en transfert TLS vers l'amont (`forward-tls-upstream`, `adresse@853#nom` pour vérifier le certificat sur le nom). Pas de nouveau paquet. Configuration écrite par la plateforme et non par `local-unbound-setup`, qui reprendrait les résolveurs fournis par DHCP.
@@ -31,7 +31,7 @@ Vérifié le 2026-12-21 depuis le poste de travail :
 - **Placement** : comme le démon NTP, dans l'Enclave **`mgmt`**, avec une sortie Internet par le lien inter-Enclave vers `edge` (ADR-0030). Le filtrage sortant de `mgmt` ajoute TCP 853 vers les deux /32 et les deux /128.
 
 ## Démarrage
-La validation TLS de DoT comme celle de NTS-KE suppose une horloge à peu près juste, et le démon NTP a besoin du DNS pour trouver ses serveurs. Pour rompre la dépendance, les adresses des six serveurs NTS sont inscrites dans `/etc/hosts` (PROPOSÉ, réalisé dans build #18) : l'heure ne dépend pas du DNS. Le certificat NTS-KE reste vérifié sur le nom. Si l'opérateur change ces adresses, la table doit suivre, comme la règle de sortie.
+La validation TLS de DoT comme celle de NTS-KE suppose une horloge à peu près juste, et le démon NTP a besoin du DNS pour trouver ses serveurs. Pour rompre la dépendance, les adresses des six serveurs NTS sont inscrites dans `/etc/hosts` (DÉCIDÉ 2026-12-21, réalisé dans build #18) : l'heure ne dépend pas du DNS. Le certificat NTS-KE reste vérifié sur le nom. Si l'opérateur change ces adresses, la table doit suivre, comme la règle de sortie.
 
 ## Vérifié sur le banc (2026-12-21, flex0)
 - Aucun paquet sur le port 53 pendant la résolution ; tout le trafic passe en TCP 853 vers les quatre adresses de FDN (IPv4 et IPv6).

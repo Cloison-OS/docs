@@ -35,7 +35,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Pas de break-glass en Locked** ; recours = reconstruction à la dernière bonne configuration connue.
 - **Aucun SSH** (ADR-0029, remplace ADR-0027) : sshd ni livré ni activable, Flex comme Locked ; SSH seulement sur le banc de préparation. Administration par l'**API** (comptes locaux et fédérés) et la **console** des fournisseurs/hyperviseurs (série, noVNC/KVM, Proxmox), console réservée aux **comptes locaux + TOTP** (brise-glace), avec **codes de secours** à usage unique.
 - **Heure** (ADR-0030) : **ntpd-rs**, **NTS obligatoire** (aucun NTP non authentifié), démon dans `mgmt`, sortie Internet par un lien inter-Enclave filtré vers `edge` ; serveurs par défaut `ntp1` à `ntp6.rdem-systems.com`, sortie limitée à 45.13.156.0/29 et 2a00:6420:ffff:ffff::/125 (TCP 4460, UDP 123).
-- **DNS de la plateforme** (ADR-0031) : **DNS over TLS** (TCP 853) vers FDN, `ns0.fdn.fr` (80.67.169.12) et `ns1.fdn.fr` (80.67.169.40), sortie limitée à ces deux /32 et aux deux /128 IPv6 équivalents.
+- **DNS de la plateforme** (ADR-0031) : **DNS over TLS** (TCP 853) vers FDN, `ns0.fdn.fr` (80.67.169.12) et `ns1.fdn.fr` (80.67.169.40), sortie limitée à ces deux /32 et aux deux /128 IPv6 équivalents ; DoT strict sans repli en clair, validation DNSSEC locale par `local-unbound`, serveurs NTS dans `/etc/hosts`.
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 
