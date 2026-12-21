@@ -6,6 +6,7 @@
 - CloisonOS **ne propose pas et ne compile pas** de protocoles dont la survie, la sécurité ou le durcissement posent problème : **IKEv1**, DES/3DES, MD5, SHA-1, groupes DH < 2048, etc.
 - Uniquement des suites **solides et validées ANSSI**. **Aucune dégradation** : un pair qui n'accepte pas une suite conforme ne monte pas ; l'API le **refuse à la déclaration**.
 - S'applique à **Flex comme à Locked** (socle commun non négociable).
+- **Précision (2026-12-21)** : SHA-1 est exclu comme **algorithme négociable** (signature, intégrité, PRF, empreintes de certificats). IKEv2 l'impose dans la détection de NAT (`NAT_DETECTION_*_IP`, RFC 7296), qu'on ne peut pas retirer sans casser le protocole : c'est le seul usage toléré, interne au protocole, jamais proposé ni négocié (ADR-0019).
 
 ## Conséquences
 - strongSwan compilé sans IKEv1 ni algorithmes faibles ; même logique pour OpenSSL, OpenSSH et la chaîne.

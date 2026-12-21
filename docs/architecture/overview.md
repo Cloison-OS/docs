@@ -35,7 +35,7 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 | ZFS | BEs, datasets `readonly`/`exec=off`/`setuid=off`, chiffrement natif, checksums | PROPOSÉ (recommandé) |
 | pf | Filtrage, NAT/BINAT, tags, `rtable` ; VNET-aware | DÉCIDÉ (implicite au modèle Enclave) |
 | BIRD2 | BGP, BFD ; table par tunnel, pipes filtrés vers tables de Perimeter | DÉCIDÉ (stack) ; étagement PROPOSÉ |
-| strongSwan | IKEv2 uniquement, compilé sans IKEv1 ni algorithmes faibles ; injection des secrets via VICI | DÉCIDÉ |
+| strongSwan (`cloison-ikev2d`) | Dernière version, IKEv2 uniquement, compilé sans IKEv1 ni algorithmes faibles ; injection des secrets via VICI ; TCP (RFC 9329) par `cloison-ikev2-tcpd` (Rust, processus séparé), transport explicite par terminaison | DÉCIDÉ (ADR-0019) |
 | if_ipsec | Tunnels route-based, une interface par reqid | PROPOSÉ |
 | HAProxy + Coraza + CrowdSec | Module WAF | DÉCIDÉ (périmètre fonctionnel initial) |
 | DNS / DHCP / NTP | Modules | DÉCIDÉ (principe), implémentations non choisies |
