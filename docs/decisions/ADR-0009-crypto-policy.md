@@ -1,6 +1,6 @@
 # ADR-0009 — Politique cryptographique : ANSSI uniquement, sans dégradation
 
-- **Statut** : DÉCIDÉ (2026-12-11) ; profil TLS **DÉCIDÉ** (2026-12-21, porteur)
+- **Statut** : DÉCIDÉ (2026-12-11) ; profil TLS et authentification IKEv2 par signature **DÉCIDÉ** (2026-12-21, porteur)
 
 ## Décision
 - CloisonOS **ne propose pas et ne compile pas** de protocoles dont la survie, la sécurité ou le durcissement posent problème : **IKEv1**, DES/3DES, MD5, SHA-1, groupes DH < 2048, etc.
@@ -27,4 +27,10 @@ S'applique à tout service TLS de CloisonOS. Il est en place dans l'API (`cloiso
 - **Par compilation, pas par configuration** : en Go, les suites TLS 1.3 ne sont pas réglables (`crypto/tls`). La restriction vient du module cryptographique **FIPS 140-3** de Go, inscrit dans le binaire (`godebug fips140=on` dans `go.mod`). Le démon **refuse de démarrer** si ce module a été désactivé au lancement (`GODEBUG`).
 - **Mesuré sur le banc** (2026-12-21, OpenSSL 3.5, `cloison-apid`) : sans le module FIPS, ChaCha20-Poly1305 et X25519 seul étaient acceptés ; avec lui, ils sont refusés. Les autres lignes du tableau ont été vérifiées une à une.
 - **Écarté** : réduire à AES-256-GCM seul. Il faudrait modifier `crypto/tls` et maintenir cette modification à chaque version de Go.
+
+## Authentification IKEv2 par signature (DÉCIDÉ 2026-12-21)
+- **RFC 7427 obligatoire** : méthode d'authentification 14 (« Digital Signature »), avec une empreinte SHA-2 de 256 bits ou plus, négociée par la notification `SIGNATURE_HASH_ALGORITHMS`.
+- **Méthode 1 refusée** (« RSA Digital Signature » de la RFC 7296). Elle impose SHA-1 : un pair qui ne sait signer qu'ainsi **ne monte pas**, et CloisonOS ne signe jamais lui-même en méthode 1. C'est l'application du principe « aucune dégradation », sans exception, Flex comme Locked.
+- **Conséquence : FortiClient VPN gratuit (7.4.3) n'est pas pris en charge.** Il ne sait signer qu'en méthode 1, constaté sur le banc et confirmé par le porteur (Cloison-OS/lab#2). Un client nomade doit gérer la RFC 7427 (ADR-0019).
+- La seule présence tolérée de SHA-1 reste la détection de NAT, interne au protocole (précision ci-dessus).
 
