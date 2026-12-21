@@ -72,6 +72,7 @@ L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute q
 - Le relais transmet l'adresse du client par le **protocole PROXY** (v2). L'API s'en sert pour la limitation des essais et l'audit, jamais comme identité.
 - Le relais est un binaire Go minimal (ADR-0013). Il écoute sur l'interface d'administration seulement.
 - Les fichiers statiques de l'interface web sont servis par l'API, derrière le même TLS.
+- [PROPOSÉ, mise en œuvre] Le socket de l'API est dans un répertoire qui lui est propre (`/var/run/cloison/api/`), seul monté dans `mgmt`. Le socket de `cloison-authd` (ADR-0018) reste dans `system`, hors de portée de `mgmt`.
 - Certificat : mini-PKI de l'appliance par défaut (ADR-0026) ; certificat public (ACME) obtenu par l'API, en option, pour un FQDN (WebAuthn, A14).
 
 ## Conséquences
