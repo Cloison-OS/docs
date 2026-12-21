@@ -1,6 +1,6 @@
 # ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
 
-- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API **PROPOSÉ**
+- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20)
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
 
 ## Contexte
@@ -65,8 +65,14 @@ Règles [DÉCIDÉ 2026-12-20] :
    - Dernière étape, en mode `raw` : `pkg autoremove`, suppression des répertoires temporaires d'Ansible, puis **contrôle bloquant** de l'absence d'interpréteur (python, perl, ruby, node, tcl) dans les paquets et le système de fichiers ; échec = image rejetée.
    - Cible ultérieure : les mêmes rôles produisent des **artefacts** (overlay de fichiers, `src.conf`/`make.conf`, liste de paquets, options noyau) consommés par **poudriere**, pour une image reproductible construite sans interpréteur à aucun moment (nécessaire pour Locked, ADR-0010).
 
-## 5. Placement de l'API [PROPOSÉ]
-L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute que sur un socket Unix**, exposé dans `mgmt` par montage `nullfs`. Un relais HTTPS dans `mgmt` le publie sur le réseau d'administration. Aucun port réseau ouvert dans `system`.
+## 5. Placement de l'API [DÉCIDÉ 2026-12-21, A20]
+L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute que sur un socket Unix**, exposé dans `mgmt` par montage `nullfs`. Un relais dans `mgmt` le publie sur le réseau d'administration. Aucun port réseau ouvert dans `system`.
+
+- **Le TLS se termine dans l'API**, dans `system`. Le relais de `mgmt` travaille au niveau 4 : il transmet les octets de la connexion vers le socket, sans les déchiffrer, sans état ni secret. La clé TLS et la vérification des certificats clients mTLS (ADR-0018) restent dans `system`. Un `mgmt` compromis ne peut ni lire le trafic d'administration ni usurper l'identité d'un client ; il peut seulement couper le service.
+- Le relais transmet l'adresse du client par le **protocole PROXY** (v2). L'API s'en sert pour la limitation des essais et l'audit, jamais comme identité.
+- Le relais est un binaire Go minimal (ADR-0013). Il écoute sur l'interface d'administration seulement.
+- Les fichiers statiques de l'interface web sont servis par l'API, derrière le même TLS.
+- Certificat : mini-PKI de l'appliance par défaut (ADR-0026) ; certificat public (ACME) obtenu par l'API, en option, pour un FQDN (WebAuthn, A14).
 
 ## Conséquences
 - Remplace la convention `enclave0`/`root` d'ADR-0004 (voir sa révision du 2026-12-12) ; `ops`, `tenant-<nom>`, `svc-<nom>` restent PROPOSÉ pour les Enclaves supplémentaires.

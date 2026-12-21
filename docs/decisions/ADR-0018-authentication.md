@@ -15,9 +15,9 @@
 | Enrôlement TOTP du compte initial à la création du compte sur la console, avant toute autre action, puis affichage des codes de secours ; graine affichée en base32 et en QR code texte ; jamais transmise par cloud-init | DÉCIDÉ (2026-12-20, B29) |
 | Codes de secours à usage unique (générés, ADR-0026) en second facteur de repli du compte initial : perte du terminal TOTP, dérive d'horloge sans NTP ; chaque usage alerte et invalide le code | DÉCIDÉ (2026-12-13, ADR-0029 § 4) ; format insensible à la disposition du clavier PROPOSÉ |
 | Console : compte + TOTP (compte initial compris) ; passkey impossible ; phrases de passe | PROPOSÉ |
-| API/CLI sans mot de passe : OIDC device flow ou local + TOTP → jetons courts 15–60 min | PROPOSÉ |
-| Automatisation : mTLS courte durée (PKI OpenBAO) ou OIDC client credentials, scopés Enclave/rôle | PROPOSÉ |
-| Jetons statiques Flex uniquement (et standalone sans PKI), expiration obligatoire | PROPOSÉ |
+| API/CLI sans mot de passe stocké : compte local + TOTP (ou code de secours) ou OIDC device flow → jeton court, **15 min par défaut**, réglable jusqu'à 60 min | DÉCIDÉ (2026-12-21, A15) |
+| Automatisation : mTLS courte durée (mini-PKI de l'appliance ou PKI OpenBAO) ou OIDC client credentials, limités à une Enclave et un rôle ; vérification mTLS dans l'API, dans `system` (ADR-0025 § 5) | DÉCIDÉ (2026-12-21, A15) |
+| Jetons statiques Flex uniquement (et standalone sans PKI), expiration obligatoire | DÉCIDÉ (2026-12-21, A15) |
 | Pas de SSH en Locked | REMPLACÉ par ADR-0027 (2026-12-13), lui-même REMPLACÉ par ADR-0029 : **aucun SSH**, ni livré ni activable, Flex comme Locked (DÉCIDÉ 2026-12-13) |
 | Voies d'administration : API (comptes locaux et fédérés) et console des fournisseurs/hyperviseurs (série, noVNC/KVM, Proxmox), **console réservée aux comptes locaux + TOTP** (brise-glace) | DÉCIDÉ (2026-12-13, ADR-0029) |
 
