@@ -18,6 +18,9 @@
 | API/CLI sans mot de passe stocké : compte local + TOTP (ou code de secours) ou OIDC device flow → jeton court, **15 min par défaut**, réglable jusqu'à 60 min | DÉCIDÉ (2026-12-21, A15) |
 | Automatisation : mTLS courte durée (mini-PKI de l'appliance ou PKI OpenBAO) ou OIDC client credentials, limités à une Enclave et un rôle ; vérification mTLS dans l'API, dans `system` (ADR-0025 § 5) | DÉCIDÉ (2026-12-21, A15) |
 | Jetons statiques Flex uniquement (et standalone sans PKI), expiration obligatoire | DÉCIDÉ (2026-12-21, A15) |
+| Vérification des identifiants de l'API par **`cloison-authd`** (dépôt helpers), seul composant privilégié de la connexion : démon C root, socket Unix réservé à l'utilisateur de l'API (`getpeereid`), pile PAM `cloison-api` (`pam_unix` puis `pam_cloison_totp`) ; répond accepté ou refusé, jamais de secret. L'API reste sans privilège | DÉCIDÉ (2026-12-21, porteur, cloisonos#19) |
+| Comptes admis à l'API : membres du groupe **`cloison-admin`** seulement ; le compte initial n'en est jamais membre (console seulement). Les autres comptes sont refusés **avant** PAM : des essais par le réseau ne font pas monter leur compteur d'échecs TOTP et ne peuvent pas verrouiller l'accès de secours à la console | DÉCIDÉ (2026-12-21, porteur, cloisonos#19) |
+| Échecs de connexion indistincts (même réponse, délai plancher de 1,5 s, motif réel à l'audit seulement) ; limitation à 10 échecs par 5 min, par origine et par compte saisi ; seule l'empreinte SHA-256 des jetons est gardée | PROPOSÉ (mise en œuvre, cloisonos#19) |
 | Pas de SSH en Locked | REMPLACÉ par ADR-0027 (2026-12-13), lui-même REMPLACÉ par ADR-0029 : **aucun SSH**, ni livré ni activable, Flex comme Locked (DÉCIDÉ 2026-12-13) |
 | Voies d'administration : API (comptes locaux et fédérés) et console des fournisseurs/hyperviseurs (série, noVNC/KVM, Proxmox), **console réservée aux comptes locaux + TOTP** (brise-glace) | DÉCIDÉ (2026-12-13, ADR-0029) |
 
