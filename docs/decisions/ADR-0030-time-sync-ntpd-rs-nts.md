@@ -47,10 +47,10 @@ Implémentations disponibles en paquets pour FreeBSD 15.2 (vérifié le 2026-12-
   - conformité de la pile TLS de NTS-KE (rustls, TLS 1.3) et de l'AEAD NTS (AES-SIV-CMAC-256) avec l'ADR-0009 ;
   - mode mono-interface (ADR-0025 § 2) : `edge` sans interface, donc seules les sources internes joignables par `mgmt`.
   - IPv6 : les six serveurs ont aussi une adresse IPv6 (2a00:6420:ffff:ffff::1 à ::6). La règle décidée est IPv4 ; il reste à choisir entre la règle IPv6 équivalente (2a00:6420:ffff:ffff::/125) et la résolution forcée en IPv4 ;
-  - le démon résout les noms des serveurs : la résolution DNS depuis `mgmt` dépend de la partie DNS de B6, encore ouverte.
+  - le démon résout les noms des serveurs : résolution de la plateforme en DNS over TLS vers FDN (ADR-0031) ; pour que l'heure ne dépende pas du DNS au démarrage, l'ADR-0031 propose d'inscrire les serveurs NTS dans `/etc/hosts`.
 
 ## Conséquences
-- B6 : NTP tranché ; DNS et DHCP restent ouverts.
+- B6 : NTP tranché ; résolution DNS de la plateforme tranchée par l'ADR-0031 ; module DNS pour les usagers et DHCP restent ouverts.
 - Première dépendance réseau de `mgmt` vers `edge` : le lien inter-Enclave devient un objet du modèle de configuration (schéma déclaratif, API, audit).
 - Le paquet `ntpd-rs` entre dans l'inventaire de la base minimale (ADR-0012).
 - Les six sources par défaut relèvent d'un seul opérateur : la concordance de trois sources protège d'un serveur défaillant, pas d'une défaillance de l'opérateur. Ajouter des sources internes ou d'un autre opérateur reste possible par configuration, avec extension de la règle de sortie.
