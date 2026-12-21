@@ -12,7 +12,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0006](ADR-0006-ipsec-attachment-model.md) | Binding, `shared`/`dedicated`, sonde | Mixte (voir tableau) |
 | [0007](ADR-0007-routing-layering.md) | Étagement BGP/BFD | PROPOSÉ ; parenté DÉCIDÉ |
 | [0008](ADR-0008-peer-profiles-cloud-interop.md) | Profils de pairs, interop cloud | PROPOSÉ |
-| [0009](ADR-0009-crypto-policy.md) | Crypto ANSSI, pas de dégradation | DÉCIDÉ |
+| [0009](ADR-0009-crypto-policy.md) | Crypto ANSSI, pas de dégradation ; profil TLS (TLS 1.3, AES-GCM, X25519MLKEM768/P-384/P-256, FIPS 140-3 compilé) | DÉCIDÉ ; profil TLS 2026-12-21 |
 | [0010](ADR-0010-release-flavors.md) | Flex / Locked | DÉCIDÉ ; modalités DÉCIDÉ (2026-12-20) |
 | [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base | PROPOSÉ |
 | [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |
@@ -25,7 +25,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0019](ADR-0019-remote-access-vpn.md) | VPN d'accès distant IKEv2 | Pas de VPN SSL DÉCIDÉ ; chaîne PROPOSÉ |
 | [0020](ADR-0020-audit-compliance.md) | Audit, BP-028 niveau E | Objectif DÉCIDÉ ; outillage PROPOSÉ |
 | [0021](ADR-0021-deployment-target-scaleway.md) | Scaleway 2 AZ, Flexible IP | HYPOTHÈSE |
-| [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` | DÉCIDÉ ; révisé le 2026-12-12 |
+| [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` ; composants recompilés renommés `cloison-*` (ntpd-rs → `cloison-ntpd`) | DÉCIDÉ ; révisé le 2026-12-12 et le 2026-12-21 |
 | [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
 | [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, chaîne de préparation, placement de l'API (relais L4, TLS dans `system`) DÉCIDÉ |
@@ -35,6 +35,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0029](ADR-0029-admin-access-no-ssh.md) | Accès d'administration : API + console, aucun SSH ; TOTP console, codes de secours (2026-12-13) | Pas de SSH, voies, TOTP console, codes de secours DÉCIDÉ ; format, tolérance clavier, recalage PROPOSÉ |
 | [0030](ADR-0030-time-sync-ntpd-rs-nts.md) | Heure : ntpd-rs, NTS obligatoire, démon dans `mgmt` avec lien inter-Enclave vers `edge` (2026-12-20) | Implémentation, NTS, placement DÉCIDÉ ; serveurs par défaut (RDEM Systems) et sortie 45.13.156.0/29 et 2a00:6420:ffff:ffff::/125 DÉCIDÉ (2026-12-21) ; reste PROPOSÉ |
 | [0031](ADR-0031-dns-upstream-dot-fdn.md) | Résolution DNS de la plateforme : DoT vers FDN (`ns0`, `ns1.fdn.fr`), sortie deux /32 et deux /128 en TCP 853 (2026-12-21) | Résolveurs, DoT, règle et mise en œuvre (DoT strict, DNSSEC local, `local-unbound`, `/etc/hosts`) DÉCIDÉ ; module DNS usagers OUVERT |
+| [0032](ADR-0032-admin-interface-services.md) | Interface d'administration : API (TCP 443), écho ICMP, SNMPv3 ; sources limitées aux plages privées, compilées ; OID 68176 (2026-12-21) | Services, sources, SNMPv3, OID DÉCIDÉ ; mise en œuvre PROPOSÉ |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).

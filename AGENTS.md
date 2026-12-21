@@ -37,6 +37,9 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Heure** (ADR-0030) : **ntpd-rs**, **NTS obligatoire** (aucun NTP non authentifié), démon dans `mgmt`, sortie Internet par un lien inter-Enclave filtré vers `edge` ; serveurs par défaut `ntp1` à `ntp6.rdem-systems.com`, sortie limitée à 45.13.156.0/29 et 2a00:6420:ffff:ffff::/125 (TCP 4460, UDP 123).
 - **DNS de la plateforme** (ADR-0031) : **DNS over TLS** (TCP 853) vers FDN, `ns0.fdn.fr` (80.67.169.12) et `ns1.fdn.fr` (80.67.169.40), sortie limitée à ces deux /32 et aux deux /128 IPv6 équivalents ; DoT strict sans repli en clair, validation DNSSEC locale par `local-unbound`, serveurs NTS dans `/etc/hosts`.
 - **API** (ADR-0013, ADR-0025 § 5, ADR-0018) : **Go**, dans `system` sur **socket Unix** seulement ; relais **L4** en Go dans `mgmt`, le **TLS se termine dans l'API** ; helpers privilégiés C/Rust sous Capsicum. Humains : compte local + TOTP ou OIDC device flow → jeton de **15 min** (60 au plus) ; automatisation : mTLS courte durée ou OIDC client credentials ; jetons statiques en Flex seulement. Identifiants vérifiés par **`cloison-authd`** (helper C root, PAM `cloison-api`) ; seuls les membres de **`cloison-admin`** sont admis, jamais le compte initial.
+- **Profil TLS** (ADR-0009) : TLS 1.3 seulement ; AES-256-GCM et AES-128-GCM ; X25519MLKEM768, P-384, P-256 ; ECDSA P-384. Imposé par compilation (module FIPS 140-3 de Go, `godebug fips140=on`), pas par configuration.
+- **Interface d'administration** (ADR-0032) : seulement API (TCP 443), écho ICMP et SNMPv3 (`cloison-snmpd`, v3 seul, MIB standard en lecture seule, MIB privées sous l'OID d'entreprise 68176, demande IANA à faire). Sources : plages privées de B13 seulement, **compilées**, non paramétrables.
+- **Noms** (ADR-0022) : tout composant non standard, écrit par nous ou recompilé avec durcissement, s'appelle `cloison-*` (ntpd-rs durci → `cloison-ntpd`).
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 
@@ -86,7 +89,7 @@ AGENTS.md            ce fichier
 docs/glossary.md
 docs/brand/          kit de logo, couleurs, typographie
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model
-docs/decisions/      ADR-0001 … ADR-0031 + index
+docs/decisions/      ADR-0001 … ADR-0032 + index
 docs/open-questions.md
 docs/backlog.md
 docs/history/        journal chronologique de la conception

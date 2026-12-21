@@ -12,3 +12,11 @@ Suite au changement de nom du produit ([ADR-0023](ADR-0023-branding-cloisonos.md
 - CLI : **`cloison`** (sans suffixe `ctl`). Exemples : `cloison login`, `cloison enclave list`, `cloison config rollback`.
 - Démons : préfixe **`cloison-`** : `cloison-init`, `cloison-secretd`.
 - Namespace d'extension cloud-init : **`cloison:`** (ADR-0014).
+
+## Révision (2026-12-21) : composants recompilés — DÉCIDÉ (porteur)
+
+- Tout composant **non standard**, c'est-à-dire écrit par nous ou recompilé avec notre durcissement, prend un nom **`cloison-*`**. On les repère ainsi d'un coup d'œil (inventaire, journaux, `ps`, audit) parmi les composants d'origine.
+- Démons écrits par nous : `cloison-apid` (API), `cloison-authd` (vérification des identifiants), `cloison-snmpd` (SNMPv3, ADR-0032), `cloison-init`, `cloison-secretd`.
+- Composants recompilés : ntpd-rs durci (build#20) devient **`cloison-ntpd`**. Le résolveur `local-unbound` recompilé suivra la même règle ; son nom reste à fixer.
+- Tant qu'un composant n'est pas recompilé, il garde son nom d'origine (aujourd'hui : `ntpd-rs`, `local-unbound`).
+

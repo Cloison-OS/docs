@@ -1,6 +1,6 @@
 # ADR-0009 — Politique cryptographique : ANSSI uniquement, sans dégradation
 
-- **Statut** : DÉCIDÉ (2026-12-11)
+- **Statut** : DÉCIDÉ (2026-12-11) ; profil TLS **DÉCIDÉ** (2026-12-21, porteur)
 
 ## Décision
 - CloisonOS **ne propose pas et ne compile pas** de protocoles dont la survie, la sécurité ou le durcissement posent problème : **IKEv1**, DES/3DES, MD5, SHA-1, groupes DH < 2048, etc.
@@ -12,3 +12,18 @@
 - La liste des « jamais compilés » devient un **livrable de conformité**.
 - Remplace la formulation antérieure « meilleure suite acceptée par le pair, écart documenté ».
 - GW Azure policy-based (IKEv1) hors périmètre. Cohérent avec le rejet de FTPS (ADR-0017, proposé).
+
+## Profil TLS (DÉCIDÉ 2026-12-21)
+S'applique à tout service TLS de CloisonOS. Il est en place dans l'API (`cloison-apid`, cloisonos#19). Les autres composants (NTS-KE, DoT) s'y alignent par la recompilation durcie (build#20).
+
+| | Admis | Refusé |
+|---|---|---|
+| Version | TLS 1.3 | TLS 1.2 et antérieures |
+| Suites | `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256` | `TLS_CHACHA20_POLY1305_SHA256`, `TLS_AES_128_CCM_SHA256`, `TLS_AES_128_CCM_8_SHA256` |
+| Échange de clés | `X25519MLKEM768` (hybride post-quantique, en premier), P-384, P-256 | X25519 seul, P-521, X448, groupes FFDHE |
+| Certificats | ECDSA P-384, signature SHA-384 | RSA, SHA-1 |
+
+- **Par compilation, pas par configuration** : en Go, les suites TLS 1.3 ne sont pas réglables (`crypto/tls`). La restriction vient du module cryptographique **FIPS 140-3** de Go, inscrit dans le binaire (`godebug fips140=on` dans `go.mod`). Le démon **refuse de démarrer** si ce module a été désactivé au lancement (`GODEBUG`).
+- **Mesuré sur le banc** (2026-12-21, OpenSSL 3.5, `cloison-apid`) : sans le module FIPS, ChaCha20-Poly1305 et X25519 seul étaient acceptés ; avec lui, ils sont refusés. Les autres lignes du tableau ont été vérifiées une à une.
+- **Écarté** : réduire à AES-256-GCM seul. Il faudrait modifier `crypto/tls` et maintenir cette modification à chaque version de Go.
+
