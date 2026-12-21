@@ -12,7 +12,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0006](ADR-0006-ipsec-attachment-model.md) | Binding, `shared`/`dedicated`, sonde | Mixte (voir tableau) |
 | [0007](ADR-0007-routing-layering.md) | Étagement BGP/BFD | PROPOSÉ ; parenté DÉCIDÉ |
 | [0008](ADR-0008-peer-profiles-cloud-interop.md) | Profils de pairs, interop cloud | PROPOSÉ |
-| [0009](ADR-0009-crypto-policy.md) | Crypto ANSSI, pas de dégradation ; profil TLS (TLS 1.3, AES-GCM, X25519MLKEM768/P-384/P-256, FIPS 140-3 compilé) | DÉCIDÉ ; profil TLS 2026-12-21 |
+| [0009](ADR-0009-crypto-policy.md) | Crypto ANSSI, pas de dégradation ; profil TLS (TLS 1.3, AES-GCM, X25519MLKEM768/P-384/P-256, FIPS 140-3 compilé) | DÉCIDÉ ; profil TLS et signature IKEv2 (RFC 7427 obligatoire, méthode 1 refusée) 2026-12-21 |
 | [0010](ADR-0010-release-flavors.md) | Flex / Locked | DÉCIDÉ ; modalités DÉCIDÉ (2026-12-20) |
 | [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base | PROPOSÉ |
 | [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |

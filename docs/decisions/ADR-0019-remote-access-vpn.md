@@ -23,8 +23,11 @@ Base de la décision : [étude comparative du 2026-12-21](../history/2026-12-21-
 
 ## Clients
 - Aucun client natif ne fait d'IKEv2 sur TCP. C'est vérifié pour Windows et Android ; pour macOS et iOS, rien n'a été trouvé, c'est à tester sur le banc.
-- **FortiClient VPN 7.4.3** (version gratuite, Windows) gère l'IKEv2 sur TCP. Il fonctionne déjà face à Libreswan sous Linux, ce qui montre que son encapsulation suit la norme. Il exige le masque en mode configuration, ce que strongSwan sait envoyer.
-- Le mode configuration et les méthodes d'authentification de FortiClient face à strongSwan sont à valider sur le banc (Cloison-OS/lab#2), ainsi que ses conditions d'usage face à une passerelle non Fortinet.
+- **Exigences d'un client nomade** (DÉCIDÉ 2026-12-21) :
+  - authentification par signature RFC 7427 en SHA-2 (ADR-0009) ;
+  - IKEv2 sur TCP (RFC 9329) pour le transport TCP ;
+  - mode configuration avec au moins l'adresse, le masque et le DNS.
+- **FortiClient VPN gratuit (7.4.3) : non pris en charge.** Il gère l'IKEv2 sur TCP et demande un mode configuration complet, que strongSwan fournit (banc Cloison-OS/lab#2). Mais il ne sait signer qu'en méthode 1 (RSA avec SHA-1), refusée par l'ADR-0009. La prise en charge de la RFC 7427 par FortiClient sous licence (géré par EMS) reste à vérifier.
 - Autres clients en TCP : l'application strongSwan ne le gère pas. Une prise en charge pourrait être financée auprès de l'équipe strongSwan.
 
 ## Proposé
@@ -34,7 +37,7 @@ Base de la décision : [étude comparative du 2026-12-21](../history/2026-12-21-
 - Cible : certificat sur clé matérielle **+** TOTP via EAP, ou l'un des deux selon le profil. PKI via OpenBAO.
 
 ## Risques
-- **Clients** : dépendance à FortiClient pour les nomades en TCP, tant qu'aucun autre client ne gère le RFC 9329.
+- **Clients** : aucun client identifié ne réunit aujourd'hui RFC 7427, RFC 9329 et mode configuration complet. FortiClient gratuit est exclu (méthode 1). Pistes : FortiClient sous licence, financement de la RFC 9329 dans l'application strongSwan.
 - **TCP dans TCP** : débit dégradé sur un réseau avec pertes, contrepartie acceptée du mode TCP.
 - **strongSwan** : 30 CVE en 2026 et un contributeur très majoritaire. Il faut une compilation minimale et une veille des correctifs.
 - **Non testé sur le banc** : débit du relais, IPsec du noyau et `if_ipsec` dans les jails VNET.
