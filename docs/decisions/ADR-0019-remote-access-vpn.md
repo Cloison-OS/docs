@@ -29,6 +29,7 @@ Base de la décision : [étude comparative du 2026-12-21](../history/2026-12-21-
   - mode configuration avec au moins l'adresse, le masque et le DNS.
 - **FortiClient VPN gratuit (7.4.3) : non pris en charge.** Il gère l'IKEv2 sur TCP et demande un mode configuration complet, que strongSwan fournit (banc Cloison-OS/lab#2). Mais il ne sait signer qu'en méthode 1 (RSA avec SHA-1), refusée par l'ADR-0009. La prise en charge de la RFC 7427 par FortiClient sous licence (géré par EMS) reste à vérifier.
 - Autres clients en TCP : l'application strongSwan ne le gère pas. Une prise en charge pourrait être financée auprès de l'équipe strongSwan.
+- **Client Windows de CloisonOS** (DÉCIDÉ 2026-12-21, [ADR-0033](ADR-0033-windows-nomad-client.md)) : cœur strongSwan, ESP en espace utilisateur avec Wintun, interface légère, transport TCP par `cloison-ikev2-tcpd` en mode client ; authentification par certificat pour démarrer.
 
 ## Proposé
 - Authentification multiple **RFC 4739** : certificat machine/utilisateur puis EAP utilisateur dans le même échange. Le client natif Windows ne la gère pas ; FortiClient est à vérifier.
