@@ -40,6 +40,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Profil TLS** (ADR-0009) : TLS 1.3 seulement ; AES-256-GCM et AES-128-GCM ; X25519MLKEM768, P-384, P-256 ; ECDSA P-384. Imposé par compilation (module FIPS 140-3 de Go, `godebug fips140=on`), pas par configuration.
 - **Interface d'administration** (ADR-0032) : seulement API (TCP 443), écho ICMP et SNMPv3 (`cloison-snmpd`, v3 seul, MIB standard en lecture seule, MIB privées sous l'OID d'entreprise 68176, demande IANA à faire). Sources : plages privées de B13 seulement, **compilées**, non paramétrables.
 - **Noms** (ADR-0022) : tout composant non standard, écrit par nous ou recompilé avec durcissement, s'appelle `cloison-*` (ntpd-rs durci → `cloison-ntpd`).
+- **VPN nomade** (ADR-0019) : IKEv2 par **strongSwan durci** (`cloison-ikev2d`, Libreswan écarté) ; IKEv2 et ESP sur TCP (**RFC 9329**) par **`cloison-ikev2-tcpd`**, processus séparé en **Rust** (le noyau FreeBSD ne met pas l'ESP dans TCP) ; TCP ou UDP **explicite** par terminaison, sans repli ni hybride. SHA-1 toléré seulement dans la détection de NAT d'IKEv2 (ADR-0009).
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 

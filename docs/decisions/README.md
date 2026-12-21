@@ -22,7 +22,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (détails 2026-12-20) |
 | [0017](ADR-0017-backup-rollback-console.md) | Backup, rollback, console fermée | Exigences, cibles, accès console DÉCIDÉ ; reste PROPOSÉ |
 | [0018](ADR-0018-authentication.md) | Authentification | Mixte (voir tableau) |
-| [0019](ADR-0019-remote-access-vpn.md) | VPN d'accès distant IKEv2 | Pas de VPN SSL DÉCIDÉ ; chaîne PROPOSÉ |
+| [0019](ADR-0019-remote-access-vpn.md) | VPN d'accès distant IKEv2 : strongSwan durci (`cloison-ikev2d`), TCP RFC 9329 par `cloison-ikev2-tcpd` (Rust), transport explicite (2026-12-21) | Pas de VPN SSL, implémentation, TCP DÉCIDÉ ; chaîne d'authentification PROPOSÉ |
 | [0020](ADR-0020-audit-compliance.md) | Audit, BP-028 niveau E | Objectif DÉCIDÉ ; outillage PROPOSÉ |
 | [0021](ADR-0021-deployment-target-scaleway.md) | Scaleway 2 AZ, Flexible IP | HYPOTHÈSE |
 | [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` ; composants recompilés renommés `cloison-*` (ntpd-rs → `cloison-ntpd`) | DÉCIDÉ ; révisé le 2026-12-12 et le 2026-12-21 |

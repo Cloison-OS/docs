@@ -17,6 +17,7 @@ Suite au changement de nom du produit ([ADR-0023](ADR-0023-branding-cloisonos.md
 
 - Tout composant **non standard**, c'est-à-dire écrit par nous ou recompilé avec notre durcissement, prend un nom **`cloison-*`**. On les repère ainsi d'un coup d'œil (inventaire, journaux, `ps`, audit) parmi les composants d'origine.
 - Démons écrits par nous : `cloison-apid` (API), `cloison-authd` (vérification des identifiants), `cloison-snmpd` (SNMPv3, ADR-0032), `cloison-init`, `cloison-secretd`.
-- Composants recompilés : ntpd-rs durci (build#20) devient **`cloison-ntpd`**. Le résolveur `local-unbound` recompilé suivra la même règle ; son nom reste à fixer.
+- Composants recompilés : ntpd-rs durci (build#20) devient **`cloison-ntpd`** ; strongSwan durci devient **`cloison-ikev2d`** (ADR-0019, build#22).
+- Composant écrit par nous en Rust : **`cloison-ikev2-tcpd`**, encapsulation TCP d'IKEv2 et de l'ESP (ADR-0019, helpers#5). Le résolveur `local-unbound` recompilé suivra la même règle ; son nom reste à fixer.
 - Tant qu'un composant n'est pas recompilé, il garde son nom d'origine (aujourd'hui : `ntpd-rs`, `local-unbound`).
 
