@@ -33,8 +33,8 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | **REMPLACÉ** par 0029 (§ 7, module TOTP, conservé pour la console) |
 | [0028](ADR-0028-access-policies.md) | Politiques d'accès par compte/groupe (source, jours, heures), certificats SSH à la demande (2026-12-13) | PROPOSÉ ; § 4 (SSH) caduc |
 | [0029](ADR-0029-admin-access-no-ssh.md) | Accès d'administration : API + console, aucun SSH ; TOTP console, codes de secours (2026-12-13) | Pas de SSH, voies, TOTP console, codes de secours DÉCIDÉ ; format, tolérance clavier, recalage PROPOSÉ |
-| [0030](ADR-0030-time-sync-ntpd-rs-nts.md) | Heure : ntpd-rs, NTS obligatoire, démon dans `mgmt` avec lien inter-Enclave vers `edge` (2026-12-20) | Implémentation, NTS, placement DÉCIDÉ ; serveurs par défaut (RDEM Systems) et sortie 45.13.156.0/29 DÉCIDÉ (2026-12-21) ; reste PROPOSÉ |
-| [0031](ADR-0031-dns-upstream-dot-fdn.md) | Résolution DNS de la plateforme : DoT vers FDN (`ns0`, `ns1.fdn.fr`), sortie deux /32 en TCP 853 (2026-12-21) | Résolveurs, DoT, règle DÉCIDÉ ; mise en œuvre PROPOSÉ ; module DNS usagers OUVERT |
+| [0030](ADR-0030-time-sync-ntpd-rs-nts.md) | Heure : ntpd-rs, NTS obligatoire, démon dans `mgmt` avec lien inter-Enclave vers `edge` (2026-12-20) | Implémentation, NTS, placement DÉCIDÉ ; serveurs par défaut (RDEM Systems) et sortie 45.13.156.0/29 et 2a00:6420:ffff:ffff::/125 DÉCIDÉ (2026-12-21) ; reste PROPOSÉ |
+| [0031](ADR-0031-dns-upstream-dot-fdn.md) | Résolution DNS de la plateforme : DoT vers FDN (`ns0`, `ns1.fdn.fr`), sortie deux /32 et deux /128 en TCP 853 (2026-12-21) | Résolveurs, DoT, règle DÉCIDÉ ; mise en œuvre PROPOSÉ ; module DNS usagers OUVERT |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
