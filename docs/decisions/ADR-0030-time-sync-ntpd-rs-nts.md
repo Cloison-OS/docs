@@ -46,7 +46,7 @@ Implémentations disponibles en paquets pour FreeBSD 15.2 (vérifié le 2026-12-
   - ntpd-rs met à jour l'état de synchronisation du noyau (`ntp_adjtime`, `STA_UNSYNC`), que la console lit pour afficher l'état NTP (ADR-0029) ; sinon, la console lit l'état du démon par son socket d'observation ;
   - conformité de la pile TLS de NTS-KE (rustls, TLS 1.3) et de l'AEAD NTS (AES-SIV-CMAC-256) avec l'ADR-0009 ;
   - mode mono-interface (ADR-0025 § 2) : `edge` sans interface, donc seules les sources internes joignables par `mgmt`.
-  - le démon résout les noms des serveurs : résolution de la plateforme en DNS over TLS vers FDN (ADR-0031) ; pour que l'heure ne dépende pas du DNS au démarrage, l'ADR-0031 propose d'inscrire les serveurs NTS dans `/etc/hosts`.
+  - le démon résout les noms des serveurs : résolution de la plateforme en DNS over TLS vers FDN (ADR-0031) ; pour que l'heure ne dépende pas du DNS au démarrage, les serveurs NTS sont inscrits dans `/etc/hosts` (ADR-0031, DÉCIDÉ 2026-12-21).
 
 ## Conséquences
 - B6 : NTP tranché ; résolution DNS de la plateforme tranchée par l'ADR-0031 ; module DNS pour les usagers et DHCP restent ouverts.
