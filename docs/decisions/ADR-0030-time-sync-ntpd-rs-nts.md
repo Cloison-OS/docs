@@ -1,6 +1,6 @@
 # ADR-0030 — Synchronisation de l'heure : ntpd-rs, NTS obligatoire, démon dans `mgmt`
 
-- **Statut** : implémentation, NTS obligatoire et placement **DÉCIDÉ** (2026-12-20, porteur, B6) ; mise en œuvre (privilèges, filtrage du lien inter-Enclave, serveurs par défaut) **PROPOSÉ**
+- **Statut** : implémentation, NTS obligatoire et placement **DÉCIDÉ** (2026-12-20, porteur, B6) ; serveurs par défaut et règle de sortie **DÉCIDÉ** (2026-12-21, porteur) ; reste de la mise en œuvre (privilèges, filtrage du lien inter-Enclave) **PROPOSÉ**
 - **Liens** : [ADR-0029](ADR-0029-admin-access-no-ssh.md) (TOTP console, état NTP affiché), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (Enclaves `system`/`mgmt`/`edge`), [ADR-0004](ADR-0004-isolation-enclaves.md) (inter-Enclave par epair filtrés), [ADR-0012](ADR-0012-attack-surface-reduction.md) (surface), [ADR-0009](ADR-0009-crypto-policy.md) (politique cryptographique)
 
 ## Contexte
@@ -21,21 +21,36 @@ Implémentations disponibles en paquets pour FreeBSD 15.2 (vérifié le 2026-12-
 3. **Placement** : le démon tourne dans l'Enclave **`mgmt`**. Il peut joindre :
    - une source NTS **interne**, par l'interface d'administration ;
    - et/ou une source NTS **sur Internet**, par un **lien inter-Enclave** (epair filtré, ADR-0004) de `mgmt` vers `edge`, qui porte la sortie Internet.
+4. **Serveurs NTS par défaut** (DÉCIDÉ 2026-12-21) : les six serveurs de RDEM Systems, AS206014 :
+
+   | Serveur | IPv4 |
+   |---|---|
+   | `ntp1.rdem-systems.com` | 45.13.156.1 |
+   | `ntp2.rdem-systems.com` | 45.13.156.2 |
+   | `ntp3.rdem-systems.com` | 45.13.156.3 |
+   | `ntp4.rdem-systems.com` | 45.13.156.4 |
+   | `ntp5.rdem-systems.com` | 45.13.156.5 |
+   | `ntp6.rdem-systems.com` | 45.13.156.6 |
+
+   La liste reste remplaçable par configuration, sources internes comprises. Vérifié le 2026-12-21 : les six répondent en NTS-KE (TLS 1.3, ALPN `ntske/1`, certificat valide, AEAD AES-SIV-CMAC-256) et ne désignent ni autre serveur ni autre port : la synchronisation reste sur le même hôte, en UDP 123.
+5. **Règle de sortie par défaut** (DÉCIDÉ 2026-12-21) : le trafic NTS n'est autorisé que vers **45.13.156.0/29**, à l'intérieur du préfixe 45.13.156.0/24 de l'AS206014 (RDEM Systems), en TCP 4460 (NTS-KE) et UDP 123 (NTP). Des serveurs configurés hors de ce bloc exigent d'étendre la règle.
 
 ## Mise en œuvre (PROPOSÉ)
 - **Lien inter-Enclave `mgmt` → `edge`** : un epair créé par la plateforme, objet explicite et visible dans l'API comme tout lien inter-Enclave. Filtrage des deux côtés :
-  - sortant de `mgmt` : seul le démon NTP, seulement NTS-KE (TCP 4460) et NTP (UDP 123) vers les serveurs configurés et ceux que la négociation NTS-KE désigne ;
+  - sortant de `mgmt` : seul le démon NTP, seulement NTS-KE (TCP 4460) et NTP (UDP 123), vers 45.13.156.0/29 par défaut (décision 5), étendu aux serveurs configurés et à ceux que la négociation NTS-KE désigne ;
   - `edge` traduit l'adresse (NAT) vers Internet et n'ouvre **aucun** flux de `edge` vers `mgmt` ;
   - `mgmt` ne reçoit pas de route par défaut générale : seul le trafic du démon NTP emprunte le lien (routage par règle pf ou FIB dédiée).
 - **Privilèges horaires** : `allow.adjtime` et `allow.settime` sont accordés à la jail `mgmt` et à elle seule. Une jail enfant dédiée ne suffit pas à les isoler : une jail enfant ne peut pas avoir plus de droits que sa parente. Le démon NTP doit donc être le seul processus root de `mgmt` ; les autres services (relais HTTPS de l'API, etc.) tournent sans privilège. [À vérifier.]
-- **Serveurs NTS par défaut** : serveurs européens publics (PTB, Allemagne ; Netnod, Suède), au moins trois sources pour qu'une majorité tranche ; liste remplaçable par configuration, sources internes comprises.
 - **Démarrage** : la validation du certificat TLS de NTS-KE suppose une horloge à peu près juste. Les VM reprennent l'horloge de l'hôte au démarrage (Scaleway, OVHcloud, Proxmox) ; si l'écart rend la validation impossible, l'heure reste non synchronisée et la console le signale.
 - **Points à vérifier** :
   - ntpd-rs met à jour l'état de synchronisation du noyau (`ntp_adjtime`, `STA_UNSYNC`), que la console lit pour afficher l'état NTP (ADR-0029) ; sinon, la console lit l'état du démon par son socket d'observation ;
   - conformité de la pile TLS de NTS-KE (rustls, TLS 1.3) et de l'AEAD NTS (AES-SIV-CMAC-256) avec l'ADR-0009 ;
   - mode mono-interface (ADR-0025 § 2) : `edge` sans interface, donc seules les sources internes joignables par `mgmt`.
+  - IPv6 : les six serveurs ont aussi une adresse IPv6 (2a00:6420:ffff:ffff::1 à ::6). La règle décidée est IPv4 ; il reste à choisir entre la règle IPv6 équivalente (2a00:6420:ffff:ffff::/125) et la résolution forcée en IPv4 ;
+  - le démon résout les noms des serveurs : la résolution DNS depuis `mgmt` dépend de la partie DNS de B6, encore ouverte.
 
 ## Conséquences
 - B6 : NTP tranché ; DNS et DHCP restent ouverts.
 - Première dépendance réseau de `mgmt` vers `edge` : le lien inter-Enclave devient un objet du modèle de configuration (schéma déclaratif, API, audit).
 - Le paquet `ntpd-rs` entre dans l'inventaire de la base minimale (ADR-0012).
+- Les six sources par défaut relèvent d'un seul opérateur : la concordance de trois sources protège d'un serveur défaillant, pas d'une défaillance de l'opérateur. Ajouter des sources internes ou d'un autre opérateur reste possible par configuration, avec extension de la règle de sortie.
