@@ -1,6 +1,6 @@
 # ADR-0033 — Client nomade Windows : cœur strongSwan, Wintun, interface légère
 
-- **Statut** : architecture (piste « strongSwan ») et authentification par certificat pour démarrer **DÉCIDÉ** (2026-12-21, porteur) ; réalisation et estimation **PROPOSÉ** ; méthode d'authentification cible **OUVERT** (seconde partie)
+- **Statut** : architecture (piste « strongSwan ») et authentification par certificat pour démarrer **DÉCIDÉ** (2026-12-21, porteur) ; réalisation et estimation **PROPOSÉ** ; interface et distribution, phase zéro et cible v1, **DÉCIDÉ** (2026-12-22, porteur), mécanisme de signature de l'archive **PROPOSÉ** ; méthode d'authentification cible **OUVERT** (seconde partie)
 - **Liens** : [ADR-0019](ADR-0019-remote-access-vpn.md) (VPN nomade, exigences du client), [ADR-0009](ADR-0009-crypto-policy.md) (RFC 7427, méthode 1 refusée), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (mini-PKI), [ADR-0022](ADR-0022-tooling-names.md) (noms), [étude strongSwan / Libreswan](../history/2026-12-21-ikev2-strongswan-libreswan.md)
 
 ## Contexte
@@ -32,7 +32,7 @@ Pistes étudiées :
 ## Réalisation (PROPOSÉ)
 - **Transport TCP** : réutiliser **`cloison-ikev2-tcpd`** (Rust, Cloison-OS/helpers#5) **en mode client**, en relais local. charon parle UDP en local au relais, qui transporte l'IKE et l'ESP en TCP (RFC 9329) jusqu'à la passerelle. C'est le même code que côté serveur, sans correctif dans charon, et le financement de la RFC 9329 dans strongSwan n'est plus nécessaire pour le client.
 - **Clé du certificat** : strongSwan sait utiliser une carte à puce par PKCS#11. Pour une clé non exportable du magasin Windows, il faut **un module d'accès aux clés du magasin (API CNG) à écrire**. C'est le principal développement propre au client.
-- **Interface** : processus séparé du service, sans privilège, langage à arrêter (Rust de préférence, cohérent avec la chaîne de compilation).
+- **Interface** : processus séparé du service, sans privilège. Phase zéro en PowerShell avec WPF, v1 compilée, langage à arrêter (Rust de préférence, cohérent avec la chaîne de compilation) : voir « Interface et distribution » ci-dessous.
 - **Livraison** :
   - installeur MSI signé (certificat de signature de code) ;
   - déploiement par GPO ou Intune ;
@@ -53,6 +53,36 @@ Pistes étudiées :
 | **Total** | **environ 4 à 7** (à affiner après un prototype) |
 
 À ajouter : un audit de sécurité externe (30 à 60 k€) et un certificat de signature de code.
+
+## Interface et distribution : phase zéro, puis v1 (DÉCIDÉ 2026-12-22)
+
+### Phase zéro : interface de démarrage, pour aller vite (Cloison-OS/client-windows#4)
+1. **PowerShell 5.1 avec WPF et XAML**, intégrés à Windows 10 et 11 : aucun environnement d'exécution à installer. Fenêtres en XAML, logique en PowerShell, sur le modèle de Win11Debloat (MIT). Le code de l'interface se lit sans outil.
+2. **Processus sans privilège**, distinct du service. Pilotage par `swanctl.exe` en phase zéro.
+3. **Installation sous `Program Files\CloisonOS\`**, modifiable par un administrateur seulement. Le service et Wintun sont installés une fois, avec élévation.
+4. **Archive ZIP signée, téléchargée depuis les versions GitHub du dépôt, signature vérifiée avant toute installation.** Rien n'est exécuté avant cette vérification ; une archive dont la signature est absente ou invalide est refusée.
+
+**Écarté** : le lancement `irm | iex` et l'exécution depuis `$env:TEMP`.
+- Aucune vérification d'intégrité ; confiance accordée au DNS et à l'hébergeur au moment de l'exécution.
+- `TEMP` est modifiable par l'utilisateur : un binaire lancé avec élévation depuis ce dossier peut être remplacé, d'où une élévation de privilège locale.
+- Un service système et un pilote réseau ne s'exécutent pas « en temporaire ».
+- Les EDR et AppLocker/WDAC bloquent ou signalent ce mode de lancement.
+
+**Mécanisme de signature (PROPOSÉ)** :
+- Chaque version publie l'archive, un fichier `SHA256SUMS` et sa **signature détachée CMS** (`SHA256SUMS.p7s`), en ECDSA P-384 et SHA-384 (ADR-0009, ADR-0027).
+- La clé de signature des versions est dédiée, conservée hors ligne (KeePass, ADR-0026), jamais dans la CI ni sur GitHub.
+- La vérification n'utilise que Windows : PowerShell et la classe .NET `SignedCms`, avec **l'empreinte du certificat de signature épinglée**, publiée dans le README du dépôt, sur le site et dans la documentation (plusieurs canaux).
+- L'attestation de provenance GitHub (Sigstore) peut s'y ajouter, en second contrôle, sans la remplacer.
+- Dès qu'un certificat de signature de code est disponible, binaires et scripts `.ps1` sont aussi signés Authenticode (compatibles avec la politique `AllSigned`), et l'installeur vérifie chaque fichier avant de le copier.
+
+**Limites connues de la phase zéro**, portées par la v1 :
+- WPF ne fonctionne pas en Constrained Language Mode (postes sous WDAC) ;
+- VICI écoute en TCP local sans authentification.
+
+### Cible v1 (Cloison-OS/client-windows#5)
+- Interface **compilée et signée** (Rust de préférence), utilisable sur les postes gérés (AppLocker/WDAC, SmartScreen).
+- Pilotage du service par **tube nommé avec ACL**, à la place de VICI en TCP local.
+- **Installeur MSI signé** (certificat de signature de code), builds reproductibles, versions officielles par la CI GitHub, déploiement silencieux par GPO ou Intune, mises à jour signées et vérifiées avant installation, désinstallation propre.
 
 ## Risques
 - **Portage Windows de strongSwan** : moins répandu que sous Linux et BSD. La maturité de `kernel-libipsec` et de l'intégration réseau sous Windows est à valider par un prototype.

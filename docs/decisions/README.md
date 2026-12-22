@@ -36,7 +36,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0030](ADR-0030-time-sync-ntpd-rs-nts.md) | Heure : ntpd-rs, NTS obligatoire, démon dans `mgmt` avec lien inter-Enclave vers `edge` (2026-12-20) | Implémentation, NTS, placement DÉCIDÉ ; serveurs par défaut (RDEM Systems) et sortie 45.13.156.0/29 et 2a00:6420:ffff:ffff::/125 DÉCIDÉ (2026-12-21) ; reste PROPOSÉ |
 | [0031](ADR-0031-dns-upstream-dot-fdn.md) | Résolution DNS de la plateforme : DoT vers FDN (`ns0`, `ns1.fdn.fr`), sortie deux /32 et deux /128 en TCP 853 (2026-12-21) | Résolveurs, DoT, règle et mise en œuvre (DoT strict, DNSSEC local, `local-unbound`, `/etc/hosts`) DÉCIDÉ ; module DNS usagers OUVERT |
 | [0032](ADR-0032-admin-interface-services.md) | Interface d'administration : API (TCP 443), écho ICMP, SNMPv3 ; sources limitées aux plages privées, compilées ; OID 68176 (2026-12-21) | Services, sources, SNMPv3, OID DÉCIDÉ ; mise en œuvre PROPOSÉ |
-| [0033](ADR-0033-windows-nomad-client.md) | Client nomade Windows : cœur strongSwan, Wintun, interface légère ; certificat pour démarrer (2026-12-21) | Architecture et démarrage par certificat DÉCIDÉ ; réalisation PROPOSÉ ; authentification cible OUVERT |
+| [0033](ADR-0033-windows-nomad-client.md) | Client nomade Windows : cœur strongSwan, Wintun, interface légère ; certificat pour démarrer (2026-12-21) | Architecture et démarrage par certificat DÉCIDÉ ; interface et distribution (phase zéro PowerShell et WPF, ZIP signé ; v1 MSI signé) DÉCIDÉ ; signature de l'archive et réalisation PROPOSÉ ; authentification cible OUVERT |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
