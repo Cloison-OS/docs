@@ -60,7 +60,7 @@ Pistes étudiées :
 1. **PowerShell 5.1 avec WPF et XAML**, intégrés à Windows 10 et 11 : aucun environnement d'exécution à installer. Fenêtres en XAML, logique en PowerShell, sur le modèle de Win11Debloat (MIT). Le code de l'interface se lit sans outil.
 2. **Processus sans privilège**, distinct du service. Pilotage par `swanctl.exe` en phase zéro.
 3. **Installation sous `Program Files\CloisonOS\`**, modifiable par un administrateur seulement. Le service et Wintun sont installés une fois, avec élévation.
-4. **Archive ZIP signée, téléchargée depuis les versions GitHub du dépôt, signature vérifiée avant toute installation.** Rien n'est exécuté avant cette vérification ; une archive dont la signature est absente ou invalide est refusée.
+4. **Téléchargement depuis les versions GitHub du dépôt, signature vérifiée avant toute installation.** Rien n'est exécuté avant cette vérification ; un fichier dont la signature est absente ou invalide est refusé. Deux formats, et deux seulement, dès la version v0.0.1 (voir ci-dessous) : **`.msi`** (recommandé) et **`.zip`**.
 
 **Écarté** : le lancement `irm | iex` et l'exécution depuis `$env:TEMP`.
 - Aucune vérification d'intégrité ; confiance accordée au DNS et à l'hébergeur au moment de l'exécution.
@@ -73,7 +73,18 @@ Pistes étudiées :
 - La clé de signature des versions est dédiée, conservée hors ligne (KeePass, ADR-0026), jamais dans la CI ni sur GitHub.
 - La vérification n'utilise que Windows : PowerShell et la classe .NET `SignedCms`, avec **l'empreinte du certificat de signature épinglée**, publiée dans le README du dépôt, sur le site et dans la documentation (plusieurs canaux).
 - L'attestation de provenance GitHub (Sigstore) peut s'y ajouter, en second contrôle, sans la remplacer.
-- Dès qu'un certificat de signature de code est disponible, binaires et scripts `.ps1` sont aussi signés Authenticode (compatibles avec la politique `AllSigned`), et l'installeur vérifie chaque fichier avant de le copier.
+- Dès qu'un certificat de signature de code est disponible, le `.msi`, les binaires et les scripts `.ps1` sont aussi signés Authenticode (compatibles avec la politique `AllSigned`), et l'installeur vérifie chaque fichier avant de le copier.
+
+**Version v0.0.1, construite par la CI GitHub (DÉCIDÉ 2026-12-22 ; déroulé PROPOSÉ, Cloison-OS/client-windows#6)** :
+- **`.msi` simple**, recommandé : fichiers sous `Program Files\CloisonOS\`, service `charon-svc`, raccourci de l'interface, désinstallation propre. Le service Windows Installer installe lui-même, sans exécution depuis un dossier de l'utilisateur. Wintun n'a pas de pilote à installer à part : `wintun.dll` l'embarque et l'installe à la création de la carte, faite par le service.
+- **`.zip`**, même contenu : après la vérification de la signature, le script d'installation copie d'abord le contenu sous `Program Files\CloisonOS\`, y revérifie les empreintes, puis seulement installe le service. Rien n'est exécuté avec élévation depuis le dossier d'extraction.
+- La CI construit (chaînes figées, actions épinglées, attestation de provenance) et publie une version **brouillon, non signée**. Le porteur compare les empreintes à une seconde construction, signe hors ligne (Authenticode si le certificat est disponible, `SHA256SUMS` et `SHA256SUMS.p7s` couvrant les deux fichiers), puis publie. La clé ne passe jamais par la CI.
+- Sans certificat de signature de code, le `.msi` n'est couvert que par la signature CMS, et Windows affiche « Éditeur inconnu » : le certificat est le préalable à traiter.
+
+**Écarté** : l'archive auto-extractible (SFX) de 7-Zip, même signée.
+- Le module d'installation extrait dans `%TEMP%` puis y exécute le programme avec élévation : c'est le risque déjà écarté plus haut.
+- Il ajoute un exécutable de démarrage et un décompresseur tiers, non compilés par le projet.
+- Il n'apporte rien que le `.msi` signé n'apporte (signature vérifiée par Windows, un seul fichier), et ne mène pas à la cible (GPO, Intune, retour arrière, désinstallation).
 
 **Limites connues de la phase zéro**, portées par la v1 :
 - WPF ne fonctionne pas en Constrained Language Mode (postes sous WDAC) ;
@@ -82,7 +93,7 @@ Pistes étudiées :
 ### Cible v1 (Cloison-OS/client-windows#5)
 - Interface **compilée et signée** (Rust de préférence), utilisable sur les postes gérés (AppLocker/WDAC, SmartScreen).
 - Pilotage du service par **tube nommé avec ACL**, à la place de VICI en TCP local.
-- **Installeur MSI signé** (certificat de signature de code), builds reproductibles, versions officielles par la CI GitHub, déploiement silencieux par GPO ou Intune, mises à jour signées et vérifiées avant installation, désinstallation propre.
+- **Installeur MSI complet**, à partir du MSI simple de la v0.0.1 : signé Authenticode, builds reproductibles, déploiement silencieux par GPO ou Intune, profils poussés par l'administrateur, mises à jour signées et vérifiées avant installation.
 
 ## Risques
 - **Portage Windows de strongSwan** : moins répandu que sous Linux et BSD. La maturité de `kernel-libipsec` et de l'intégration réseau sous Windows est à valider par un prototype.
