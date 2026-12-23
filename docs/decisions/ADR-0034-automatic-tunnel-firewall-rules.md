@@ -1,6 +1,6 @@
 # ADR-0034 — Règles de pare-feu automatiques par tunnel, alias gérés par un parent
 
-- **Statut** : principes **DÉCIDÉ** (2026-12-23, porteur) ; mécanismes pf, nommage, limites et ordre d'évaluation **PROPOSÉ** ; plafond de débit par tunnel nomade : tâche future, valeur par défaut **OUVERT** (unité à confirmer)
+- **Statut** : principes **DÉCIDÉ** (2026-12-23, porteur) ; plafond de débit par tunnel nomade : tâche future, valeur par défaut 20/10 Mbit/s **DÉCIDÉ** (2026-12-23, porteur) ; mécanismes pf, nommage, limites, ordre d'évaluation et réglages du plafond **PROPOSÉ**
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves), [ADR-0005](ADR-0005-perimeter.md) (Perimeter), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, `default`, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) (VPN nomade, TCP ou UDP explicite), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (`edge`), [ADR-0031](ADR-0031-dns-upstream-dot-fdn.md), [ADR-0030](ADR-0030-time-sync-ntpd-rs-nts.md), [ADR-0032](ADR-0032-admin-interface-services.md) (autres parents de règles automatiques), helpers#5 (relais TCP)
 
 ## Contexte
@@ -17,7 +17,7 @@ Un tunnel IPsec a besoin d'ouvertures sur la couche **chiffrée** : IKE, ESP ou 
    - **TCP** (RFC 9329) : **TCP 4500 par défaut**. Une option **« Port Forward »** permet de proposer un autre port ouvert, typiquement 443, redirigé vers 4500. Aucune ouverture UDP dans ce mode.
 7. **Champ `remote` à `*`** : la règle est ouverte à toute source (mode ANY), cas normal d'une terminaison nomade. Des **mesures de sécurité et de limitation** s'appliquent alors (voir PROPOSÉ, § 3).
 8. **Sonde.** Une règle automatique autorise l'ICMP echo-request vers la sonde `203.0.113.254/32` (TEST-NET-3, ADR-0006).
-9. **Plafond de débit par tunnel, en mode nomade : tâche future.** Elle sera menée quand toute la partie VPN sera stabilisée et testable. Le plafond sera paramétrable, avec une valeur par défaut de **10 MBps par tunnel** (unité à confirmer, voir OUVERT).
+9. **Plafond de débit par tunnel, en mode nomade : tâche future.** Elle sera menée quand toute la partie VPN sera stabilisée et testable. Le plafond sera paramétrable, en **Mbit/s**, avec une valeur par défaut de **20 Mbit/s en réception et 10 Mbit/s en envoi** par tunnel, vu du poste nomade. Ce plafond assure l'équité entre utilisateurs ; il ne dimensionne pas la passerelle.
 
 ## Mise en œuvre (PROPOSÉ)
 1. **pf** : une ancre par tunnel, `cloison/<enclave>/tunnel/<uuid>`, chargée de façon atomique (`pfctl -a … -f`). L'alias est une table `persist`, mise à jour par `pfctl -T replace` sans recharger les règles. L'ancre de la section « Automatiques » est évaluée **avant** les règles saisies, comme dans OPNsense ; une règle saisie ne peut donc pas contredire une règle automatique.
@@ -33,9 +33,17 @@ Un tunnel IPsec a besoin d'ouvertures sur la couche **chiffrée** : IKE, ESP ou 
 6. **Port Forward** : une règle `rdr` du port choisi vers 4500 sur l'adresse de terminaison, plus l'ouverture du port choisi. Le port 4500 reste ouvert.
 7. **Sonde** : la règle est générée pour chaque tunnel, rattachée à son tunnel parent et limitée en débit (`max-pkt-rate`). L'echo-reply passe par l'état. Cette règle porte sur du trafic **déchiffré** : elle s'applique donc dans le Perimeter `default` (ADR-0006). C'est la seule règle automatique de tunnel hors de l'Enclave, et elle n'utilise pas l'alias.
 
-## Questions ouvertes
-1. **Unité du plafond par défaut** : « 10 MBps » se lit 10 Mo/s, soit environ 80 Mbit/s. Si c'est 10 Mbit/s qui est voulu, il faut l'écrire ainsi. **Recommandation** : exprimer les plafonds en Mbit/s, unité des liens et des offres, et fixer le défaut explicitement dans cette unité.
-2. **Mécanisme du plafond** : `dummynet` (pipes par tunnel, adaptés à l'adresse virtuelle) ou files ALTQ. Ce choix est à instruire avec la tâche future.
+## Plafond de débit nomade (PROPOSÉ)
+1. **Justification du défaut 20/10 Mbit/s** pour une bureautique classique :
+   - une visioconférence HD demande 2 à 4 Mbit/s en réception et 1,5 à 3 Mbit/s en envoi ;
+   - un partage d'écran demande 1 à 2 Mbit/s ;
+   - le reste (messagerie, web interne, applications métier) consomme moins de 1 Mbit/s en moyenne.
+
+   20 Mbit/s laisse passer une visioconférence et une synchronisation de fichiers en même temps, et un fichier de 100 Mo en 40 s. Le défaut reste sous la capacité mesurée d'un tunnel, 77 à 114 Mbit/s sur le banc (helpers#11), si bien que le plafond joue son rôle.
+2. **Tolérance aux pointes** : quelques mégaoctets au débit de la ligne avant l'application du plafond (`burst` des pipes `dummynet`). L'ouverture d'une page ou d'un document reste ainsi immédiate.
+3. **Tunnel complet** : si tout le trafic du poste passe par la passerelle, Internet compris, la valeur recommandée est **50/20 Mbit/s**. En tunnel partagé, limité aux ressources internes, 20/10 Mbit/s suffit.
+4. **Mécanisme** : `dummynet`, avec un pipe par tunnel, rattaché à l'adresse virtuelle attribuée et créé ou supprimé avec la session. C'est à confirmer avec la tâche ; ALTQ est l'alternative.
+5. **Dimensionnement global**, distinct du plafond : le débit de la passerelle divisé par le nombre de nomades actifs en même temps. Une alerte est émise sur ce total, par exemple 200 nomades dont 30 % actifs à 3 Mbit/s en moyenne, soit environ 180 Mbit/s.
 
 ## Conséquences
 - Plus aucune ouverture manuelle pour un tunnel. Une déclaration incohérente est refusée à la déclaration, par exemple un mode ANY sur un tunnel de site à site, ou un port de Port Forward déjà pris.
