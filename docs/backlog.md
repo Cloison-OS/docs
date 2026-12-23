@@ -38,6 +38,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
 - [ ] Provider OpenTofu ; intégration AWX/Squest.
 - [ ] Référentiel d'audit BP-028 + Lynis, rapports.
+- [ ] Site (GitHub Pages, VitePress) : section **« Base de connaissances »**. Elle reprend les limites connues de chaque composant, classées en **voulu** (choix de sécurité : suites ANSSI, RFC 7427, pas d'IKEv1…), **natif** (composant tiers ou protocole : débit borné par charon sous Windows, TCP dans TCP…) ou **défaut connu** (avec son ticket). L'utilisateur final peut ainsi distinguer un vrai défaut de ce qui est voulu ou indépendant de CloisonOS. Source initiale : section « Limites connues » du README de client-windows (client-windows#15).
 
 ## P5 — Modules
 - [ ] WAF (HAProxy + Coraza + CrowdSec).
