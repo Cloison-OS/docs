@@ -14,6 +14,8 @@
 | **`shared`** | Mode de binding : SA partagée (TS 0/0 hérité de `default`), classement par tag pf selon CIDR source/destination. Mode par défaut. |
 | **`dedicated`** | Mode de binding : CHILD_SA dédiée (if_ipsec / reqid) par binding, séparation cryptographique. Impossible face aux VPN cloud. |
 | **Sonde (`probe`)** | `203.0.113.254/32` (TEST-NET-3, RFC 5737), loopback par Enclave, surchargeable ; seule cible autorisée (ICMP echo-request) dans `default`. |
+| **`cloison.internal`** | Zone DNS par défaut embarquée (ADR-0033, révision du 2026-12-23) ; `icmp.cloison.internal` désigne la sonde. `.internal` est réservé par l'ICANN aux usages privés ; `.local` (mDNS) est rejeté. |
+| **CloisonOS VPN** | Nom du client nomade Windows (ADR-0033, révision du 2026-12-23) ; service `cloison-nomade`. |
 | **`remote_prefixes`** | Préfixes distants déclarés sur un Perimeter (qui est en face). |
 | **`exposures`** | Ressources locales exposées par un Perimeter, avec `binat` optionnel (identité vue par le pair). Les TS locaux sont calculés post-NAT. |
 | **`require_mode`** | Attribut proposé de Perimeter (`dedicated`) exigeant la séparation cryptographique ; refuse les tunnels cloud. |

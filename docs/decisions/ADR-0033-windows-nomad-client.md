@@ -1,6 +1,6 @@
 # ADR-0033 — Client nomade Windows : cœur strongSwan, Wintun, interface légère
 
-- **Statut** : architecture (piste « strongSwan ») et authentification par certificat pour démarrer **DÉCIDÉ** (2026-12-21, porteur) ; réalisation et estimation **PROPOSÉ** ; interface et distribution, phase zéro et cible v1, **DÉCIDÉ** (2026-12-22, porteur), mécanisme de signature de l'archive **PROPOSÉ** ; méthode d'authentification cible **OUVERT** (seconde partie)
+- **Statut** : architecture (piste « strongSwan ») et authentification par certificat pour démarrer **DÉCIDÉ** (2026-12-21, porteur) ; réalisation et estimation **PROPOSÉ** ; interface et distribution, phase zéro et cible v1, **DÉCIDÉ** (2026-12-22, porteur), mécanisme de signature de l'archive **PROPOSÉ** ; méthode d'authentification cible **OUVERT** (seconde partie) ; **révision du 2026-12-23** (nom « CloisonOS VPN », interface de phase zéro, profils, DNS du tunnel, performances) **DÉCIDÉ**, réalisations validées en VM par le porteur
 - **Liens** : [ADR-0019](ADR-0019-remote-access-vpn.md) (VPN nomade, exigences du client), [ADR-0009](ADR-0009-crypto-policy.md) (RFC 7427, méthode 1 refusée), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (mini-PKI), [ADR-0022](ADR-0022-tooling-names.md) (noms), [étude strongSwan / Libreswan](../history/2026-12-21-ikev2-strongswan-libreswan.md)
 
 ## Contexte
@@ -103,6 +103,44 @@ Pistes étudiées :
   - l'interface, processus séparé qui communique par VICI, peut rester sous BSD-2-Clause, sous réserve d'une vérification juridique ;
   - Wintun est redistribuable selon sa propre licence, à vérifier.
 - **Postes gérés** : contrôle d'application, SmartScreen et antivirus, d'où une signature de code et une réputation à établir.
+
+## Révision du 2026-12-23 : CloisonOS VPN, interface, profils, DNS (DÉCIDÉ, porteur)
+Décisions prises pendant les essais de la v0.0.1 dans la VM Hyper-V du banc, face à la passerelle `ike0` (Cloison-OS/lab#6 à #8). Les réalisations correspondantes sont essayées et validées par le porteur : Cloison-OS/client-windows#11 et #13 à #18.
+
+1. **Nom du produit : « CloisonOS VPN »**, avec « Accès nomade » en sous-titre de l'interface.
+   - Il remplace « CloisonOS accès nomade » partout : raccourci, « Applications installées », nom affiché du service, notifications.
+   - L'identifiant technique du service reste `cloison-nomade` (ADR-0022).
+   - « Cloison VPN » seul et « by CloisonOS » ont été écartés : le nom complet garde la marque déposée (ADR-0023) et dit ce que fait l'application.
+2. **Interface de phase zéro refondue** d'après une maquette validée. L'objectif est l'effet en démonstration, sur le modèle de Win11Debloat, sans changer la mécanique.
+   - **Disposition** : navigation à gauche (Connexion, Détails et journal, Paramètres, À propos et licences) et carte d'état animée.
+   - **Résumé des étapes** : passerelle jointe, authentification, adresse attribuée, DNS appliqué, tunnel établi. Le journal complet est dans un onglet dédié.
+   - **Thème** : clair ou sombre, aux couleurs de la marque. « Système » est la valeur par défaut, qui suit Windows ; le choix manuel se fait dans les Paramètres.
+   - **Paramètres**, propres à l'utilisateur. Ils regroupent tout ce qui est réglable : thème, effet de la croix, notifications, journal affiché, icône toujours visible près de l'horloge.
+   - **Lancement sans console** : `conhost.exe --headless`, car le Terminal Windows ignore `-WindowStyle Hidden`.
+   - **Zone de notification** : icône simplifiée du kit de marque, avec une pastille d'état.
+   - **Une seule instance par session.**
+3. **Profils : importés et supprimés depuis l'interface**, avec élévation (UAC) et sans console.
+   - Les profils sont **fournis par la passerelle**. L'interface ne permet ni de créer ni de modifier les paramètres de sécurité (passerelle, identités, suites), conformément à la doctrine « zéro improvisation ».
+   - Seul le **nom affiché**, champ facultatif `label` (64 caractères), est libre. `name` reste l'identifiant technique (`[a-z0-9-]`, 31 caractères) : le point est un séparateur dans `swanctl.conf`.
+4. **DNS du tunnel appliqué par le service**, en LocalSystem, grâce au correctif strongSwan `0004-windows-dns`, sans privilège pour l'interface.
+   - Serveurs DNS et suffixe posés **sur l'interface Wintun**.
+   - **Règles NRPT** par domaine : c'est un **DNS partagé**, où seuls les domaines envoyés par la passerelle passent par le tunnel.
+   - Tout est retiré à la déconnexion.
+   - Le DNS complet, où toutes les requêtes passent par le tunnel, viendra avec le tunnel complet.
+5. **Zone DNS par défaut embarquée : `cloison.internal`**, avec `icmp.cloison.internal` qui désigne la sonde `203.0.113.254` (ADR-0006).
+   - `.internal` est réservé par l'ICANN aux usages privés.
+   - **`.local` est rejeté** : il est réservé à mDNS (RFC 6762), et les systèmes l'envoient en multicast, non au DNS du tunnel.
+   - Les essais simulent la zone d'un client par `client.test` (RFC 2606).
+6. **Performances** : la cible est **20 à 100 Mbit/s** pour les usages courants et les gros besoins applicatifs, **1 Gbit/s au plus**.
+   - Mesuré : environ 77 Mbit/s en réception, 114 Mbit/s en envoi, 3 à 4 ms de latence. Le facteur limitant est charon sous Windows (libipsec en espace utilisateur), ni le chiffrement ni le relais.
+   - **Aucun correctif de performance de strongSwan pour l'instant.** Les limites sont documentées comme natives dans les « Limites connues » du client, et le seront dans la future base de connaissances du site.
+7. **Licences visibles** dans l'interface : page « À propos et licences » en accordéon, une licence dépliée à la fois, toutes repliées au départ, avec un lien vers les sources de la version (GPLv2 de strongSwan).
+   - Le titulaire du droit d'auteur du client, nommé dans `LICENSE`, est celui choisi par le porteur.
+
+**Effets sur la mise à jour et l'installation** (constats du banc, corrigés) :
+- le MSI met à jour en place : l'ancienne version est retirée après l'installation de la nouvelle ;
+- le MSI ne redémarre jamais le poste de lui-même (`REBOOT=ReallySuppress`) ;
+- le raccourci porte l'icône CloisonOS.
 
 ## Seconde partie : méthode d'authentification cible (OUVERT)
 Le certificat seul ne constitue qu'un facteur (possession). Options à arbitrer :
