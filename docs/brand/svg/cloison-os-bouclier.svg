@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="44 40 424 424" width="512" height="512" role="img" aria-label="CloisonOS, bouclier seul"><title>CloisonOS : bouclier seul (petites tailles)</title>
+<defs>
+<linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F6FA"/><stop offset=".55" stop-color="#C9D0DC"/><stop offset="1" stop-color="#E6EAF1"/></linearGradient>
+<linearGradient id="tower" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081A3D"/><stop offset=".55" stop-color="#0F2E6E"/><stop offset="1" stop-color="#1D56B4"/></linearGradient>
+<linearGradient id="brick" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9CC6F2"/><stop offset="1" stop-color="#2F6CC4"/></linearGradient>
+<linearGradient id="sweep" gradientUnits="userSpaceOnUse" x1="250" y1="380" x2="420" y2="300"><stop offset="0" stop-color="#0A1C40"/><stop offset="1" stop-color="#E3051B"/></linearGradient>
+<clipPath id="field"><path d="M256 22L442 94V250C442 362 352 438 256 492C160 438 70 362 70 250V94Z" transform="translate(256 257) scale(0.8) translate(-256 -257)"/></clipPath>
+</defs>
+
+<g transform="translate(256 257) scale(0.9) translate(-256 -257)">
+<path d="M256 22L442 94V250C442 362 352 438 256 492C160 438 70 362 70 250V94Z" fill="#0A1C40"/>
+<path d="M256 22L442 94V250C442 362 352 438 256 492C160 438 70 362 70 250V94Z" fill="#FFFFFF" transform="translate(256 257) scale(0.885) translate(-256 -257)"/>
+<path d="M256 22L442 94V250C442 362 352 438 256 492C160 438 70 362 70 250V94Z" fill="url(#silver)" transform="translate(256 257) scale(0.845) translate(-256 -257)"/>
+<path d="M256 22L442 94V250C442 362 352 438 256 492C160 438 70 362 70 250V94Z" fill="#EEF1F6" transform="translate(256 257) scale(0.8) translate(-256 -257)"/>
+<g clip-path="url(#field)">
+<path d="M148 150h40v24h20v-24h38v24h20v-24h38v24h20v-24h40v74l-18 22v260H166V246l-18-22Z" fill="url(#tower)"/>
+<path d="M256 174h10v-24h38v24h20v-24h40v74l-18 22v260H256Z" fill="#06142F" opacity=".35"/>
+<rect x="60" y="346" width="392" height="150" fill="#0A1C40"/>
+<g fill="url(#brick)"><rect x="90" y="354" width="54" height="22" rx="1.5"/><rect x="150" y="354" width="54" height="22" rx="1.5"/><rect x="210" y="354" width="54" height="22" rx="1.5"/><rect x="270" y="354" width="54" height="22" rx="1.5"/><rect x="330" y="354" width="54" height="22" rx="1.5"/><rect x="390" y="354" width="54" height="22" rx="1.5"/><rect x="60" y="382" width="54" height="22" rx="1.5"/><rect x="120" y="382" width="54" height="22" rx="1.5"/><rect x="180" y="382" width="54" height="22" rx="1.5"/><rect x="240" y="382" width="54" height="22" rx="1.5"/><rect x="300" y="382" width="54" height="22" rx="1.5"/><rect x="360" y="382" width="54" height="22" rx="1.5"/><rect x="420" y="382" width="54" height="22" rx="1.5"/><rect x="90" y="410" width="54" height="22" rx="1.5"/><rect x="150" y="410" width="54" height="22" rx="1.5"/><rect x="210" y="410" width="54" height="22" rx="1.5"/><rect x="270" y="410" width="54" height="22" rx="1.5"/><rect x="330" y="410" width="54" height="22" rx="1.5"/><rect x="390" y="410" width="54" height="22" rx="1.5"/><rect x="60" y="438" width="54" height="22" rx="1.5"/><rect x="120" y="438" width="54" height="22" rx="1.5"/><rect x="180" y="438" width="54" height="22" rx="1.5"/><rect x="240" y="438" width="54" height="22" rx="1.5"/><rect x="300" y="438" width="54" height="22" rx="1.5"/><rect x="360" y="438" width="54" height="22" rx="1.5"/><rect x="420" y="438" width="54" height="22" rx="1.5"/></g>
+</g>
+<path d="M230 276v-30a26 26 0 0 1 52 0v30" fill="none" stroke="#FFFFFF" stroke-width="17"/><rect x="204" y="270" width="104" height="80" rx="11" fill="#FFFFFF"/><path d="M256 291a11.5 11.5 0 0 1 6.5 21l4.5 21h-22l4.5-21a11.5 11.5 0 0 1 6.500-21Z" fill="#0A1C40"/>
+</g>
+
+
+
+</svg>
