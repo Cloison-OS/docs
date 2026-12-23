@@ -1,0 +1,43 @@
+# ADR-0034 — Règles de pare-feu automatiques par tunnel, alias gérés par un parent
+
+- **Statut** : principes **DÉCIDÉ** (2026-12-23, porteur) ; mécanismes pf, nommage, limites et ordre d'évaluation **PROPOSÉ** ; plafond de débit par tunnel nomade : tâche future, valeur par défaut **OUVERT** (unité à confirmer)
+- **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves), [ADR-0005](ADR-0005-perimeter.md) (Perimeter), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, `default`, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) (VPN nomade, TCP ou UDP explicite), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (`edge`), [ADR-0031](ADR-0031-dns-upstream-dot-fdn.md), [ADR-0030](ADR-0030-time-sync-ntpd-rs-nts.md), [ADR-0032](ADR-0032-admin-interface-services.md) (autres parents de règles automatiques), helpers#5 (relais TCP)
+
+## Contexte
+Un tunnel IPsec a besoin d'ouvertures sur la couche **chiffrée** : IKE, ESP ou TCP selon le transport. Les saisir à la main contredit la doctrine « zéro improvisation » : l'API dérive les mécanismes de l'intention. Il en va de même des autres services de la plateforme (DHCP, DNS, NTS, administration). OPNsense et pfSense montrent ces règles dans une section « automatiques » distincte, que l'on voit mais que l'on ne modifie pas.
+
+## Décision (DÉCIDÉ 2026-12-23, porteur)
+1. **Règles automatiques par tunnel.** Chaque tunnel génère son jeu de règles de pare-feu, restreint aux adresses sources de son champ distant (`remote`). Ces règles naissent et disparaissent avec le tunnel.
+2. **Côté Enclave, sur le trafic chiffré seulement.** Les règles automatiques du tunnel filtrent la couche externe, celle de l'Enclave qui porte la terminaison. Le Perimeter vient **après**, sur le trafic déchiffré, selon les bindings (ADR-0006). La segmentation est ainsi nette : l'Enclave pour le chiffré, le Perimeter pour le clair.
+3. **Alias automatique des sources.** Les adresses du champ `remote` forment un alias, utile quand le tunnel en mentionne plusieurs. Son nom est dérivé de celui du tunnel. L'alias reste dans l'Enclave et n'est **pas** porté dans les Perimeters.
+4. **Objets gérés par un parent, en lecture seule.** Un alias ou une règle rattaché à l'UUID d'un objet parent est automatiquement en lecture seule. On le modifie par son parent, ici le tunnel. L'audit s'en trouve simplifié : chaque objet automatique désigne son parent.
+5. **Section « Automatiques » visible.** L'utilisateur voit clairement les règles automatiques, regroupées par parent : tunnels, DHCP, DNS (ADR-0031), NTS (ADR-0030), accès d'administration (ADR-0032), etc.
+6. **Ouvertures selon le transport**, depuis l'alias vers l'adresse de terminaison :
+   - **UDP** : ESP (protocole 50), UDP 500 et UDP 4500 ;
+   - **TCP** (RFC 9329) : **TCP 4500 par défaut**. Une option **« Port Forward »** permet de proposer un autre port ouvert, typiquement 443, redirigé vers 4500. Aucune ouverture UDP dans ce mode.
+7. **Champ `remote` à `*`** : la règle est ouverte à toute source (mode ANY), cas normal d'une terminaison nomade. Des **mesures de sécurité et de limitation** s'appliquent alors (voir PROPOSÉ, § 3).
+8. **Sonde.** Une règle automatique autorise l'ICMP echo-request vers la sonde `203.0.113.254/32` (TEST-NET-3, ADR-0006).
+9. **Plafond de débit par tunnel, en mode nomade : tâche future.** Elle sera menée quand toute la partie VPN sera stabilisée et testable. Le plafond sera paramétrable, avec une valeur par défaut de **10 MBps par tunnel** (unité à confirmer, voir OUVERT).
+
+## Mise en œuvre (PROPOSÉ)
+1. **pf** : une ancre par tunnel, `cloison/<enclave>/tunnel/<uuid>`, chargée de façon atomique (`pfctl -a … -f`). L'alias est une table `persist`, mise à jour par `pfctl -T replace` sans recharger les règles. L'ancre de la section « Automatiques » est évaluée **avant** les règles saisies, comme dans OPNsense ; une règle saisie ne peut donc pas contredire une règle automatique.
+2. **Nommage de l'alias** : `tun_<nom>`, en caractères `[a-z0-9_]`. pf limite les noms de table à 31 caractères : au-delà, ou en cas de collision, le nom est tronqué et reçoit un suffixe de hachage de l'UUID (`tun_<début>_<6 hex>`). Le nom affiché reste celui du tunnel.
+3. **Mode ANY** :
+   - limites par source sur les états (`max-src-states`), sur les connexions TCP (`max-src-conn`, `max-src-conn-rate`) et sur le débit de paquets (`max-pkt-rate`) ;
+   - table `overload` des sources abusives, purgée après expiration, avec journalisation ;
+   - côté relais TCP, ses propres plafonds s'ajoutent : par origine IPv4 ou par /64 IPv6, délai d'inactivité (helpers#9).
+
+   Le mode ANY est refusé pour un tunnel de site à site : il n'est autorisé qu'aux terminaisons nomades, et il est marqué comme tel dans l'audit.
+4. **Pairs désignés par un nom DNS** : l'API résout le nom par le résolveur de la plateforme (ADR-0031) et met la table à jour à chaque expiration du TTL. Toute mise à jour est journalisée, en IPv4 et en IPv6.
+5. **Sortant** : la passerelle peut initier vers le pair. L'ancre contient donc aussi un `pass out` vers l'alias, avec les mêmes protocoles et ports, en `keep state`.
+6. **Port Forward** : une règle `rdr` du port choisi vers 4500 sur l'adresse de terminaison, plus l'ouverture du port choisi. Le port 4500 reste ouvert.
+7. **Sonde** : la règle est générée pour chaque tunnel, rattachée à son tunnel parent et limitée en débit (`max-pkt-rate`). L'echo-reply passe par l'état. Cette règle porte sur du trafic **déchiffré** : elle s'applique donc dans le Perimeter `default` (ADR-0006). C'est la seule règle automatique de tunnel hors de l'Enclave, et elle n'utilise pas l'alias.
+
+## Questions ouvertes
+1. **Unité du plafond par défaut** : « 10 MBps » se lit 10 Mo/s, soit environ 80 Mbit/s. Si c'est 10 Mbit/s qui est voulu, il faut l'écrire ainsi. **Recommandation** : exprimer les plafonds en Mbit/s, unité des liens et des offres, et fixer le défaut explicitement dans cette unité.
+2. **Mécanisme du plafond** : `dummynet` (pipes par tunnel, adaptés à l'adresse virtuelle) ou files ALTQ. Ce choix est à instruire avec la tâche future.
+
+## Conséquences
+- Plus aucune ouverture manuelle pour un tunnel. Une déclaration incohérente est refusée à la déclaration, par exemple un mode ANY sur un tunnel de site à site, ou un port de Port Forward déjà pris.
+- Le modèle d'objets gagne la relation « géré par » (UUID du parent) et l'état lecture seule qui en découle, pour les alias comme pour les règles.
+- L'audit liste les règles automatiques par parent, et signale les terminaisons en mode ANY.
