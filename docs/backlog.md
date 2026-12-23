@@ -43,3 +43,5 @@ Priorités indicatives (P1 = prochain).
 - [ ] WAF (HAProxy + Coraza + CrowdSec).
 - [ ] DNS, DHCP, NTP (choix d'implémentation).
 - [ ] VPN d'accès distant IKEv2 (RFC 4739, EAP-RADIUS privacyIDEA, PIV).
+- [ ] Plafond de débit paramétrable par tunnel nomade, défaut 20 Mbit/s en réception et 10 Mbit/s en envoi, après stabilisation du VPN (ADR-0034).
+- [ ] Générateur des règles automatiques par tunnel : ancres pf, alias en lecture seule, mode ANY limité, Port Forward, sonde (ADR-0034).
