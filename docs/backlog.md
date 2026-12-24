@@ -47,3 +47,5 @@ Priorités indicatives (P1 = prochain).
 - [ ] Plafond de débit paramétrable par tunnel nomade, défaut 20 Mbit/s en réception et 10 Mbit/s en envoi, après stabilisation du VPN (ADR-0034).
 - [x] Générateur des règles automatiques par tunnel : ancres pf, alias en lecture seule, mode ANY limité, Port Forward, sonde (ADR-0034 ; cloisonos#32, 2026-12-24). Calcul seul ; limites du mode ANY à mesurer sur le banc.
 - [ ] Application des règles automatiques : helper privilégié (`pfctl`), résolution DNS des pairs au TTL, exposition dans l'API (ADR-0034).
+- [ ] Alias GéoIP et réputation natifs, filtre de source des tunnels en mode ANY (ADR-0035).
+- [ ] Dépôts CloisonOS : publication signée, inscription et certificats mTLS, niveaux gratuit et souscrit, exposition par CloisonOS (ADR-0036).
