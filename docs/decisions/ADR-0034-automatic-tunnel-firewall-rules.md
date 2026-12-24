@@ -1,6 +1,6 @@
 # ADR-0034 — Règles de pare-feu automatiques par tunnel, alias gérés par un parent
 
-- **Statut** : principes **DÉCIDÉ** (2026-12-23, porteur) ; plafond de débit par tunnel nomade : tâche future, valeur par défaut 20/10 Mbit/s **DÉCIDÉ** (2026-12-23, porteur) ; mécanismes pf, nommage, limites, ordre d'évaluation et réglages du plafond **PROPOSÉ** ; révision du 2026-12-24 : filtre de source du mode ANY (ADR-0035)
+- **Statut** : principes **DÉCIDÉ** (2026-12-23, porteur) ; plafond de débit par tunnel nomade : tâche future, valeur par défaut 20/10 Mbit/s **DÉCIDÉ** (2026-12-23, porteur) ; mécanismes pf, nommage, limites, ordre d'évaluation et réglages du plafond **PROPOSÉ** ; révision du 2026-12-24 : filtre de source du mode ANY (ADR-0035) ; révision du 2026-12-24 (arbitrages de la mise en œuvre) : nommage des ancres par identifiants numériques, double notation identifiant et UUID, limite des ancres, comportement DNS **DÉCIDÉ**
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves), [ADR-0005](ADR-0005-perimeter.md) (Perimeter), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, `default`, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) (VPN nomade, TCP ou UDP explicite), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (`edge`), [ADR-0031](ADR-0031-dns-upstream-dot-fdn.md), [ADR-0030](ADR-0030-time-sync-ntpd-rs-nts.md), [ADR-0032](ADR-0032-admin-interface-services.md) (autres parents de règles automatiques), helpers#5 (relais TCP)
 
 ## Contexte
@@ -52,3 +52,19 @@ Un tunnel IPsec a besoin d'ouvertures sur la couche **chiffrée** : IKE, ESP ou 
 
 ## Révision du 2026-12-24
 - **Filtre de source du mode ANY** : un tunnel en mode ANY peut désigner des alias GéoIP, de réputation et d'exceptions ([ADR-0035](ADR-0035-geoip-ip-reputation.md)). Les règles restent générées et en lecture seule ; l'utilisateur agit sur le paramètre du tunnel et sur le contenu des alias.
+
+## Révision du 2026-12-24 : arbitrages de la mise en œuvre (porteur)
+Issus de l'application des règles sur un pf réel (cloisonos#36, helpers#12). Elle prime sur la mise en œuvre (§ 1, § 4 et § 7) là où elle diffère.
+
+1. **Double notation des objets** (DÉCIDÉ). Chaque objet porte un **identifiant numérique incrémental**, unique dans son parent et jamais réutilisé, et un **UUID**. L'API, la CLI et l'interface web acceptent les deux notations, par exemple `/enclaves/2/tunnels/42` ou `/enclaves/<uuid>/tunnels/<uuid>`. L'audit enregistre les deux.
+2. **Chemins d'ancre par identifiants numériques** (DÉCIDÉ). pf n'admet pas de chemin d'ancre de plus de 63 caractères, et un UUID en occupe 36 : le chemin `cloison/<enclave>/perimeter/default/sonde/<uuid>` n'était pas chargeable. Les ancres suivent la structure des routes de l'API, en identifiants numériques seulement :
+   - tunnel : `cloison/enclaves/<id>/tunnels/<id>` ;
+   - sonde : sous le Perimeter `default`, `cloison/enclaves/<id>/perimeters/<id>/…` (segment final PROPOSÉ : `probes/<id du tunnel>`) ;
+   - le pire cas, identifiants sur cinq chiffres, tient en 53 caractères.
+
+   Ce patron vaut pour toutes les couches (Perimeters, bindings, interfaces, services), et la route `/enclaves` porte les appels globaux (`list`, `status`…).
+3. **Limite des ancres** (DÉCIDÉ). pf limite par défaut les ancres à 512 sous FreeBSD 15.2, et chaque tunnel en utilise deux. La limite est relevée automatiquement au multiple de 512 supérieur (`set limit anchors`), sans toucher au reste de la configuration, jamais abaissée, avec un plafond de 16 384 ancres (environ 8 000 tunnels) ; au-delà, la déclaration est refusée.
+4. **Panne de résolution DNS** (DÉCIDÉ). Les adresses connues restent dans l'alias, sans durée maximale : vider l'alias couperait le tunnel. Nouvel essai après 30 s, doublé jusqu'à 10 min ; un `NXDOMAIN` est traité comme une panne ; une alerte est émise.
+5. **TTL** borné entre 30 s et 1 h (DÉCIDÉ).
+6. **Nom qui ne se résout pas à la déclaration** : refus (DÉCIDÉ). La reprise après redémarrage conserve les dernières adresses connues, pour ne pas bloquer un tunnel pendant une panne DNS (PROPOSÉ).
+7. **Constats de mise en œuvre** : le vidage d'une ancre se fait en trois appels (`pfctl -F all` échoue sur une ancre sans table) ; une table `persist` survit au rechargement de son ancre, donc le chargement supprime les tables orphelines.

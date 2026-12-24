@@ -33,12 +33,14 @@ Priorités indicatives (P1 = prochain).
 - [ ] API Go (si validé) : RBAC par Enclave, audit, versions de config, export Git signé.
 - [ ] CLI `cloison`.
 - [ ] `cloison-init` : datasources, sous-ensemble cloud-config, namespace `cloison:`.
+- [ ] **Prioritaire (2026-12-24)** : mini-PKI de l'appliance dans `cloison-secretd` (A23), puis Vault/OpenBao en cible ; préalable à la vérification du certificat de l'API par la CLI (ADR-0018, révision du 2026-12-24).
 - [ ] `cloison-secretd` : protocole socket, politique par Enclave, cache scellé, rotation 2 slots.
 - [ ] Console fermée TUI.
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
 - [ ] Provider OpenTofu ; intégration AWX/Squest.
 - [ ] Référentiel d'audit BP-028 + Lynis, rapports.
 - [ ] Site (GitHub Pages, VitePress) : section **« Base de connaissances »**. Elle reprend les limites connues de chaque composant, classées en **voulu** (choix de sécurité : suites ANSSI, RFC 7427, pas d'IKEv1…), **natif** (composant tiers ou protocole : débit borné par charon sous Windows, TCP dans TCP…) ou **défaut connu** (avec son ticket). L'utilisateur final peut ainsi distinguer un vrai défaut de ce qui est voulu ou indépendant de CloisonOS. Source initiale : section « Limites connues » du README de client-windows (client-windows#15).
+- [ ] (Faible priorité, P4) Outillage de construction des listes GéoIP et réputation : sources communautaires recompilées, paquets signés et versionnés (ADR-0035).
 
 ## P5 — Modules
 - [ ] WAF (HAProxy + Coraza + CrowdSec).
@@ -49,3 +51,4 @@ Priorités indicatives (P1 = prochain).
 - [ ] Application des règles automatiques : helper privilégié (`pfctl`), résolution DNS des pairs au TTL, exposition dans l'API (ADR-0034).
 - [ ] Alias GéoIP et réputation natifs, filtre de source des tunnels en mode ANY (ADR-0035).
 - [ ] Dépôts CloisonOS : publication signée, inscription et certificats mTLS, niveaux gratuit et souscrit, exposition par CloisonOS (ADR-0036).
+- [ ] Filtrage d'interface par classes d'adresses, premier niveau de filtrage (ADR-0037).

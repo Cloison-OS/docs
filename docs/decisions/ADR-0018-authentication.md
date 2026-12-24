@@ -26,3 +26,8 @@
 
 ## Révision 2026-12-12
 Le compte initial n'est plus exempté du TOTP (arbitrage porteur, ADR-0026 § 5) : le compte le plus puissant, qui peut lire les secrets du vault, ne peut pas être le moins protégé. La dérive d'horloge, que l'exemption couvrait, est reportée sur les codes de secours.
+
+## Révision du 2026-12-24 : CLI `cloison` (porteur, arbitrage de cloisonos#34)
+1. **Session de la CLI dans un fichier** (DÉCIDÉ) : le jeton court (15 min par défaut) est conservé entre deux commandes dans un fichier propre à l'utilisateur, en mode 0600, comme le font les outils équivalents. Aucun mot de passe ni code TOTP n'y est écrit ; seul le jeton, qui expire. `cloison logout` révoque le jeton côté API et supprime le fichier. Emplacement et refus d'un fichier aux droits trop larges : PROPOSÉ (`$XDG_CONFIG_HOME/cloison/`, refus si le fichier ou son répertoire est lisible par d'autres).
+2. **Saisie des identifiants hors terminal** (DÉCIDÉ) : réservée aux binaires de test, par une étiquette de compilation. Le binaire livré ne lit les secrets que depuis un terminal (« ce qui n'est pas compilé ne peut pas être activé »).
+3. **Confiance dans le certificat de l'API** (DÉCIDÉ) : la mini-PKI de l'appliance (ADR-0026, A23) est **prioritaire**, pour partir propre dès le départ : la CLI vérifiera le certificat de l'API par l'autorité de l'appliance, avec la vérification standard de TLS. D'ici là, l'épinglage par empreinte (`-fingerprint` ou `CLOISON_FINGERPRINT`, sans fichier d'hôtes connus) reste le seul mode, et l'alerte d'analyse qu'il provoque n'est pas écartée.

@@ -1,6 +1,6 @@
 # ADR-0036 — Dépôts CloisonOS : inscription par certificat mTLS, niveaux de service, exposition par CloisonOS
 
-- **Statut** : principes, inscription par CSR et certificat mTLS, niveaux gratuit et souscrit, synchronisation de dépôt réservée au niveau souscrit **DÉCIDÉ** (2026-12-24, porteur) ; sel embarqué et preuve de travail **REJETÉ** (2026-12-24, porteur) ; autorité, formats, quotas, statistiques, frontal **PROPOSÉ** ; offres et prix, conservation des données, repli en cas d'attaque volumétrique **OUVERT**
+- **Statut** : principes, inscription par CSR et certificat mTLS, niveaux gratuit et souscrit, synchronisation de dépôt réservée au niveau souscrit **DÉCIDÉ** (2026-12-24, porteur) ; sel embarqué et preuve de travail **REJETÉ** (2026-12-24, porteur) ; révision du 2026-12-24 (arbitrage A30) : autorité, certificats P-384, durée, révocation, jeton, quotas de départ, inscription, frontal intégré au service de l'appliance, conservation, disponibilité en cas d'attaque **DÉCIDÉ** ; offres et prix **hors des chantiers techniques** ; stockage du compteur annuel d'inscriptions **OUVERT**
 - **Liens** : [ADR-0035](ADR-0035-geoip-ip-reputation.md) (listes GéoIP et réputation), [ADR-0012](ADR-0012-attack-surface-reduction.md) (B22, base paquet par paquet jusqu'au dépôt CloisonOS), [ADR-0009](ADR-0009-crypto-policy.md) (profil TLS, ECDSA P-384), [ADR-0027](ADR-0027-ssh-policy.md) (famille 25519 écartée pour les signatures), [ADR-0021](ADR-0021-deployment-target-scaleway.md) (Scaleway, deux AZ), [ADR-0022](ADR-0022-tooling-names.md) (noms `cloison-*`), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (`cloison-secretd`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked)
 
 ## Contexte
@@ -84,3 +84,16 @@ Les appliances téléchargeront leurs mises à jour (paquets de la base et des c
 - Les dépôts deviennent le premier déploiement de production de CloisonOS, et une démonstration du produit.
 - Une politique de confidentialité et des conditions d'usage publiques accompagnent l'ouverture. Les offres et prix du niveau souscrit font l'objet d'une décision séparée (OUVERT).
 - B22 (ADR-0012) se referme quand le dépôt CloisonOS publie la base paquet par paquet.
+
+## Révision du 2026-12-24 : arbitrage A30 (porteur)
+Elle prime sur les sections précédentes là où elles diffèrent.
+
+1. **Autorité, certificats minimaux, durée, révocation, jeton opaque, quotas** (§ Autorité 1 à 3 et 5 à 8, § Inscription 3 à 5, § Quotas) : **DÉCIDÉ**, les quotas comme valeurs de départ.
+2. **Clés : P-384 seulement** (DÉCIDÉ). P-256, puis RSA 4096 en dernier recours, ne seront ajoutées que si une solution du marché (Pulp, Foreman/Katello…) se révèle incompatible, après vérification.
+3. **Inscription gratuite limitée à une par jour et par adresse** (IPv4 /32, IPv6 /64), **dans la limite de trois par adresse et par an** (DÉCIDÉ). Remplace la limite par /24 et /48 (§ Inscription 6).
+4. **Pas d'Enclave ni de service séparés pour les autorités et le frontal** (DÉCIDÉ) : trop à maintenir au départ. Ces fonctions sont intégrées au service API, CLI et web global de l'appliance qui expose les dépôts. Remplace § Exposition 2 et 3 pour ce qui concerne `cloison-repod` et l'Enclave dédiée ; les clés des intermédiaires restent dans `cloison-secretd`.
+5. **Conservation** (DÉCIDÉ) : journal des abus (adresses tronquées) 30 jours ; registre de l'autorité, durée de validité du certificat plus un an ; totaux statistiques sans limite.
+6. **Disponibilité** (DÉCIDÉ) : des dépôts dédiés aux souscriptions payantes viendront à terme. Au départ, pour des raisons de coût, une indisponibilité en cas d'attaque est acceptée.
+7. **Offres et prix** : exclus des chantiers techniques pour l'instant.
+8. **Listes GéoIP et réputation distribuées comme des paquets** (ADR-0035, révision du 2026-12-24) : la clé de données distincte et le numéro de série propre aux données (§ Intégrité 1 et 3) sont remplacés par la signature et la version des paquets.
+9. **Compteur annuel d'inscriptions** (OUVERT) : compter trois inscriptions par adresse sur un an impose de garder une trace de l'adresse pendant un an, alors que les adresses ne sont jamais écrites sur disque (§ Statistiques 3). Recommandation : conserver seulement un HMAC de l'adresse, avec une clé renouvelée chaque année et un compteur, mentionné dans la politique de confidentialité.
