@@ -34,6 +34,8 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A26 | Fédérés en SSH : certificats OpenSSH courts (mini-PKI/OpenBao après OIDC) plutôt que `sssd` | Validé le 2026-12-13 ; **caduc** (aucun SSH, ADR-0029) | 0027, 0029 |
 | A27 | Politiques d'accès attachées aux comptes et groupes : source CIDR, canal, jours ISO (1 = lundi), plage en heure locale + fuseau IANA ; refus par défaut, droits additifs ; moteur de décision unique | Valider | 0028 |
 | A28 | Comptes de service par certificats SSH courts demandés par l'API (mTLS), plus de clés dans `authorized_keys` ; le certificat n'est pas un second facteur, à compléter par clé non exportable ou approbation humaine | **Caduc** (aucun SSH, ADR-0029) ; garde-fous à reprendre pour les jetons API | 0028, 0029 |
+| A29 | GéoIP et réputation : alias `geoip` et `iprep` avec corrections auditées, sources redistribuées ou directes, tables calculées par l'API, ordre réputation → exceptions → pays, garde-fous (signature, variation bornée, dernière version saine), défaut RIR + DB-IP, MaxMind et Spamhaus en sources directes | Valider ; trancher la procédure d'exception pour un nomade à l'étranger (alias d'exceptions à expiration obligatoire recommandé) | 0035 |
+| A30 | Dépôts : clé ECDSA P-384 par installation en certificat client TLS, preuve de travail SHA-256 (D = 28) par période mensuelle avec rotation de la clé, en-tête `Cloison-Install`, quotas par IP et par identité, statistiques agrégées, frontal `cloison-repod` en Go, miroirs internes à une identité | Valider ; fixer les durées de conservation et le repli anti-DDoS ; faire valider la politique de confidentialité | 0036 |
 
 ## B. Questions sans réponse
 

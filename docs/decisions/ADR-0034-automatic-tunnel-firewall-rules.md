@@ -1,6 +1,6 @@
 # ADR-0034 — Règles de pare-feu automatiques par tunnel, alias gérés par un parent
 
-- **Statut** : principes **DÉCIDÉ** (2026-12-23, porteur) ; plafond de débit par tunnel nomade : tâche future, valeur par défaut 20/10 Mbit/s **DÉCIDÉ** (2026-12-23, porteur) ; mécanismes pf, nommage, limites, ordre d'évaluation et réglages du plafond **PROPOSÉ**
+- **Statut** : principes **DÉCIDÉ** (2026-12-23, porteur) ; plafond de débit par tunnel nomade : tâche future, valeur par défaut 20/10 Mbit/s **DÉCIDÉ** (2026-12-23, porteur) ; mécanismes pf, nommage, limites, ordre d'évaluation et réglages du plafond **PROPOSÉ** ; révision du 2026-12-24 : filtre de source du mode ANY (ADR-0035)
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves), [ADR-0005](ADR-0005-perimeter.md) (Perimeter), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, `default`, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) (VPN nomade, TCP ou UDP explicite), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (`edge`), [ADR-0031](ADR-0031-dns-upstream-dot-fdn.md), [ADR-0030](ADR-0030-time-sync-ntpd-rs-nts.md), [ADR-0032](ADR-0032-admin-interface-services.md) (autres parents de règles automatiques), helpers#5 (relais TCP)
 
 ## Contexte
@@ -49,3 +49,6 @@ Un tunnel IPsec a besoin d'ouvertures sur la couche **chiffrée** : IKE, ESP ou 
 - Plus aucune ouverture manuelle pour un tunnel. Une déclaration incohérente est refusée à la déclaration, par exemple un mode ANY sur un tunnel de site à site, ou un port de Port Forward déjà pris.
 - Le modèle d'objets gagne la relation « géré par » (UUID du parent) et l'état lecture seule qui en découle, pour les alias comme pour les règles.
 - L'audit liste les règles automatiques par parent, et signale les terminaisons en mode ANY.
+
+## Révision du 2026-12-24
+- **Filtre de source du mode ANY** : un tunnel en mode ANY peut désigner des alias GéoIP, de réputation et d'exceptions ([ADR-0035](ADR-0035-geoip-ip-reputation.md)). Les règles restent générées et en lecture seule ; l'utilisateur agit sur le paramètre du tunnel et sur le contenu des alias.
