@@ -33,6 +33,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] API Go (si validé) : RBAC par Enclave, audit, versions de config, export Git signé.
 - [ ] CLI `cloison`.
 - [ ] `cloison-init` : datasources, sous-ensemble cloud-config, namespace `cloison:`.
+- [ ] **Prioritaire (2026-12-24)** : mini-PKI de l'appliance dans `cloison-secretd` (A23), puis Vault/OpenBao en cible ; préalable à la vérification du certificat de l'API par la CLI (ADR-0018, révision du 2026-12-24).
 - [ ] `cloison-secretd` : protocole socket, politique par Enclave, cache scellé, rotation 2 slots.
 - [ ] Console fermée TUI.
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.

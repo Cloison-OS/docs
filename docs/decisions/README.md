@@ -21,7 +21,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0015](ADR-0015-secrets-management.md) | cloison-secretd, cache scellé, KEK | Cible DÉCIDÉ ; clés PROPOSÉ |
 | [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (détails 2026-12-20) |
 | [0017](ADR-0017-backup-rollback-console.md) | Backup, rollback, console fermée | Exigences, cibles, accès console DÉCIDÉ ; reste PROPOSÉ |
-| [0018](ADR-0018-authentication.md) | Authentification | Mixte (voir tableau) |
+| [0018](ADR-0018-authentication.md) | Authentification | Mixte (voir tableau) ; révision du 2026-12-24 : jeton de la CLI en fichier 0600, saisie hors terminal réservée aux binaires de test, mini-PKI prioritaire DÉCIDÉ |
 | [0019](ADR-0019-remote-access-vpn.md) | VPN d'accès distant IKEv2 : strongSwan durci (`cloison-ikev2d`), TCP RFC 9329 par `cloison-ikev2-tcpd` (Rust), transport explicite (2026-12-21) | Pas de VPN SSL, implémentation, TCP DÉCIDÉ ; chaîne d'authentification PROPOSÉ |
 | [0020](ADR-0020-audit-compliance.md) | Audit, BP-028 niveau E | Objectif DÉCIDÉ ; outillage PROPOSÉ |
 | [0021](ADR-0021-deployment-target-scaleway.md) | Scaleway 2 AZ, Flexible IP | HYPOTHÈSE |
