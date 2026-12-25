@@ -29,7 +29,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
 | [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
 | [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, chaîne de préparation, placement de l'API (relais L4, TLS dans `system`) DÉCIDÉ |
-| [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes DÉCIDÉ ; paramètres PROPOSÉ |
+| [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes et mini-PKI DÉCIDÉ (A23, 2026-12-25) ; paramètres PROPOSÉ |
 | [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | **REMPLACÉ** par 0029 (§ 7, module TOTP, conservé pour la console) |
 | [0028](ADR-0028-access-policies.md) | Politiques d'accès par compte/groupe (source, jours, heures), certificats SSH à la demande (2026-12-13) | PROPOSÉ ; § 4 (SSH) caduc |
 | [0029](ADR-0029-admin-access-no-ssh.md) | Accès d'administration : API + console, aucun SSH ; TOTP console, codes de secours (2026-12-13) | Pas de SSH, voies, TOTP console, codes de secours DÉCIDÉ ; format, tolérance clavier, recalage PROPOSÉ |

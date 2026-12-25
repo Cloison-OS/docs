@@ -33,7 +33,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] API Go (si validé) : RBAC par Enclave, audit, versions de config, export Git signé.
 - [ ] CLI `cloison`.
 - [ ] `cloison-init` : datasources, sous-ensemble cloud-config, namespace `cloison:`.
-- [ ] **Prioritaire (2026-12-24)** : mini-PKI de l'appliance dans `cloison-secretd` (A23), puis Vault/OpenBao en cible ; préalable à la vérification du certificat de l'API par la CLI (ADR-0018, révision du 2026-12-24).
+- [ ] **Prioritaire (2026-12-24)** : mini-PKI de l'appliance dans `cloison-secretd` (A23 validé le 2026-12-25 ; arbitrer A3 et A4 avant), puis Vault/OpenBao en cible ; préalable à la vérification du certificat de l'API par la CLI (ADR-0018, révision du 2026-12-24).
 - [ ] `cloison-secretd` : protocole socket, politique par Enclave, cache scellé, rotation 2 slots.
 - [ ] Console fermée TUI.
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
@@ -48,7 +48,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] VPN d'accès distant IKEv2 (RFC 4739, EAP-RADIUS privacyIDEA, PIV).
 - [ ] Plafond de débit paramétrable par tunnel nomade, défaut 20 Mbit/s en réception et 10 Mbit/s en envoi, après stabilisation du VPN (ADR-0034).
 - [x] Générateur des règles automatiques par tunnel : ancres pf, alias en lecture seule, mode ANY limité, Port Forward, sonde (ADR-0034 ; cloisonos#32, 2026-12-24). Calcul seul ; limites du mode ANY à mesurer sur le banc.
-- [ ] Application des règles automatiques : helper privilégié (`pfctl`), résolution DNS des pairs au TTL, exposition dans l'API (ADR-0034).
+- [x] Application des règles automatiques : helper privilégié (`pfctl`), résolution DNS des pairs au TTL, exposition dans l'API (ADR-0034 ; helpers#12, cloisonos#36, 2026-12-25). Reste : magasin des déclarations, branchement dans `cloison-apid`.
 - [ ] Alias GéoIP et réputation natifs, filtre de source des tunnels en mode ANY (ADR-0035).
 - [ ] Dépôts CloisonOS : publication signée, inscription et certificats mTLS, niveaux gratuit et souscrit, exposition par CloisonOS (ADR-0036).
 - [ ] Filtrage d'interface par classes d'adresses, premier niveau de filtrage (ADR-0037).

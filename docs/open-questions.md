@@ -28,7 +28,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A20 | API dans `system` sur socket Unix, relais HTTPS dans `mgmt` | **Validé** le 2026-12-21 : relais L4, TLS terminé dans l'API | 0025 |
 | A21 | Syntaxe `cloison:` des sélecteurs d'interfaces ; défaut `byOrder` ; refus si correspondance ambiguë | **Validé** le 2026-12-20 | 0025 |
 | A22 | Générateur de secrets : alphabet `[A-Za-z0-9]`, 64 car. par défaut (plancher 22), contraintes par profil, contournement limité à la robustesse et toujours visible | Valider | 0026 |
-| A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | Valider **en priorité** (2026-12-24 : mini-PKI et Vault/OpenBao prioritaires, préalable à la CLI, ADR-0018) | 0026 |
+| A23 | Mini-PKI : AC par appliance/cluster, `nameConstraints`, certificats courts, ACME pour le public | **Validé** le 2026-12-25 : AC par cluster ou appliance, racine et deux intermédiaires (services, identités), P-384, nomades 1 an avec liste de révocation, CLI épinglant la racine ; dépend d'A3 et A4 | 0026 |
 | A24 | SSH : échange de clés hybride ML-KEM en tête (`mlkem768x25519` conservé pour les clients actuels), AES-GCM seul, clé d'hôte P-384 | Validé le 2026-12-13 ; **sans objet** (aucun SSH, ADR-0029) | 0027, 0029 |
 | A25 | SSH activable par le client : temporisé, Enclave `mgmt` seule, CLI `cloison` ; shell en Flex, CLI seul en Locked | Validé le 2026-12-13 ; **REMPLACÉ** par ADR-0029 (aucun SSH) | 0027, 0029 |
 | A26 | Fédérés en SSH : certificats OpenSSH courts (mini-PKI/OpenBao après OIDC) plutôt que `sssd` | Validé le 2026-12-13 ; **caduc** (aucun SSH, ADR-0029) | 0027, 0029 |
