@@ -46,3 +46,28 @@ Les secrets choisis par un humain sont le maillon faible des intégrations (PSK 
 - `cloison-secretd` : générateur, contrôle de robustesse, mini-PKI, client ACME, connecteurs OpenBao/Vault (secrets et PKI).
 - Profils de pairs (ADR-0008) : ajout des contraintes de secrets (longueur, alphabet, premier caractère) et du mode d'authentification préféré.
 - Schéma d'API : champs `generate`, `ignore_strength_check`, références de secrets externes ; pas de lecture en clair.
+
+## Révision du 2026-12-25 : arbitrage A23, mini-PKI (porteur)
+Elle prime sur le § 4 là où il diffère. Tous les points sont DÉCIDÉ.
+
+1. **Portée** : une autorité par cluster, ou par appliance autonome. Dans un cluster, la clé de l'autorité est scellée sur chaque nœud ; les clients ne font confiance qu'à une seule racine.
+2. **Deux niveaux** : une racine de 10 ans, dont la clé scellée ne sert qu'à signer les intermédiaires et leurs listes de révocation ; des intermédiaires de 2 ans, renouvelés automatiquement, qui émettent les certificats. Changer un intermédiaire ne demande pas de redistribuer la racine.
+3. **Deux intermédiaires** :
+   - **services** : certificats serveurs de l'appliance (API, IKEv2, portail) ;
+   - **identités** : certificats clients (nomades VPN, automatisation mTLS, ADR-0018).
+
+   La compromission de l'un ne permet pas d'émettre pour l'autre.
+4. **Contraintes de noms critiques** (`nameConstraints`) : l'intermédiaire « services » est limité aux noms DNS et aux adresses de l'appliance (son domaine, `cloison.internal`, plages déclarées) ; l'intermédiaire « identités » exclut tout nom DNS et ne peut donc pas produire de certificat serveur utilisable.
+5. **Durées de vie** (remplace « certificats courts plutôt que CRL/OCSP ») :
+   - serveurs : 90 jours, renouvellement automatique ;
+   - automatisation mTLS : 24 heures au plus ;
+   - nomades : 1 an, avec une **liste de révocation obligatoire** pour l'intermédiaire « identités », lue localement par charon, pour révoquer sans délai un poste perdu.
+6. **Algorithme** : ECDSA P-384 avec SHA-384 seulement, comme pour les dépôts (ADR-0036, révision du 2026-12-24). P-256 seulement si un équipement tiers l'impose.
+7. **Confiance de la CLI** : la CLI épingle l'empreinte de la **racine** de l'appliance, affichée à la console, puis vérifie la chaîne et le nom d'hôte par la vérification TLS standard. L'épinglage du certificat de l'API et le contournement de la vérification disparaissent (ADR-0018, révision du 2026-12-24). La racine peut aussi être distribuée dans un profil, comme pour les nomades.
+8. **PKI externe**, trois modes :
+   1. autonome, par défaut, livré en premier ;
+   2. intermédiaires de l'appliance signés par la PKI de l'entreprise (OpenBao, Vault, AD CS), qui fournit alors la racine : prévu dès la conception ;
+   3. émission entièrement déléguée au moteur PKI d'OpenBao ou de Vault : cible.
+9. **Certificats publics** par un client ACME (Let's Encrypt ou le point ACME d'OpenBao) ; la mini-PKI n'en émet jamais. Hors du premier lot.
+10. **Emplacement** : dans `cloison-secretd`, sans service supplémentaire. Seule l'API demande une émission, par le socket ; les Certificates Administrators en décident.
+11. **Dépendance** : le scellement de la clé de l'autorité repose sur A3 (schéma de clés) et A4 (scellement en standalone), à arbitrer avant la mise en œuvre.
