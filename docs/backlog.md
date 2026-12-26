@@ -33,6 +33,8 @@ Priorités indicatives (P1 = prochain).
 
 ## P4 — Plateforme
 - [ ] API Go (si validé) : RBAC par Enclave, audit, versions de config, export Git signé.
+- [ ] Spécification OpenAPI 3.1 de l'API dans `cloisonos` et test de conformité en CI des routes enregistrées (ADR-0038).
+- [ ] Mise en conformité de l'API existante avec la révision A32 : préfixe `/api/v0/`, erreurs RFC 9457, `/api/v0/enclaves/automatic`, désignation par nom et UUID court, tailles des corps (ADR-0038).
 - [ ] CLI `cloison`.
 - [ ] `cloison-init` : datasources, sous-ensemble cloud-config, namespace `cloison:`.
 - [ ] **Prioritaire (2026-12-24)** : mini-PKI de l'appliance (premier lot fusionné le 2026-12-26, cloisonos#43) dans `cloison-secretd` (A23 validé le 2026-12-25 ; A3 et A4 validés le 2026-12-26), puis Vault/OpenBao en cible ; préalable à la vérification du certificat de l'API par la CLI (ADR-0018, révision du 2026-12-24).

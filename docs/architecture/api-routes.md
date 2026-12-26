@@ -1,0 +1,122 @@
+# Référentiel des routes de l'API
+
+Référentiel parent de toutes les intégrations ([ADR-0038](../decisions/ADR-0038-api-reference-contract-first.md)) : CLI, interface web, console, `cloison-init`, provider Terraform/OpenTofu, collection Ansible. **Toute évolution d'une intégration met d'abord ce référentiel à jour.**
+
+État au 2026-12-26 : révision A32 arbitrée par le porteur ; code de `cloisonos` au commit `3f8ee85`. Statuts : **implémentée** (dans le code, conforme), **à adapter** (dans le code, à mettre en conformité avec la révision), **DÉCIDÉ** (arbitré, pas encore codé), **PROPOSÉ** (à réviser). Les numéros A32.n renvoient à la révision.
+
+## 1. Désignation des objets (A32.1 à A32.5, DÉCIDÉ)
+1. **Trois formes, acceptées partout** (API, CLI, web) pour désigner un objet dans son parent :
+   - le **nom**, unique dans son parent et **modifiable** : renommer ne détruit jamais l'objet ; il sert aux interventions rapides (incidents, tickets) ;
+   - l'**UUID v7** (RFC 9562), **invariant** : c'est la clé des états Terraform/OpenTofu et des automatismes ;
+   - l'**identifiant numérique**.
+2. **UUID en forme longue** (36 caractères, avec tirets) **ou courte** (32 caractères hexadécimaux) en entrée ; les réponses rendent toujours la forme longue, en minuscules.
+3. **Noms** : 31 caractères au plus (un nom ne peut donc pas ressembler à un UUID court, et tient dans un nom de table pf) ; minuscules, chiffres, `-` et `_` (non réservés de la RFC 3986) ; commence par une lettre (jamais entièrement numérique). **Mots réservés**, refusés comme noms : `automatic`, `status` et les noms des sous-collections.
+4. **Identifiant numérique** : sur 16 bits (0 à 65 535) pour les objets qui portent une ancre pf (Enclaves, tunnels, Perimeters), sur 32 bits pour les autres (clients nomades, comptes de service). **Réutilisable**, et **fixé seulement à la création** : attribué par l'API, ou choisi par le client dans le `POST` ; jamais modifiable ensuite. Avant la réutilisation d'un identifiant, l'API vérifie que les ancres et les tables pf de l'objet supprimé ont disparu.
+5. **Renommage** : les ancres pf reposent sur les identifiants et ne changent pas ; l'alias pf dont le nom dérive de celui de l'objet est rechargé de façon atomique, et l'audit trace l'ancien et le nouveau nom.
+
+Exemples, tous équivalents :
+
+```text
+GET /api/v0/enclaves/019b59e8-2c41-7e82-8a19-3c7b5d0f2a41/tunnels/019b59e8-2c42-7109-b4d2-6e9a1f8c3b75/automatic
+GET /api/v0/enclaves/019b59e82c417e828a193c7b5d0f2a41/tunnels/019b59e82c427109b4d26e9a1f8c3b75/automatic
+GET /api/v0/enclaves/edge/tunnels/client-name-tunnel/automatic
+GET /api/v0/enclaves/2/tunnels/117/automatic
+```
+
+## 2. Routes et versions
+| # | Convention | Statut |
+|---|---|---|
+| A32.6 | Préfixe **`/api/v0/`** ; l'interface web est servie à la racine. `v0` instable jusqu'au MVP (ADR-0038) | DÉCIDÉ (code en `/v0/` : à adapter) |
+| A32.7 | **Pas de routes courtes** (`/e/…/t/…`), ni dans l'API ni dans la CLI | DÉCIDÉ (abandonné) |
+| A32.8 | Collections au pluriel, hiérarchie calquée sur le modèle objet ; appels globaux portés par la collection (`/api/v0/enclaves/automatic`). `automatic` est une vue en lecture seule, pas une collection | DÉCIDÉ |
+| — | TLS 1.3 seulement, terminé par l'API dans `system` ; relais L4 dans `mgmt`, en-tête PROXY v2 (ADR-0025 § 5) | implémentée |
+
+## 3. Méthodes (A32.9 à A32.13, DÉCIDÉ)
+| Méthode | Sur | Effet |
+|---|---|---|
+| `GET` | collection ou objet | lecture |
+| `POST` | collection | création d'un objet ; ou de **plusieurs** (corps en tableau), de façon **atomique** (tout ou rien), avec l'en-tête **`X-Force-Create: true`** et une ACL dédiée |
+| `PUT` | objet | remplacement entier de l'objet, idempotent (voie de Terraform) |
+| `PATCH` | objet | modification partielle (renommage, description), **JSON Merge Patch** (RFC 7396) |
+| `DELETE` | objet | suppression |
+| `DELETE` | collection | suppression groupée, avec l'en-tête **`X-Force-Delete: true`** et une ACL dédiée |
+
+- **Opérations groupées** (A32.13) : en-têtes `X-Force-Create` et `X-Force-Delete`, plutôt qu'un champ dans le corps, pour que les politiques d'accès les filtrent facilement, avec une condition d'adresse source (ADR-0028). Le relais de `mgmt` travaille au niveau 4 : ce filtrage se fait **dans l'API**, par le moteur de politiques. Une validation à blanc liste ce qui serait créé ou supprimé ; chaque opération groupée émet une alerte d'audit.
+- **Concurrence** (A32.18) : `ETag` sur chaque objet ; `If-Match` obligatoire pour `PUT`, `PATCH` et `DELETE` ; `412` en cas de conflit.
+
+## 4. Principes REST (A32.14 à A32.20, DÉCIDÉ)
+| # | Principe | Mise en œuvre |
+|---|---|---|
+| A32.14 | Sans état | Chaque requête porte son authentification. mTLS des automates : sans état. Session humaine : jeton gardé côté serveur pour la révocation (exception admise) ; sessions propres à chaque nœud d'un cluster |
+| A32.15 | Mise en cache | Réponses authentifiées en `no-store` (données sensibles) ; `ETag` et `If-None-Match` → `304` pour revalider sans rien stocker chez un intermédiaire ; ressources publiques (liste de révocation) cachables avec `max-age` |
+| A32.16 | Système en couches | Relais L4 et PROXY v2 ; le client ignore l'intermédiaire |
+| A32.17 | Interface uniforme | Forme d'une ressource : `id`, `uuid`, `name`, `spec` (inscriptible), `status` (lecture seule), `meta` (`version`, `created_at`, `updated_at`, `managed_by`). `?dry_run=true` sur toute écriture (`plan` de Terraform, mode `check` d'Ansible). Secrets en écriture seule (la lecture rend `"set": true`). Erreurs **RFC 9457** (`application/problem+json`) avec un `code` stable et la liste des champs fautifs. Champs en `snake_case`, dates RFC 3339 UTC, durées en secondes |
+| A32.19 | Pagination et filtrage | `?limit=` (100 par défaut, 1 000 au plus), `?cursor=` (stable malgré les insertions), filtre par champ (`?name=`, `?role=nomad`), `?sort=` ; paramètres en anglais |
+| A32.20 | Taille des corps | 4 Kio pour la session, 64 Kio pour un objet, 1 Mio pour une opération groupée |
+| — | Décodage strict : JSON seulement, champ inconnu ou second objet refusés | implémentée |
+| — | En-têtes de sécurité : HSTS, `nosniff`, `no-referrer`, COOP et CORP `same-origin` ; sous l'API : CSP fermée | implémentée |
+| — | `405` avec `Allow` sur une route connue, `404` sinon | implémentée |
+| — | Audit de chaque écriture, validations à blanc et refus compris, sans secret | DÉCIDÉ (implémentée pour les sessions) |
+
+## 5. Documentation (A32.21, A32.22, DÉCIDÉ)
+- Spécification **OpenAPI 3.1** dans le dépôt `cloisonos`, servie à `/api/v0/openapi.json` en Flex comme en Locked, après authentification ; test de conformité en CI (ADR-0038).
+- Interface de documentation (Swagger UI, ou une équivalente plus légère comme Redoc ou Scalar) **servie par l'API**, à `/api/docs`, en fichiers statiques vendorisés, sans CDN, sous CSP stricte, **compilée en Flex seulement**. Caddy n'est nécessaire nulle part : le WAF repose sur HAProxy, Coraza et CrowdSec. Compatibilité de l'outil avec une CSP sans contenu en ligne : à vérifier.
+
+## 6. Authentification (A32.23, DÉCIDÉ)
+| Mode | Statut |
+|---|---|
+| **Session humaine** : `POST /api/v0/session` (compte local + TOTP ou code de secours), jeton `Bearer` de 15 min (60 min au plus), seule son empreinte SHA-256 est gardée ; groupe `cloison-admin` seulement, compte initial refusé (ADR-0018). Échecs indistincts, délai plancher de 1,5 s, 10 échecs par 5 min par origine et par compte, `429` avec `Retry-After` | implémentée (préfixe à adapter) |
+| **Automates** (Terraform, Ansible) : certificat client mTLS de 24 h au plus, émis à un compte de service par l'intermédiaire « identités » | DÉCIDÉ |
+| **`cloison-init`** : par le socket local, avec une identité valable jusqu'à la fin de l'initialisation ; mêmes routes et mêmes validations que les autres clients | DÉCIDÉ |
+| **RBAC par Enclave** : après le MVP ; dans le MVP, `cloison-admin` a tous les droits | DÉCIDÉ |
+
+## 7. Routes implémentées (à adapter : préfixe, erreurs)
+| Méthode et chemin actuels | Cible | Rôle | Réponse |
+|---|---|---|---|
+| `POST /v0/session` | `/api/v0/session` | ouvre une session : `{user, password, code}` | `201` `{token, expires_at, second_factor, recovery_codes_left?}` ; `401` indistinct ; `429` ; `503` si `cloison-authd` est indisponible |
+| `DELETE /v0/session` | `/api/v0/session` | ferme la session | `204` |
+| `GET /v0/whoami` | `/api/v0/whoami` | identité de la session | `200` `{user, second_factor, recovery_codes_left?, expires_at}` |
+| `GET /v0/status` | `/api/v0/status` | état de l'appliance | `200` `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}}` |
+| `GET /v0/automatic` | `/api/v0/enclaves/automatic` | tous les objets automatiques (ADR-0034) | `200` `{parents: [...]}` |
+| `GET /v0/enclaves/{enclave}/automatic` | `/api/v0/enclaves/{enclave}/automatic` | ceux d'une Enclave | `200`, `404` |
+| `GET /v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel | `200`, `404` |
+| `GET /` | inchangé | interface web, CSP stricte | — |
+
+Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id, uuid, name}, any, peers: [{name, addresses, resolved_at, next_resolution_at, failures, stale}], objects: [{kind: "alias"|"rule", name, description, anchor, managed_by, managed_by_id, read_only, entries?}]}`. Désignation actuelle : identifiant numérique ou UUID ; le nom et l'UUID court sont à ajouter.
+
+**Clients actuels** : CLI (cloisonos#34), interface web minimale (cloisonos#22), tests de bout en bout (cloisonos#35).
+
+## 8. Routes du MVP Flex (A32.24, DÉCIDÉ)
+Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI, à écrire.
+
+| Méthode et chemin | Rôle |
+|---|---|
+| `GET /enclaves`, `GET /enclaves/{enclave}` | Enclaves en lecture seule dans le MVP : `system` (0), `mgmt` (1), `edge` (2), jamais supprimables (ADR-0025) ; Enclaves supplémentaires après le MVP |
+| `GET /interfaces`, `GET /interfaces/{interface}` | interfaces, sélecteur appliqué, Enclave d'attribution, adresses, classes d'adresses (ADR-0037) |
+| `PUT`, `PATCH /interfaces/{interface}` | adresses et classes d'adresses ; changer d'Enclave exige un redémarrage dans le MVP |
+| `GET`, `POST /enclaves/{enclave}/tunnels` | liste et déclaration ; la déclaration génère et applique les règles automatiques (ADR-0034) et la configuration de `cloison-ikev2d` |
+| `GET`, `PUT`, `PATCH`, `DELETE /enclaves/{enclave}/tunnels/{tunnel}` | `spec`, `status` (IKE_SA, CHILD_SA, pairs résolus), remplacement, modification, suppression |
+| `GET`, `POST /enclaves/{enclave}/tunnels/{tunnel}/clients` | clients nomades : liste ; émission sur CSR (P-384) ou génération sur l'appliance, certificat d'un an par l'intermédiaire « identités » |
+| `DELETE /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}` | révocation immédiate |
+| `GET /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}/profile` | profil importable par le client Windows |
+| `GET /pki/crl` | liste de révocation de l'intermédiaire « identités », publique et cachable. La racine n'a pas de route : la CLI l'obtient par la poignée de main (ADR-0018, révision du 2026-12-26) |
+| `GET`, `POST /service-accounts`, `DELETE /service-accounts/{account}` | comptes de service des automates |
+| `POST /service-accounts/{account}/certificates` | certificat mTLS de 24 h sur CSR |
+| `POST /enclaves/{enclave}/tunnels` et suivantes, appelées par `cloison-init` | application de la déclaration `cloison:` : mêmes routes, aucune route propre |
+
+`spec` d'un tunnel : `role` (`site-to-site` ou `nomad`), `transport` (`udp` ou `tcp`, sans repli), `local` (adresse), `remote` (adresses, préfixes ou noms DNS ; `["*"]` pour le mode ANY, nomade seulement), `port_forward` (port TCP supplémentaire, 0 par défaut), `authentication` (`certificate` par défaut ; `psk`, secret en écriture seule), `traffic_selectors` (`local` et `remote`), et pour un nomade `pool` (plage d'adresses virtuelles), `dns` (serveurs poussés au client), `limits` (mode ANY, ADR-0034). Profils de pairs (ADR-0008) : après le MVP.
+
+## 9. Après le MVP
+Perimeters et bindings (ADR-0005, ADR-0006), profils de pairs (ADR-0008), Enclaves supplémentaires, comptes et rôles, politiques d'accès (ADR-0028), versions de configuration et export Git signé, déverrouillage en mode dégradé (ADR-0015), réinitialisation depuis la console (ADR-0014), GéoIP et réputation (ADR-0035), certificats publics ACME, tâches asynchrones (`202`, `/api/v0/jobs/{id}`), RBAC par Enclave.
+
+## 10. Correspondance avec les clients
+| Ressource | CLI | Web | `cloison-init` (`cloison:`) | Terraform/OpenTofu | Ansible |
+|---|---|---|---|---|---|
+| session | `login`, `logout`, `whoami` | connexion | — | — (mTLS) | — (mTLS) |
+| status | `status` | page d'état | — | source de données `cloisonos_status` | module `info` |
+| enclaves | `enclave list` | liste | `enclaves` | source de données | module `info` |
+| interfaces | `interface list` | — | sélecteurs | source de données | module `info` |
+| tunnels | `tunnel …` | — | `tunnels` | ressource `cloisonos_tunnel`, import par UUID | module `tunnel` |
+| clients nomades | `nomad …` | — | — | ressource `cloisonos_nomad_client` | module `nomad_client` |
+
+Colonnes Terraform et Ansible : périmètre minimal du MVP (ADR-0038). Les états Terraform reposent sur l'UUID ; Ansible désigne par nom ou par UUID.

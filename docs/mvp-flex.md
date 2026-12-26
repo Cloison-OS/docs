@@ -29,6 +29,8 @@ Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42)
 | Mini-PKI (A23) et cache scellé (A3), premier lot ; certificat de l'API émis par l'intermédiaire « services » | M | [cloisonos#37](https://github.com/Cloison-OS/cloisonos/issues/37) |
 | La CLI épingle la racine de l'appliance (reprise des PR cloisonos#34 et #35) | P | [cloisonos#21](https://github.com/Cloison-OS/cloisonos/issues/21) |
 | `cloison-secretd` minimal : socket, KEK locale permise en Flex | M | [cloisonos#9](https://github.com/Cloison-OS/cloisonos/issues/9) |
+| Spécification OpenAPI 3.1 et test de conformité des routes ([ADR-0038](decisions/ADR-0038-api-reference-contract-first.md)) | M | [cloisonos#45](https://github.com/Cloison-OS/cloisonos/issues/45) |
+| Mise en conformité de l'API existante avec la révision A32 | M | [cloisonos#46](https://github.com/Cloison-OS/cloisonos/issues/46) |
 
 Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK locale suffit en Flex.
 
