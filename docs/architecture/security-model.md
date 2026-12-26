@@ -21,6 +21,8 @@ Aucun secret au repos en clair ; chaque démon reçoit ses secrets **en mémoire
 - Locked : `secretd` obligatoire, aucun secret sur disque. Flex : `secretd` aussi, fallback fichier chiffré toléré [PROPOSÉ].
 
 ### 1.3 Clés du cache scellé
+> **Arbitré le 2026-12-26 (A3)** : contre-proposition retenue, pepper fixe, second facteur obligatoire en cluster ; voir [ADR-0015, révision du 2026-12-26](../decisions/ADR-0015-secrets-management.md#révision-du-2026-12-26--arbitrages-a3-et-a4-porteur).
+
 Proposition du porteur : clé symétrique **CBC compilée** dans `cloison-secretd`, **2 slots** numérotés (nouvelle + précédente), rotation à chaque release, rechiffrement à la montée de version ; source externe OpenBAO/Vault au choix du client.
 
 Contre-proposition [PROPOSÉ — en attente] :
@@ -33,7 +35,9 @@ Contre-proposition [PROPOSÉ — en attente] :
 
 Référence FortiGate : clé statique commune (CVE-2019-6693) ; `private-data-encryption` depuis FortiOS 6.4 (clé saisie par l'admin, désactivée par défaut) ; scellement TPM sur modèles physiques seulement ; FortiGate-VM sans TPM ; fuite d'environ 15 000 configurations en janvier 2025. Argument commercial : KEK unique par appliance par défaut, AEAD, unseal par pair, vTPM dès que disponible.
 
-### 1.4 Standalone sans vault ni pair [PROPOSÉ]
+### 1.4 Standalone sans vault ni pair [DÉCIDÉ 2026-12-26, A4]
+> Données chiffrées (ZFS natif) avec la KEK, déverrouillage après le démarrage, KEK locale seule refusée en Locked ; pas de vTPM sur les instances cloud Scaleway et OVHcloud. Voir [ADR-0015, révision du 2026-12-26](../decisions/ADR-0015-secrets-management.md#révision-du-2026-12-26--arbitrages-a3-et-a4-porteur).
+
 1. **vTPM/TPM** auto-détecté et activé.
 2. Sinon KEK locale verrouillée par couches : lisible **uniquement par l'uid dédié de `cloison-secretd`** (MAC `mac_bsdextended`/ugidfw) ; **securelevel ≥ 2** (pas d'écriture disque brute, pas de chargement de module, pf/MAC figés, fichiers `schg`) ; dataset ZFS dédié démonté après chargement. Limite : protège d'un compromis logiciel à chaud, **pas d'un snapshot disque**.
 3. Option : **unseal opérateur** à la console (passphrase ou clé PIV/FIDO), incompatible avec un reboot sans intervention.

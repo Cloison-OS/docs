@@ -31,7 +31,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Enclaves par défaut** (ADR-0025) : `system` (ID 0, l'hôte, aucune interface), `mgmt` (ID 1, administration), `edge` (ID 2, WAN), jamais supprimables. Mono-interface : rattachée à `mgmt`, DHCP accepté, adresses RFC 1918 uniquement. Sélecteurs d'interfaces : `byMAC`, `byOrder`, `byName`, `byAddress` (CIDR).
 - **Secrets d'intégration générés** par l'appliance (ADR-0026) ; saisie manuelle soumise au contrôle de robustesse, contournable par une option explicite (`ignore_strength_check`), toujours visible dans l'audit. Mini-PKI dans `cloison-secretd` (A23 : AC par cluster ou appliance, racine et intermédiaires services/identités, P-384, CLI épinglant la racine), PKI/secrets externes OpenBao/Vault en cible. Rôles Keys/Secrets/Certificates Administrators : comptes locaux non fédérés, TOTP ou passkey.
 - Modes de binding : **`shared`** (SA partagée, routage par tag, défaut) et **`dedicated`** (SA dédiée, séparation cryptographique). `strict`, `passthrough`, `transparent` sont **rejetés**.
-- **Aucun secret dans cloud-init.** Cache local scellé de secrets **toujours** présent ; `cloison-secretd` cible.
+- **Aucun secret dans cloud-init.** Cache local scellé de secrets **toujours** présent ; `cloison-secretd` cible. Clés (A3, A4, ADR-0015) : AES-256-GCM, DEK → KEK par appliance → facteur (TPM, pair, Transit, opérateur), second facteur obligatoire en cluster ; données chiffrées par ZFS natif avec la KEK, déverrouillées après le démarrage ; KEK locale seule refusée en Locked.
 - **Pas de break-glass en Locked** ; recours = reconstruction à la dernière bonne configuration connue.
 - **Aucun SSH** (ADR-0029, remplace ADR-0027) : sshd ni livré ni activable, Flex comme Locked ; SSH seulement sur le banc de préparation. Administration par l'**API** (comptes locaux et fédérés) et la **console** des fournisseurs/hyperviseurs (série, noVNC/KVM, Proxmox), console réservée aux **comptes locaux + TOTP** (brise-glace), avec **codes de secours** à usage unique.
 - **Heure** (ADR-0030) : **ntpd-rs**, **NTS obligatoire** (aucun NTP non authentifié), démon dans `mgmt`, sortie Internet par un lien inter-Enclave filtré vers `edge` ; serveurs par défaut `ntp1` à `ntp6.rdem-systems.com`, sortie limitée à 45.13.156.0/29 et 2a00:6420:ffff:ffff::/125 (TCP 4460, UDP 123).
@@ -71,7 +71,7 @@ Règles :
 1. Lire [docs/decisions/README.md](docs/decisions/README.md) (index et statuts), [docs/open-questions.md](docs/open-questions.md) et [docs/glossary.md](docs/glossary.md).
 2. Les questions ouvertes sont les arbitrages attendus du porteur : les présenter avec **une recommandation**, pas une liste d'options neutres.
 3. Choisir dans [docs/backlog.md](docs/backlog.md) ; premiers livrables attendus : ADR consolidé, matrice BP-028 → FreeBSD, inventaire de la base minimale.
-4. **Vérifier** toute affirmation dépendant de l'état du monde (versions, support RFC 8229, vTPM Scaleway, état HardenedBSD, offres cloud) avant de l'écrire : les notes datent du 2026-12-11.
+4. **Vérifier** toute affirmation dépendant de l'état du monde (versions, support RFC 8229, état HardenedBSD, offres cloud) avant de l'écrire : les notes datent du 2026-12-11.
 
 ## Style
 

@@ -8,8 +8,8 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 |---|---|---|---|
 | A1 | API en Go (module Caddy) + helpers Rust/C Capsicum, Node.js écarté | **Validé** le 2026-12-21 : Go, sans module Caddy (incompatible avec A20) ; relais L4 en Go | 0013 |
 | A2 | HardenedBSD inspiration seulement ; FreeBSD + poudriere + patchset minimal | Valider | 0011 |
-| A3 | Schéma de clés : AEAD, KEK par appliance, pepper HKDF, unseal par pair par défaut | Valider (remplace CBC + clé compilée) | 0015 |
-| A4 | Standalone : vTPM > KEK uid secretd + securelevel ≥ 2 > unseal opérateur | Valider | 0015 |
+| A3 | Schéma de clés : AEAD, KEK par appliance, pepper HKDF, unseal par pair par défaut | **Validé** le 2026-12-26 : AES-256-GCM, KEK par appliance, pepper fixe, second facteur obligatoire en cluster | 0015 |
+| A4 | Standalone : vTPM > KEK uid secretd + securelevel ≥ 2 > unseal opérateur | **Validé** le 2026-12-26 et étendu : données chiffrées (ZFS natif) avec la KEK, déverrouillage après le démarrage, KEK locale seule refusée en Locked | 0015 |
 | A5 | Profils de pairs : traits, versionnage + CI, nommage `vendor-produit-mode`, `default` → `generic-ikev2`, `custom` « non validé » | Valider ; arrêter la liste finale | 0008 |
 | A6 | Compatibilité au niveau tunnel + `require_mode: dedicated` | Valider | 0008 |
 | A7 | Étagement routage Enclave / Tunnel / Binding, BIRD2 tables + pipes | Valider | 0007 |
@@ -42,7 +42,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 
 1. **Marque CloisonOS** (ADR-0023) : recherche d'antériorité par un conseil en propriété industrielle (INPI, EUIPO, OMPI, recherche phonétique UE) ; caractère descriptif de « cloison » ; réservation des domaines `cloisonos` et de l'organisation GitHub `cloisonos`. *(La question « Aegix » est close : nom remplacé.)*
 2. **Scaleway multi-AZ** : mécanisme de bascule (DNS, BGP, LB) avec Flexible IP zonale.
-3. **vTPM Scaleway** (et OVH) : disponibilité.
+3. ~~**vTPM Scaleway** (et OVH) : disponibilité.~~ → **tranché** le 2026-12-26 (porteur) : pas de vTPM sur les instances cloud Scaleway et OVHcloud ; TPM physique sur Elastic Metal et Bare Metal (ADR-0015, révision du 2026-12-26).
 4. ~~**RFC 8229** : support strongSwan actuel et clients (Windows, Android, macOS, iOS) ; client à recommander.~~ → **tranché** le 2026-12-21 (ADR-0019) : RFC 9329 (remplace le 8229), absent de strongSwan ; strongSwan durci (`cloison-ikev2d`) avec un processus Rust séparé pour le TCP (`cloison-ikev2-tcpd`) ; client nomade : FortiClient 7.4.3, à valider sur le banc (lab#2). Aucun client natif ne fait d'IKEv2 sur TCP.
 5. **Injection en mémoire** : cartographie des démons compatibles (strongSwan VICI, HAProxy runtime API, BIRD, modules DNS/DHCP/NTP, CrowdSec).
 6. **Implémentations des modules** DNS (service aux usagers), DHCP : non choisies. ~~NTP~~ → **tranché** le 2026-12-20 : ntpd-rs, NTS obligatoire, démon dans `mgmt` avec lien inter-Enclave vers `edge` (ADR-0030). ~~Résolution DNS de la plateforme~~ → **tranchée** le 2026-12-21 : DNS over TLS vers FDN, `ns0.fdn.fr` et `ns1.fdn.fr` (ADR-0031).
