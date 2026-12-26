@@ -79,3 +79,7 @@ L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute q
 - Remplace la convention `enclave0`/`root` d'ADR-0004 (voir sa révision du 2026-12-12) ; `ops`, `tenant-<nom>`, `svc-<nom>` restent PROPOSÉ pour les Enclaves supplémentaires.
 - `cloison-init` doit implémenter les quatre sélecteurs et le contrôle RFC 1918 du cas mono-interface.
 - [DÉCIDÉ 2026-12-20, B16] Métadonnées : datasources **sans réseau en priorité** (NoCloud, config-drive) ; datasources HTTP des fournisseurs (ex. `169.254.42.42` chez Scaleway) lues depuis la jail qui porte l'interface concernée et transmises à `system` par socket. `system` n'a jamais de réseau.
+
+## Révision du 2026-12-26 : routes par défaut par Enclave (porteur)
+1. **Route par défaut propre à chaque Enclave** (DÉCIDÉ) : `mgmt` a sa route par défaut vers le réseau de management, par la passerelle de son interface ; les Enclaves autres que `system` et `mgmt` (`edge` et les suivantes) routent par `edge` ; `system` n'a aucune route, puisqu'il n'a pas de réseau.
+2. **Étape intermédiaire** : tant que les Enclaves n'existent pas dans l'image, l'hôte porte le réseau et prend la route de `edge`, sinon celle de `mgmt`. `cloison-init` inscrit la passerelle de chaque Enclave dans l'attribution des interfaces, que le jalon Enclaves appliquera.

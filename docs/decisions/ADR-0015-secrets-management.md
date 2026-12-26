@@ -45,5 +45,14 @@ Elle prime sur les sections précédentes là où elles diffèrent. Tous les poi
 7. **Limites à dire au client** : sans TPM ni facteur externe ou opérateur, rien ne résiste à une copie complète du disque (affiché et journalisé à l'installation en Locked, affiché en Flex). Aucun schéma logiciel ne protège d'un hébergeur lisant la mémoire de la VM en cours d'exécution ; les VM confidentielles (AMD SEV-SNP) sont à étudier plus tard.
 8. **Hébergeurs** (porteur, 2026-12-26) : pas de vTPM sur les instances cloud Scaleway et OVHcloud ; TPM physique sur les offres Elastic Metal et Bare Metal ; vTPM sur Hyper-V en local.
 
+### Mise en œuvre du premier lot (2026-12-26, cloisonos#43)
+Validée par le porteur ; DÉCIDÉ.
+1. Le facteur KEK locale scelle la KEK par une clé locale, plutôt que d'écrire la KEK elle-même ; une rotation de la KEK ne change pas cette clé.
+2. Si le cache ne s'ouvre que par la KEK précédente, une rotation est refaite aussitôt, avec une alerte d'audit.
+3. Argon2id du facteur opérateur : 3 passes, 64 Mio, 4 voies (RFC 9106), bornes de 2 passes et 19 Mio à 16 passes et 1 Gio. Argon2id n'est pas approuvé FIPS : il ne sert qu'à dériver la clé de déverrouillage.
+4. En Locked, l'API refuse de démarrer tant qu'aucun facteur autre que la KEK locale n'est disponible.
+5. **Reportés à `cloison-secretd`** (cloisonos#9) : KEK gardée en mémoire verrouillée (`mlock`, A4.6), dataset dédié à la clé locale, rotation automatique de la KEK à chaque version de l'OS (A3.4).
+
+
 ## Références
 FortiGate CVE-2019-6693, `private-data-encryption` (FortiOS 6.4+), TPM physique uniquement, fuite ~15k configs (janv. 2025).

@@ -71,3 +71,17 @@ Elle prime sur le § 4 là où il diffère. Tous les points sont DÉCIDÉ.
 9. **Certificats publics** par un client ACME (Let's Encrypt ou le point ACME d'OpenBao) ; la mini-PKI n'en émet jamais. Hors du premier lot.
 10. **Emplacement** : dans `cloison-secretd`, sans service supplémentaire. Seule l'API demande une émission, par le socket ; les Certificates Administrators en décident.
 11. **Dépendance** : le scellement de la clé de l'autorité repose sur A3 (schéma de clés) et A4 (scellement en standalone), à arbitrer avant la mise en œuvre.
+
+## Révision du 2026-12-26 : mise en œuvre du premier lot (porteur, cloisonos#43)
+Choix de mise en œuvre validés ; tous DÉCIDÉ.
+
+1. Les intermédiaires sont renouvelés au dernier tiers de leur vie **avec la même clé** : les certificats émis et la liste de révocation restent valables. Rotation de clé des intermédiaires : lot ultérieur.
+2. L'intermédiaire « services » porte aussi l'usage `clientAuth`, pour le certificat du nœud présenté à son pair (ADR-0015, A3.6).
+3. Un changement des noms de l'appliance **remplace** les contraintes de noms de « services » et de « déverrouillage » (recertification des intermédiaires) ; il ne les additionne pas.
+4. Certificat du point de déverrouillage : 30 jours ; le mode dégradé n'est pas encore câblé.
+5. CSR acceptées en ECDSA-SHA384 seulement, sujet et noms demandés toujours ignorés ; assouplissement seulement si un client nomade l'exige.
+6. Une feuille qui dépasserait la validité de son intermédiaire est tronquée à celle-ci.
+7. Liste de révocation valable 7 jours ; sujets `O=CloisonOS`, `OU=<identifiant aléatoire de l'autorité>` ; identifiants de clé en SHA-256 tronqué (RFC 7093).
+8. Sans nom fourni, le certificat de l'API est émis pour `api.cloison.internal`.
+9. La racine est aussi écrite dans le répertoire de données de l'API (`root.crt`), pour sa distribution.
+10. L'API sert la chaîne complète, racine comprise, pour que la CLI puisse obtenir la racine à partir de son empreinte (ADR-0018, révision du 2026-12-26).

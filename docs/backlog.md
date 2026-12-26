@@ -35,10 +35,10 @@ Priorités indicatives (P1 = prochain).
 - [ ] API Go (si validé) : RBAC par Enclave, audit, versions de config, export Git signé.
 - [ ] CLI `cloison`.
 - [ ] `cloison-init` : datasources, sous-ensemble cloud-config, namespace `cloison:`.
-- [ ] **Prioritaire (2026-12-24)** : mini-PKI de l'appliance dans `cloison-secretd` (A23 validé le 2026-12-25 ; A3 et A4 validés le 2026-12-26), puis Vault/OpenBao en cible ; préalable à la vérification du certificat de l'API par la CLI (ADR-0018, révision du 2026-12-24).
+- [ ] **Prioritaire (2026-12-24)** : mini-PKI de l'appliance (premier lot fusionné le 2026-12-26, cloisonos#43) dans `cloison-secretd` (A23 validé le 2026-12-25 ; A3 et A4 validés le 2026-12-26), puis Vault/OpenBao en cible ; préalable à la vérification du certificat de l'API par la CLI (ADR-0018, révision du 2026-12-24).
 - [ ] Banc : chiffrement natif d'OpenZFS sur le dataset de données (déverrouillage après le démarrage, envoi chiffré, montée de version), avant la mise en œuvre d'A4 (ADR-0015, révision du 2026-12-26).
 - [ ] Banc : `tpm(4)` et chaîne de mesure du démarrage FreeBSD sur Hyper-V (VM de génération 2), pour choisir les mesures liant la KEK (ADR-0015).
-- [ ] `cloison-secretd` : protocole socket, politique par Enclave, cache scellé, rotation 2 slots.
+- [ ] `cloison-secretd` : protocole socket, politique par Enclave, cache scellé, rotation 2 slots ; reprend du premier lot de la mini-PKI le `mlock` de la KEK, le dataset dédié et la rotation à chaque version de l'OS (ADR-0015, mise en œuvre du 2026-12-26).
 - [ ] Console fermée TUI.
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
 - [ ] Provider OpenTofu ; intégration AWX/Squest.
