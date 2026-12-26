@@ -2,6 +2,8 @@
 
 Priorités indicatives (P1 = prochain).
 
+**Jalon en cours : [MVP Flex](mvp-flex.md)** (2026-12-26), premier qcow2 testable de bout en bout ; il prime sur l'ordre des priorités ci-dessous.
+
 ## P1 — Cadrage
 - [ ] Faire arbitrer les propositions en attente ([open-questions.md](open-questions.md) §A).
 - [ ] **ADR d'architecture consolidé** (Scaleway multi-AZ, ZFS, stack, Enclaves/Perimeters/binding, chaîne d'authentification VPN).
