@@ -54,6 +54,15 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 | Magasin des tunnels, `Manager` dans `cloison-apid`, routes de l'API, CLI, application de `cloison:` | G | [cloisonos#40](https://github.com/Cloison-OS/cloisonos/issues/40) |
 | Certificats des nomades (intermédiaire « identités »), export du profil Windows | M | [cloisonos#41](https://github.com/Cloison-OS/cloisonos/issues/41) |
 
+## J4b — Provider et collection (après la révision de l'API, A32)
+| Tâche | Taille | Ticket |
+|---|---|---|
+| Comptes de service et certificats mTLS de 24 h des automates | M | [cloisonos#47](https://github.com/Cloison-OS/cloisonos/issues/47) |
+| Provider Terraform/OpenTofu minimal : `cloisonos_status`, `cloisonos_tunnel`, `cloisonos_nomad_client`, import par UUID | M | [terraform-provider-cloisonos#1](https://github.com/Cloison-OS/terraform-provider-cloisonos/issues/1) |
+| Collection Ansible `cloisonos.appliance` minimale : `info`, `tunnel`, `nomad_client`, modes `check` et `diff` | M | [ansible-collection-cloisonos#1](https://github.com/Cloison-OS/ansible-collection-cloisonos/issues/1) |
+
+Ils n'utilisent que les routes du [référentiel](architecture/api-routes.md) ([ADR-0038](decisions/ADR-0038-api-reference-contract-first.md)).
+
 ## J5 — Validation et pré-version
 | Tâche | Taille | Ticket |
 |---|---|---|
@@ -63,7 +72,7 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 | Pré-version `v0.0.1-rc.1` de l'image, après validation du porteur | P | [build#30](https://github.com/Cloison-OS/build/issues/30) |
 
 ## Chemin critique
-J0 et J1 avancent en parallèle. J2 conditionne J3 et J4. J5 vient en dernier.
+J0 et J1 avancent en parallèle. J2 conditionne J3 et J4. J4b suit J4 (routes des tunnels) et cloisonos#46. J5 vient en dernier.
 
 ## Hors MVP
 Locked, poudriere, interface web, console TUI, BGP/BIRD, GéoIP et réputation, dépôts, WAF, multi-AZ, OpenBao, données chiffrées par ZFS, datasources HTTP de `cloison-init`.
