@@ -68,3 +68,6 @@ Issus de l'application des règles sur un pf réel (cloisonos#36, helpers#12). E
 5. **TTL** borné entre 30 s et 1 h (DÉCIDÉ).
 6. **Nom qui ne se résout pas à la déclaration** : refus (DÉCIDÉ). La reprise après redémarrage conserve les dernières adresses connues, pour ne pas bloquer un tunnel pendant une panne DNS (PROPOSÉ).
 7. **Constats de mise en œuvre** : le vidage d'une ancre se fait en trois appels (`pfctl -F all` échoue sur une ancre sans table) ; une table `persist` survit au rechargement de son ancre, donc le chargement supprime les tables orphelines.
+
+## Révision du 2026-12-26 : alerte de panne DNS (porteur)
+L'alerte du point 4 de la révision du 2026-12-24 est émise au **troisième échec consécutif** de résolution d'un pair, au niveau syslog **`LOG_ALERT`** (DÉCIDÉ, cloisonos#36).
