@@ -84,3 +84,4 @@ Choix de mise en œuvre validés ; tous DÉCIDÉ.
 7. Liste de révocation valable 7 jours ; sujets `O=CloisonOS`, `OU=<identifiant aléatoire de l'autorité>` ; identifiants de clé en SHA-256 tronqué (RFC 7093).
 8. Sans nom fourni, le certificat de l'API est émis pour `api.cloison.internal`.
 9. La racine est aussi écrite dans le répertoire de données de l'API (`root.crt`), pour sa distribution.
+10. L'API sert la chaîne complète, racine comprise, pour que la CLI puisse obtenir la racine à partir de son empreinte (ADR-0018, révision du 2026-12-26).

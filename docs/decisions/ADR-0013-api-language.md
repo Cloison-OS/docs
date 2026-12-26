@@ -15,8 +15,8 @@ Le porteur envisageait Caddy + Node.js (N-API vers Rust/C++) ou Go sur mesure. L
 
 ## Révision du 2026-12-26 : politique des dépendances Go (porteur)
 1. **Bibliothèque standard d'abord** (DÉCIDÉ).
-2. **`golang.org/x` admis** (DÉCIDÉ), vendorisé dans le dépôt (`vendor/`), avec un contrôle en CI qui refuse tout module hors de cette liste. Première admission : `golang.org/x/crypto` (Argon2id du facteur opérateur, ADR-0015) et `golang.org/x/sys`, cloisonos#43.
-3. **Toute autre dépendance** est arbitrée au cas par cas par le porteur, vendorisée elle aussi : bibliothèque maintenue, minimale, sans code généré au runtime. Prochaine attendue : une bibliothèque YAML pour `cloison-init` (ADR-0014).
+2. **Aucune politique générale d'admission** (DÉCIDÉ) : chaque dépendance, `golang.org/x` compris, est validée **au cas par cas** par le porteur, puis vendorisée dans le dépôt (`vendor/`). La CI tient une **liste explicite des modules admis** et refuse tout autre module. Critères : bibliothèque maintenue, minimale, sans code généré au runtime, licence compatible avec BSD-2-Clause.
+3. **Modules admis** (2026-12-26) : `golang.org/x/crypto` (Argon2id du facteur opérateur, ADR-0015) et `golang.org/x/sys` (cloisonos#43) ; `go.yaml.in/yaml/v3` (analyse de `#cloud-config` par `cloison-init`, ADR-0014, cloisonos#44 ; MIT et Apache-2.0, sans dépendance).
 4. `go.mod` déclare `go 1.26.0`, comme l'exige `golang.org/x/crypto` ; la CI fixe la version par `go-version`.
 
 ## Conséquences
