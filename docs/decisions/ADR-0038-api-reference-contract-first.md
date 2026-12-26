@@ -1,0 +1,24 @@
+# ADR-0038 — L'API, référentiel parent : le contrat d'abord
+
+- **Statut** : principe et règle de travail **DÉCIDÉ** (2026-12-26, porteur) ; forme du référentiel, contrôle en CI et principes de conception **PROPOSÉ** (révision de l'API, A32)
+- **Liens** : [référentiel des routes](../architecture/api-routes.md), [ADR-0013](ADR-0013-api-language.md) (API en Go), [ADR-0014](ADR-0014-cloison-init.md) (`cloison:` appliqué par l'API), [ADR-0018](ADR-0018-authentication.md) (authentification, CLI), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) § 5 (placement de l'API), [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (double notation, objets automatiques), [MVP Flex](../mvp-flex.md)
+
+## Contexte
+Tout passe par l'API : la CLI, l'interface web et `cloison-init` en sont des clients (ADR-0014, ADR-0025), et l'automatisation passera par un provider Terraform/OpenTofu et une collection Ansible (backlog P4, cloisonos#13). Les routes n'étaient décrites que dans le code et, par fragments, dans plusieurs ADR. Sans référentiel commun, chaque client risque d'inventer ses propres formes, et les intégrations divergent.
+
+## Décision (DÉCIDÉ 2026-12-26, porteur)
+1. **L'API est le référentiel parent.** La CLI, l'interface web, la console, `cloison-init`, le provider Terraform/OpenTofu et la collection Ansible n'utilisent que des routes du référentiel ; aucun client n'a de route ni de format qui lui soit propre.
+2. **Le contrat d'abord.** Toute évolution d'une intégration qui demande une capacité nouvelle de l'API met d'abord à jour le **référentiel des routes**, puis l'API, puis les clients. Une PR qui ajoute, modifie ou retire une route sans mettre à jour le référentiel est incomplète.
+3. **Révision par le porteur.** Le référentiel lisible ([api-routes.md](../architecture/api-routes.md)) porte le statut de chaque route et de chaque convention (DÉCIDÉ, PROPOSÉ, implémentée), pour que le porteur puisse le réviser.
+4. **Conçue pour l'automatisation.** Les routes doivent permettre une gestion efficace par Terraform/OpenTofu et Ansible : ressources stables et importables, écritures idempotentes, validation à blanc, détection des modifications concurrentes. Le détail est dans le référentiel.
+5. **MVP Flex** : un provider et une collection en version minimale, **après la révision de l'API** dans son état actuel (A32).
+
+## Proposé (révision de l'API, A32)
+1. **Deux formes, synchronisées** : une spécification **OpenAPI 3.1** dans le dépôt `cloisonos`, à côté du code, source machine ; la page [api-routes.md](../architecture/api-routes.md), source de révision. La spécification fait foi pour les schémas ; la page, pour les statuts et les arbitrages.
+2. **Contrôle en CI** : un test compare les routes réellement enregistrées par l'API (méthode et chemin) à la spécification ; une route absente de l'une ou de l'autre fait échouer la CI. Les clients maintenus dans les dépôts CloisonOS sont testés contre la spécification.
+3. **Versions** : `v0` reste instable jusqu'au MVP ; à partir de `v1`, une route publiée ne change plus de façon incompatible, et une route retirée est annoncée une version à l'avance.
+
+## Conséquences
+- AGENTS.md : règle de travail ajoutée pour toutes les intégrations.
+- Tâche : spécification OpenAPI de l'existant et test de conformité en CI (dépôt `cloisonos`).
+- Les ADR qui décrivent des routes renvoient désormais au référentiel ; c'est lui qui les recense.
