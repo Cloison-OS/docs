@@ -18,7 +18,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |
 | [0013](ADR-0013-api-language.md) | API en Go, helpers C/Rust sous Capsicum, relais L4 Go (2026-12-21) | DÉCIDÉ |
 | [0014](ADR-0014-cloison-init.md) | cloison-init (Go) | DÉCIDÉ ; chaîne secrets PROPOSÉ |
-| [0015](ADR-0015-secrets-management.md) | cloison-secretd, cache scellé, KEK | Cible DÉCIDÉ ; clés PROPOSÉ |
+| [0015](ADR-0015-secrets-management.md) | cloison-secretd, cache scellé, KEK, données chiffrées | DÉCIDÉ (A3, A4, 2026-12-26) |
 | [0016](ADR-0016-privilege-model.md) | Root, pas de break-glass Locked | DÉCIDÉ (détails 2026-12-20) |
 | [0017](ADR-0017-backup-rollback-console.md) | Backup, rollback, console fermée | Exigences, cibles, accès console DÉCIDÉ ; reste PROPOSÉ |
 | [0018](ADR-0018-authentication.md) | Authentification | Mixte (voir tableau) ; révision du 2026-12-24 : jeton de la CLI en fichier 0600, saisie hors terminal réservée aux binaires de test, mini-PKI prioritaire DÉCIDÉ |
