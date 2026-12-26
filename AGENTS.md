@@ -70,7 +70,7 @@ Règles :
 
 1. Lire [docs/decisions/README.md](docs/decisions/README.md) (index et statuts), [docs/open-questions.md](docs/open-questions.md) et [docs/glossary.md](docs/glossary.md).
 2. Les questions ouvertes sont les arbitrages attendus du porteur : les présenter avec **une recommandation**, pas une liste d'options neutres.
-3. Choisir dans [docs/backlog.md](docs/backlog.md) ; premiers livrables attendus : ADR consolidé, matrice BP-028 → FreeBSD, inventaire de la base minimale.
+3. Choisir dans [docs/backlog.md](docs/backlog.md) ; jalon en cours : [MVP Flex](docs/mvp-flex.md) (2026-12-26), premier qcow2 testable de bout en bout.
 4. **Vérifier** toute affirmation dépendant de l'état du monde (versions, support RFC 8229, état HardenedBSD, offres cloud) avant de l'écrire : les notes datent du 2026-12-11.
 
 ## Style
@@ -99,5 +99,6 @@ docs/architecture/   overview, object-model, routing, ipsec-interop, security-mo
 docs/decisions/      ADR-0001 … ADR-0037 + index
 docs/open-questions.md
 docs/backlog.md
+docs/mvp-flex.md     ligne du MVP Flex (jalons J0 à J5, tickets)
 docs/history/        journal chronologique de la conception
 ```

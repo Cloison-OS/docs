@@ -1,0 +1,67 @@
+# MVP Flex : premier qcow2 testable de bout en bout
+
+Arbitré par le porteur le 2026-12-26. Objectif : un premier qcow2 **CloisonOS Flex** testable qui démontre la vision de bout en bout. L'image est initialisée par `cloison-init`, administrée par la CLI et l'API, cloisonnée en Enclaves, filtrée par pf et porte un VPN IPsec site à site et nomade.
+
+Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42). Tailles relatives : P petit, M moyen, G gros.
+
+## Arbitrages (2026-12-26)
+1. **Enclaves dans le MVP**, en version minimale (J2) : les reporter obligerait à refaire les scripts rc, le placement de l'API et le pare-feu.
+2. **Administration par la CLI et l'API seulement** : ni interface web ni console TUI dans le MVP.
+3. **Premier démarrage par `cloison-init`** (version minimale, [ADR-0014](decisions/ADR-0014-cloison-init.md)) plutôt que par la console seule : il démontre l'initialisation déclarative, namespace `cloison:` compris. Le compte initial reste créé à la console (B29), jamais par cloud-init.
+4. **Cibles** : qcow2 pour QEMU d'abord, vhdx pour Hyper-V par conversion. L'import chez Scaleway vient après le MVP.
+5. **VPN** : site à site et nomade, le client Windows étant validé.
+6. **Jalon intermédiaire** : qcow2 de banc à la fin de J0, sans Enclaves ni VPN, non publié, pour éprouver la construction et le premier démarrage.
+
+## J0 — Image qcow2 générique
+| Tâche | Taille | Ticket |
+|---|---|---|
+| Construction scriptée de bout en bout, depuis une VM neuve créée à partir de l'image FreeBSD officielle | M | [lab#9](https://github.com/Cloison-OS/lab/issues/9) |
+| Généralisation avant export : état d'initialisation, baux DHCP, journaux, `hostid`, entropie, PKI et certificat de l'API, enrôlements TOTP | M | [build#25](https://github.com/Cloison-OS/build/issues/25) |
+| `cloison-init` minimal : NoCloud et ConfigDrive, `#cloud-config` sans secret, réseau, sélecteurs d'interfaces, `cloison:` validé | M | [cloisonos#8](https://github.com/Cloison-OS/cloisonos/issues/8) |
+| Compte initial à la console : phrase de passe B29, TOTP, codes de secours | M | [cloisonos#17](https://github.com/Cloison-OS/cloisonos/issues/17) |
+| Retrait de `flua`, nuageinit et de l'installateur de l'image finale | P | [build#13](https://github.com/Cloison-OS/build/issues/13) |
+| Export : qcow2 compressé, `SHA256SUMS` signé, vhdx en option | P | [build#26](https://github.com/Cloison-OS/build/issues/26) |
+| Essai d'un qcow2 neuf, piloté de l'extérieur | P | [lab#10](https://github.com/Cloison-OS/lab/issues/10) |
+
+## J1 — Socle de sécurité
+| Tâche | Taille | Ticket |
+|---|---|---|
+| Mini-PKI (A23) et cache scellé (A3), premier lot ; certificat de l'API émis par l'intermédiaire « services » | M | [cloisonos#37](https://github.com/Cloison-OS/cloisonos/issues/37) |
+| La CLI épingle la racine de l'appliance (reprise des PR cloisonos#34 et #35) | P | [cloisonos#21](https://github.com/Cloison-OS/cloisonos/issues/21) |
+| `cloison-secretd` minimal : socket, KEK locale permise en Flex | M | [cloisonos#9](https://github.com/Cloison-OS/cloisonos/issues/9) |
+
+Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK locale suffit en Flex.
+
+## J2 — Enclaves par défaut
+| Tâche | Taille | Ticket |
+|---|---|---|
+| `system` sans réseau, `mgmt` et `edge` en jails VNET, interfaces déplacées selon l'attribution de `cloison-init`, socket de l'API par `nullfs`, relais dans `mgmt` | G | [cloisonos#38](https://github.com/Cloison-OS/cloisonos/issues/38), [cloisonos#20](https://github.com/Cloison-OS/cloisonos/issues/20) |
+| Rôle `enclaves` de l'image ; DNS et NTP dans `mgmt` avec le lien vers `edge` | M | [build#27](https://github.com/Cloison-OS/build/issues/27), [build#15](https://github.com/Cloison-OS/build/issues/15) |
+
+## J3 — Pare-feu de base
+| Tâche | Taille | Ticket |
+|---|---|---|
+| Politique pf par défaut (tout refusé, administration par `mgmt`, arbre d'ancres), classes d'adresses par interface (ADR-0037) | M | [cloisonos#39](https://github.com/Cloison-OS/cloisonos/issues/39) |
+| `cloison-pfd` dans l'image | P | [build#28](https://github.com/Cloison-OS/build/issues/28) |
+
+## J4 — VPN IPsec
+| Tâche | Taille | Ticket |
+|---|---|---|
+| `cloison-ikev2d` : strongSwan durci, IKEv2 seul, VICI | G | [build#22](https://github.com/Cloison-OS/build/issues/22) |
+| Relais TCP RFC 9329 (`cloison-ikev2-tcpd`) dans l'image | M | [helpers#5](https://github.com/Cloison-OS/helpers/issues/5), [build#28](https://github.com/Cloison-OS/build/issues/28) |
+| Magasin des tunnels, `Manager` dans `cloison-apid`, routes de l'API, CLI, application de `cloison:` | G | [cloisonos#40](https://github.com/Cloison-OS/cloisonos/issues/40) |
+| Certificats des nomades (intermédiaire « identités »), export du profil Windows | M | [cloisonos#41](https://github.com/Cloison-OS/cloisonos/issues/41) |
+
+## J5 — Validation et pré-version
+| Tâche | Taille | Ticket |
+|---|---|---|
+| Banc de bout en bout : qcow2 neuf, `cloison-init`, site à site avec `ike0`, nomade Windows (UDP 4500, TCP 443), ping et DNS | M | [lab#11](https://github.com/Cloison-OS/lab/issues/11) |
+| Contrôles : BP-028, Lynis, sans interpréteur, sans SSH | M | [build#29](https://github.com/Cloison-OS/build/issues/29) |
+| Guide d'installation et de premier démarrage | P | [docs#80](https://github.com/Cloison-OS/docs/issues/80) |
+| Pré-version `v0.0.1-rc.1` de l'image, après validation du porteur | P | [build#30](https://github.com/Cloison-OS/build/issues/30) |
+
+## Chemin critique
+J0 et J1 avancent en parallèle. J2 conditionne J3 et J4. J5 vient en dernier.
+
+## Hors MVP
+Locked, poudriere, interface web, console TUI, BGP/BIRD, GéoIP et réputation, dépôts, WAF, multi-AZ, OpenBao, données chiffrées par ZFS, datasources HTTP de `cloison-init`.
