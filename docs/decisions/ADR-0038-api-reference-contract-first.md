@@ -34,3 +34,10 @@ DÉCIDÉ (2026-12-27, porteur). Toute route ajoutée, modifiée ou retirée suit
 3. **Provider Terraform/OpenTofu et collection Ansible** : si la route les concerne, prise en charge prévue (ressource, source de données, module) et ticket ouvert dans le dépôt concerné (`terraform-provider-cloisonos`, `ansible-collection-cloisonos`) ; sinon « non concerné », avec la raison.
 
 Un modèle de PR du dépôt `cloisonos` reprend ces trois points en liste de contrôle.
+
+## Révision du 2026-12-27 : jeu d'attaques à chaque livraison (porteur)
+DÉCIDÉ (2026-12-27, porteur).
+
+1. **Chaque livraison de l'API**, pendant les essais, est accompagnée d'un **jeu de scripts d'attaque typiques par route** : sécurité (JSON strict, ADR-0041 ; authentification ; session web et CSRF ; chemins et méthodes ; TLS et en-têtes), **limites de débit** (`429`, `Retry-After`, délai plancher) et **robustesse** (tailles, rafales, connexions simultanées, disponibilité après chaque famille). Outil commun du banc : `bin/attaque-api` (Cloison-OS/lab#19).
+2. Une PR qui ajoute ou modifie une route ajoute ses cas au jeu, au même titre que le référentiel, l'impact web et CLI, Terraform et Ansible (révision précédente).
+3. **Bannissements croissants** (principe DÉCIDÉ, mise en œuvre après le MVP, cloisonos#67) : pas encore de bannissement automatique ; à terme, les tentatives frauduleuses sur le service web aboutissent à des bannissements de durée croissante par récidive. L'architecture ne doit pas l'empêcher : chaque refus significatif est journalisé avec une cause stable.

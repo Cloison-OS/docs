@@ -6,6 +6,7 @@ Référentiel parent de toutes les intégrations ([ADR-0038](../decisions/ADR-00
 1. **Déclaration** dans ce référentiel, avec son statut, avant ou dans la même PR que le code.
 2. **Impact sur l'interface web et la CLI** : évalué et noté dans la table de correspondance (§ 10), y compris « aucun », avec la raison.
 3. **Provider Terraform/OpenTofu et collection Ansible** : prise en charge prévue si la route les concerne (ressource, source de données, module), notée au § 10 ; sinon « non concerné », avec la raison. Le travail dans leurs dépôts fait l'objet d'un ticket lié.
+4. **Jeu d'attaques** : cas ajoutés au jeu du banc (`bin/attaque-api`, lab#19) pour la route (révision du 2026-12-27 d'ADR-0038).
 
 État au 2026-12-26 : révision A32 arbitrée par le porteur ; code de `cloisonos` au commit `3f8ee85`. Statuts : **implémentée** (dans le code, conforme), **à adapter** (dans le code, à mettre en conformité avec la révision), **DÉCIDÉ** (arbitré, pas encore codé), **PROPOSÉ** (à réviser). Les numéros A32.n renvoient à la révision.
 
