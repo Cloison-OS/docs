@@ -24,7 +24,7 @@ Tout passe par l'API : la CLI, l'interface web et `cloison-init` en sont des cli
 - Les ADR qui décrivent des routes renvoient désormais au référentiel ; c'est lui qui les recense.
 
 ## Révision du 2026-12-26 : arbitrage A32 (porteur)
-La révision de l'API est arbitrée : désignation par nom, UUID v7 (forme longue ou courte) ou identifiant numérique ; identifiant réutilisable et fixé seulement à la création ; préfixe `/api/v0/` ; pas de routes courtes ; méthodes `GET`, `POST` (création multiple atomique), `PUT`, `PATCH` (RFC 7396), `DELETE` ; opérations groupées par les en-têtes `X-Force-Create` et `X-Force-Delete` ; principes REST, pagination par curseur, erreurs RFC 9457 ; OpenAPI 3.1 et interface de documentation servie par l'API en Flex seulement ; routes du MVP. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md).
+La révision de l'API est arbitrée : désignation par nom, UUID v7 (forme longue ou courte) ou identifiant numérique ; identifiant réutilisable et fixé seulement à la création ; préfixe `/api/v0/` ; pas de routes courtes ; méthodes `GET`, `POST` (création multiple atomique), `PUT`, `PATCH` (RFC 7396), `DELETE` ; opérations groupées par les en-têtes `CloisonOS-API-Force-Create` et `CloisonOS-API-Force-Delete` ; principes REST, pagination par curseur, erreurs RFC 9457 ; OpenAPI 3.1 et interface de documentation servie par l'API en Flex seulement ; routes du MVP. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md).
 
 ## Révision du 2026-12-27 : alignement des pratiques (porteur)
 DÉCIDÉ (2026-12-27, porteur). Toute route ajoutée, modifiée ou retirée suit trois étapes, vérifiées en revue de PR :
@@ -41,3 +41,14 @@ DÉCIDÉ (2026-12-27, porteur).
 1. **Chaque livraison de l'API**, pendant les essais, est accompagnée d'un **jeu de scripts d'attaque typiques par route** : sécurité (JSON strict, ADR-0041 ; authentification ; session web et CSRF ; chemins et méthodes ; TLS et en-têtes), **limites de débit** (`429`, `Retry-After`, délai plancher) et **robustesse** (tailles, rafales, connexions simultanées, disponibilité après chaque famille). Outil commun du banc : `bin/attaque-api` (Cloison-OS/lab#19).
 2. Une PR qui ajoute ou modifie une route ajoute ses cas au jeu, au même titre que le référentiel, l'impact web et CLI, Terraform et Ansible (révision précédente).
 3. **Bannissements croissants** (principe DÉCIDÉ, mise en œuvre après le MVP, cloisonos#67) : pas encore de bannissement automatique ; à terme, les tentatives frauduleuses sur le service web aboutissent à des bannissements de durée croissante par récidive. L'architecture ne doit pas l'empêcher : chaque refus significatif est journalisé avec une cause stable.
+
+## Révision du 2026-12-27 : découverte, versions, documentation (porteur, A41, A42)
+DÉCIDÉ (2026-12-27, porteur) ; détail dans le [référentiel des routes](../architecture/api-routes.md), § 2 bis et § 5.2.
+
+1. **Pas de redirection** sur la surface de l'API, sauf `GET /api` d'un navigateur en Flex, vers la documentation en ligne.
+2. **Découverte** : `/api` et `/api/v0` répondent selon que la requête est authentifiée ou non (`404`, `401`, ou la liste des versions et des routes enfants) ; `400` sur une version de forme invalide, `404` sur une version inconnue ; `405` et `406` sur toute route.
+3. **Versions** : la majeure dans le chemin (obligatoire) ; **révisions mensuelles** par l'en-tête `CloisonOS-API-Version: AAAA-MM`.
+4. **Documentation de l'API en ligne** (website#9), rendu écrit pour le projet ; révisé le 2026-12-28 : interface interne plus tard en Flex, sur la vraie API seulement, sans Service Worker ; aucune en Locked.
+5. **Casse** : sensible par défaut, exceptions au cas par cas.
+6. **Complété le 2026-12-28 (porteur)** : `Deprecation` et `Sunset` (RFC 9745, RFC 8594) avec `Link` vers la base de connaissances ; version jamais dans `Accept` ; version complète `v0.2026-12` dans chaque réponse ; `Vary` sans `Origin`, le CORS n'étant jamais ouvert ; pas de compression des réponses portant un secret (BREACH).
+7. **Norme des en-têtes** (A43, 2026-12-28) : en-têtes standard quand une norme existe, sinon `CloisonOS-<DOMAINE>-<Nom>` (`CloisonOS-API-Force-Create`, `CloisonOS-API-Force-Delete`, `CloisonOS-API-CSRF-Token`, `CloisonOS-API-Version` ; `CloisonOS-HTTP-*` et `CloisonOS-ALLOY-*` réservés), jamais `X-` ; en-têtes `CloisonOS-*` inattendus refusés à l'entrée.
