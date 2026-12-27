@@ -8,7 +8,7 @@ Référentiel parent de toutes les intégrations ([ADR-0038](../decisions/ADR-00
 3. **Provider Terraform/OpenTofu et collection Ansible** : prise en charge prévue si la route les concerne (ressource, source de données, module), notée au § 10 ; sinon « non concerné », avec la raison. Le travail dans leurs dépôts fait l'objet d'un ticket lié.
 4. **Jeu d'attaques** : cas ajoutés au jeu du banc (`bin/attaque-api`, lab#19) pour la route (révision du 2026-12-27 d'ADR-0038).
 
-État au 2026-12-26 : révision A32 arbitrée par le porteur ; code de `cloisonos` au commit `3f8ee85`. Statuts : **implémentée** (dans le code, conforme), **à adapter** (dans le code, à mettre en conformité avec la révision), **DÉCIDÉ** (arbitré, pas encore codé), **PROPOSÉ** (à réviser). Les numéros A32.n renvoient à la révision.
+État au 2026-12-27 : révision A32 arbitrée par le porteur ; code de `cloisonos` mis en conformité par cloisonos#46 (jalon J1 : préfixe, erreurs RFC 9457, désignation, tailles des corps). Statuts : **implémentée** (dans le code, conforme), **à adapter** (dans le code, à mettre en conformité avec la révision), **DÉCIDÉ** (arbitré, pas encore codé), **PROPOSÉ** (à réviser). Les numéros A32.n renvoient à la révision.
 
 ## 1. Désignation des objets (A32.1 à A32.5, DÉCIDÉ)
 1. **Trois formes, acceptées partout** (API, CLI, web) pour désigner un objet dans son parent :
@@ -16,9 +16,15 @@ Référentiel parent de toutes les intégrations ([ADR-0038](../decisions/ADR-00
    - l'**UUID v7** (RFC 9562), **invariant** : c'est la clé des états Terraform/OpenTofu et des automatismes ;
    - l'**identifiant numérique**.
 2. **UUID en forme longue** (36 caractères, avec tirets) **ou courte** (32 caractères hexadécimaux) en entrée ; les réponses rendent toujours la forme longue, en minuscules.
-3. **Noms** : 31 caractères au plus (un nom ne peut donc pas ressembler à un UUID court, et tient dans un nom de table pf) ; minuscules, chiffres, `-` et `_` (non réservés de la RFC 3986) ; commence par une lettre (jamais entièrement numérique). **Mots réservés**, refusés comme noms : `automatic`, `status` et les noms des sous-collections.
+3. **Noms** : 31 caractères au plus (un nom ne peut donc pas ressembler à un UUID court, et tient dans un nom de table pf) ; minuscules, chiffres, `-` et `_` (non réservés de la RFC 3986) ; commence par une lettre (jamais entièrement numérique). **Mots réservés**, refusés comme noms : `automatic`, `status` et les noms des sous-collections. Liste implémentée (cloisonos#46) : `automatic`, `status`, `enclaves`, `interfaces`, `tunnels`, `clients`, `perimeters`, `bindings`, `service-accounts`, `certificates` ; à compléter avec toute collection nouvelle.
 4. **Identifiant numérique** : sur 16 bits (0 à 65 535) pour les objets qui portent une ancre pf (Enclaves, tunnels, Perimeters), sur 32 bits pour les autres (clients nomades, comptes de service). **Réutilisable**, et **fixé seulement à la création** : attribué par l'API, ou choisi par le client dans le `POST` ; jamais modifiable ensuite. Avant la réutilisation d'un identifiant, l'API vérifie que les ancres et les tables pf de l'objet supprimé ont disparu.
 5. **Renommage** : les ancres pf reposent sur les identifiants et ne changent pas ; l'alias pf dont le nom dérive de celui de l'objet est rechargé de façon atomique, et l'audit trace l'ancien et le nouveau nom.
+
+**Mise en œuvre** (cloisonos#46, paquet `internal/naming`, commun à l'API et à ses clients Go) :
+- points 1 à 3 **implémentés** pour la désignation dans les chemins (routes `automatic`) : nom, UUID long ou court, identifiant numérique ; désignation illisible → `400 invalid_reference`, mot réservé → `400 reserved_name`, avec le paramètre fautif (`errors[].parameter`) ; objet inconnu → `404`. UUID : **majuscules admises en entrée** (RFC 9562 § 4, choix à confirmer), réponse toujours en forme longue minuscule ;
+- point 4 : bornes **implémentées** dans la désignation (0 à 65 535 pour les Enclaves et les tunnels ; décimal sans zéro de tête) ; attribution, choix par le client et réutilisation : avec les routes de déclaration (§ 8) ;
+- règles de nom **implémentées** à la lecture de la déclaration `cloison:` par `cloison-init` (noms d'Enclaves et de tunnels) ; à la déclaration par l'API : avec les routes de déclaration (§ 8). Le nom affiché d'un tunnel déjà appliqué qui ne suit pas ces règles ne le désigne pas ;
+- point 5 : avec `PATCH` (§ 8).
 
 Exemples, tous équivalents :
 
@@ -32,7 +38,7 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 ## 2. Routes et versions
 | # | Convention | Statut |
 |---|---|---|
-| A32.6 | Préfixe **`/api/v0/`** ; l'interface web est servie à la racine. `v0` instable jusqu'au MVP (ADR-0038) | DÉCIDÉ (code en `/v0/` : à adapter) |
+| A32.6 | Préfixe **`/api/v0/`** ; l'interface web est servie à la racine. `v0` instable jusqu'au MVP (ADR-0038) | **implémentée** (cloisonos#46) : tout chemin sous `/api/` relève de l'API (erreurs RFC 9457, CSP fermée, `no-store`), le reste de l'interface web ; anciennes routes `/v0/…` **retirées sans alias** (choix à confirmer) |
 | A32.7 | **Pas de routes courtes** (`/e/…/t/…`), ni dans l'API ni dans la CLI | DÉCIDÉ (abandonné) |
 | A32.8 | Collections au pluriel, hiérarchie calquée sur le modèle objet ; appels globaux portés par la collection (`/api/v0/enclaves/automatic`). `automatic` est une vue en lecture seule, pas une collection | DÉCIDÉ |
 | — | TLS 1.3 seulement, terminé par l'API dans `system` ; relais L4 dans `mgmt`, en-tête PROXY v2 (ADR-0025 § 5) | implémentée |
@@ -58,11 +64,39 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | A32.16 | Système en couches | Relais L4 et PROXY v2 ; le client ignore l'intermédiaire |
 | A32.17 | Interface uniforme | Forme d'une ressource : `id`, `uuid`, `name`, `spec` (inscriptible), `status` (lecture seule), `meta` (`version`, `created_at`, `updated_at`, `managed_by`). `?dry_run=true` sur toute écriture (`plan` de Terraform, mode `check` d'Ansible). Secrets en écriture seule (la lecture rend `"set": true`). Erreurs **RFC 9457** (`application/problem+json`) avec un `code` stable et la liste des champs fautifs. Champs en `snake_case`, dates RFC 3339 UTC, durées ISO 8601 (`PT15M`), binaire en base64url ; durées en secondes **révisé le 2026-12-27** (porteur, [ADR-0041](../decisions/ADR-0041-strict-json-validation.md)) |
 | A32.19 | Pagination et filtrage | `?limit=` (100 par défaut, 1 000 au plus), `?cursor=` (stable malgré les insertions), filtre par champ (`?name=`, `?role=nomad`), `?sort=` ; paramètres en anglais |
-| A32.20 | Taille des corps | 4 Kio pour la session, 64 Kio pour un objet, **2 Mio** pour une opération groupée ; **plafond absolu compilé de 2 Mio** sur tout le service web, `413` au-delà (révisé le 2026-12-27, porteur). JSON strict : [ADR-0041](../decisions/ADR-0041-strict-json-validation.md) |
-| — | Décodage strict : JSON seulement, champ inconnu ou second objet refusés | implémentée |
+| A32.20 | Taille des corps | 4 Kio pour la session, 64 Kio pour un objet, **2 Mio** pour une opération groupée ; **plafond absolu compilé de 2 Mio** sur tout le service web, `413` au-delà (révisé le 2026-12-27, porteur). JSON strict : [ADR-0041](../decisions/ADR-0041-strict-json-validation.md). **Implémentée** (cloisonos#46) : `413 payload_too_large` ; plafond posé avant tout routage, API comme interface web, refus sur la seule longueur annoncée, sinon lecture coupée au plafond (`Content-Length` absent ou faux compris) ; session à 4 Kio à l'octet près |
+| — | Décodage strict : JSON seulement (`415 unsupported_media_type` sinon), champ inconnu ou second objet refusés (`400 invalid_body`, champ fautif en `errors[].pointer`) | implémentée ; une seule fonction de décodage (`decodeBody`), point d'accroche du validateur strict d'ADR-0041 |
+| A32.17 (erreurs) | Erreurs RFC 9457 : `application/problem+json`, `{type: "about:blank", title, status, detail, code, errors?}` ; `code` stable ; `errors[]` : `pointer` (champ du corps, `#/transport`) ou `parameter` (chemin ou requête), avec `detail` ; `WWW-Authenticate`, `Allow`, `Retry-After` conservés | **implémentée** (cloisonos#46), codes ci-dessous ; `type` à `about:blank` (le `code` départage) : choix à confirmer, des URI de type par code restent possibles avec la spécification OpenAPI (cloisonos#45) |
 | — | En-têtes de sécurité : HSTS, `nosniff`, `no-referrer`, COOP et CORP `same-origin` ; sous l'API : CSP fermée | implémentée |
 | — | Interface web : CSP sans `unsafe-inline` ni `unsafe-eval` (`default-src 'none'` ; scripts, styles, images et appels de l'origine seulement ; `form-action 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, `require-trusted-types-for 'script'`), `X-Frame-Options: DENY`, `Permissions-Policy` ; fichiers en `no-cache` avec `ETag` | DÉCIDÉ (A33, 2026-12-27, porteur ; code : cloisonos#48) |
-| — | `405` avec `Allow` sur une route connue, `404` sinon | implémentée |
+| — | `405` avec `Allow` sur une route connue, `404` sinon | implémentée (RFC 9457, `Allow` rendu par le routeur : `GET, HEAD`, `DELETE, POST`) |
+
+**Codes stables des erreurs** (implémentés, cloisonos#46, paquet `internal/apiv0`) :
+
+| Statut | `code` | Cas |
+|---|---|---|
+| 400 | `invalid_body` | JSON illisible, vide, champ inconnu, second objet |
+| 400 | `invalid_field` | valeur d'un champ refusée (`transport`) |
+| 400 | `invalid_parameter` | paramètre de requête non admis |
+| 400 | `invalid_reference`, `reserved_name` | désignation illisible ; mot réservé (§ 1) |
+| 401 | `unauthenticated`, `invalid_token`, `authentication_failed` | aucune session ; session inconnue ou expirée ; identifiants refusés (indistinct) |
+| 403 | `csrf_failed` | § 6.1 |
+| 404, 405 | `not_found`, `method_not_allowed` | avec `Allow` pour le `405` |
+| 413, 415 | `payload_too_large`, `unsupported_media_type` | A32.20 ; `application/json` exigé |
+| 429 | `too_many_attempts` | avec `Retry-After` |
+| 503 | `not_initialized`, `auth_unavailable` | appliance non initialisée (avec `Retry-After: 30`) ; `cloison-authd` indisponible |
+
+Exemple :
+
+```http
+HTTP/1.1 503 Service Unavailable
+Content-Type: application/problem+json
+Retry-After: 30
+
+{"type":"about:blank","title":"Service Unavailable","status":503,"detail":"Appliance non initialisée : le compte initial se crée sur la console.","code":"not_initialized"}
+```
+
+Réponses existantes et ADR-0041 (dates RFC 3339 UTC, durées ISO 8601, binaire en base64url, racine objet) : les réponses touchées par cloisonos#46 sont conformes ; aucune ne rend de durée ni de binaire dans son corps (`expires_at`, `time`, `resolved_at` : dates RFC 3339 UTC ; `Retry-After` reste un en-tête HTTP en secondes).
 | — | Audit de chaque écriture, validations à blanc et refus compris, sans secret | DÉCIDÉ (implémentée pour les sessions) |
 
 ## 5. Documentation (A32.21, A32.22, DÉCIDÉ)
@@ -72,7 +106,7 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 ## 6. Authentification (A32.23, DÉCIDÉ)
 | Mode | Statut |
 |---|---|
-| **Session humaine** : `POST /api/v0/session` (compte local + TOTP ou code de secours), jeton `Bearer` de 15 min (60 min au plus), seule son empreinte SHA-256 est gardée ; groupe `cloison-admin` seulement, compte initial refusé (ADR-0018). Échecs indistincts, délai plancher de 1,5 s, 10 échecs par 5 min par origine et par compte, `429` avec `Retry-After` | implémentée (préfixe à adapter) |
+| **Session humaine** : `POST /api/v0/session` (compte local + TOTP ou code de secours), jeton `Bearer` de 15 min (60 min au plus), seule son empreinte SHA-256 est gardée ; groupe `cloison-admin` seulement, compte initial refusé (ADR-0018). Échecs indistincts, délai plancher de 1,5 s, 10 échecs par 5 min par origine et par compte, `429` avec `Retry-After` | implémentée |
 | **Session de l'interface web** : même route, transport `cookie` (§ 6.1) | DÉCIDÉ (A33, 2026-12-27, porteur ; code : cloisonos#48) |
 | **Automates** (Terraform, Ansible) : certificat client mTLS de 24 h au plus, émis à un compte de service par l'intermédiaire « identités » | DÉCIDÉ |
 | **`cloison-init`** : par le socket local, avec une identité valable jusqu'à la fin de l'initialisation ; mêmes routes et mêmes validations que les autres clients | DÉCIDÉ |
@@ -92,25 +126,27 @@ L'interface web a besoin d'une session que ses scripts ne peuvent pas lire. Elle
 
 Le compte initial reste refusé quel que soit le transport (groupe `cloison-admin` seulement). Hors de cet arbitrage : un contrôle supplémentaire de `Sec-Fetch-Site` (non retenu à ce stade) et le sort de ce transport quand SSO et passkeys arriveront (cloisonos#11).
 
-## 7. Routes implémentées (à adapter : préfixe, erreurs)
-| Méthode et chemin actuels | Cible | Rôle | Réponse |
-|---|---|---|---|
-| `POST /v0/session` | `/api/v0/session` | ouvre une session : `{user, password, code, transport?}` (§ 6.1, A33) | `201` `{token, expires_at, second_factor, recovery_codes_left?}` ; `401` indistinct ; `429` ; `503` si `cloison-authd` est indisponible. Transport `cookie` (A33) : `Set-Cookie`, et `csrf_token` à la place de `token` |
-| `DELETE /v0/session` | `/api/v0/session` | ferme la session | `204`. Par cookie (A33) : `X-CSRF-Token` exigé (`403` sinon), cookie effacé |
-| `GET /v0/whoami` | `/api/v0/whoami` | identité de la session | `200` `{user, second_factor, recovery_codes_left?, expires_at}`  ; par cookie (A33) : `csrf_token` en plus |
-| `GET /v0/status` | `/api/v0/status` | état de l'appliance ; **revu par A38.2** (ci-dessous) | `200` `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}}` |
-| `GET /v0/automatic` | `/api/v0/enclaves/automatic` | tous les objets automatiques (ADR-0034) | `200` `{parents: [...]}` |
-| `GET /v0/enclaves/{enclave}/automatic` | `/api/v0/enclaves/{enclave}/automatic` | ceux d'une Enclave | `200`, `404` |
-| `GET /v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel | `200`, `404` |
-| `GET /` | inchangé | interface web, CSP stricte. PROPOSÉ (cloisonos#22) : fichiers embarqués dans `cloison-apid` ; `/` rend la page, les autres chemins (`/css/…`, `/js/…`, `/img/…`) sont ceux des fichiers, à l'octet près ; ni liste de répertoire ni redirection | `200`, `304` (`ETag`) ; `404` ; `405` hors `GET` et `HEAD` |
+## 7. Routes implémentées (conformes à la révision A32, cloisonos#46)
+Erreurs au format RFC 9457 (§ 4) sur toutes ces routes. L'ancien chemin est **retiré sans alias** (`404`).
 
-**Appliance non initialisée** (B29, cloisonos#17, DÉCIDÉ le 2026-12-27) : tant que le compte initial n'est pas créé sur la console (marqueur `/var/db/cloison-console/initialized` absent ou douteux), **toute requête**, route inconnue et `GET /` compris, reçoit `503` `{error: "not_initialized", message}` avec `Retry-After: 30`, avant tout traitement : `cloison-authd` n'est jamais interrogé, aucune session ne s'ouvre. L'API s'ouvre d'elle-même dès que la console pose le marqueur, sans redémarrage. Cible : erreur RFC 9457, `code: not_initialized`. Les clients (CLI, provider, collection, essai lab#10) doivent distinguer ce `503` de celui de `POST /v0/session` (`cloison-authd` indisponible) par ce code.
+| Méthode et chemin | Ancien chemin (retiré) | Rôle | Réponse |
+|---|---|---|---|
+| `POST /api/v0/session` | `/v0/session` | ouvre une session : `{user, password, code, transport?}` (§ 6.1, A33) | `201` `{token, expires_at, second_factor, recovery_codes_left?}` ; `401` indistinct ; `429` ; `503 auth_unavailable` si `cloison-authd` est indisponible ; `400`, `413` (4 Kio), `415`. Transport `cookie` (A33) : `Set-Cookie`, et `csrf_token` à la place de `token` |
+| `DELETE /api/v0/session` | `/v0/session` | ferme la session | `204`. Par cookie (A33) : `X-CSRF-Token` exigé (`403` sinon), cookie effacé |
+| `GET /api/v0/whoami` | `/v0/whoami` | identité de la session | `200` `{user, second_factor, recovery_codes_left?, expires_at}`  ; par cookie (A33) : `csrf_token` en plus |
+| `GET /api/v0/status` | `/v0/status` | état de l'appliance ; **revu par A38.2** (ci-dessous) | `200` `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}}` |
+| `GET /api/v0/enclaves/automatic` | `/v0/automatic` | tous les objets automatiques (ADR-0034) | `200` `{parents: [...]}` |
+| `GET /api/v0/enclaves/{enclave}/automatic` | `/v0/enclaves/{enclave}/automatic` | ceux d'une Enclave, désignée par nom, UUID ou identifiant (§ 1) | `200`, `400` (`invalid_reference`, `reserved_name`), `404` |
+| `GET /api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel, même désignation | `200`, `400`, `404` |
+| `GET /` | — (inchangé) | interface web, CSP stricte. PROPOSÉ (cloisonos#22) : fichiers embarqués dans `cloison-apid` ; `/` rend la page, les autres chemins (`/css/…`, `/js/…`, `/img/…`) sont ceux des fichiers, à l'octet près ; ni liste de répertoire ni redirection | `200`, `304` (`ETag`) ; `404` ; `405` hors `GET` et `HEAD` |
+
+**Appliance non initialisée** (B29, cloisonos#17, DÉCIDÉ le 2026-12-27) : tant que le compte initial n'est pas créé sur la console (marqueur `/var/db/cloison-console/initialized` absent ou douteux), **toute requête**, route inconnue et `GET /` compris, reçoit `503` avec `Retry-After: 30`, avant tout traitement : `cloison-authd` n'est jamais interrogé, aucune session ne s'ouvre. L'API s'ouvre d'elle-même dès que la console pose le marqueur, sans redémarrage. Erreur RFC 9457, `code: not_initialized` (**implémentée**, cloisonos#46). Les clients (CLI, provider, collection, essai lab#10) distinguent ce `503` de celui de `POST /api/v0/session` (`cloison-authd` indisponible, `code: auth_unavailable`) par ce code. Seule exception d'ordre : un corps annoncé au-delà du plafond absolu (A32.20) reçoit `413` avant ce contrôle.
 
 **Amendement DÉCIDÉ (A37, 2026-12-27, porteur, cloisonos#48)** : les fichiers statiques de l'interface web (`GET /` et ses fichiers) restent servis quand l'appliance n'est pas initialisée ; toutes les routes de l'API gardent le `503`. Ces fichiers sont publics, identiques pour tous et sans donnée ; les servir n'atteint ni `cloison-authd` ni aucune route. L'interface peut ainsi afficher « Appliance non initialisée : créez le compte initial sur la console », distinct de l'API indisponible, ce qu'elle ne peut pas faire si sa propre page reçoit le `503`.
 
-Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id, uuid, name}, any, peers: [{name, addresses, resolved_at, next_resolution_at, failures, stale}], objects: [{kind: "alias"|"rule", name, description, anchor, managed_by, managed_by_id, read_only, entries?}]}`. Désignation actuelle : identifiant numérique ou UUID ; le nom et l'UUID court sont à ajouter.
+Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id, uuid, name}, any, peers: [{name, addresses, resolved_at, next_resolution_at, failures, stale}], objects: [{kind: "alias"|"rule", name, description, anchor, managed_by, managed_by_id, read_only, entries?}]}`. Désignation : nom, UUID (forme longue ou courte) ou identifiant numérique (**implémentée**, § 1).
 
-**Clients actuels** : CLI (cloisonos#34), interface web minimale (cloisonos#22 : connexion et page d'état, par le transport `cookie`), tests de bout en bout (cloisonos#35).
+**Clients actuels**, adaptés par cloisonos#46 : CLI (cloisonos#34, `internal/apiclient` : chemins de `internal/apiv0`, lecture RFC 9457 par `code`), interface web minimale (cloisonos#22 : `js/api.js`, chemin de base `/api/v0` en un seul endroit, lecture RFC 9457, `not_initialized`), tests de bout en bout (cloisonos#35), essai du banc (`bin/essai-image`, lab).
 
 **Route d'état revue (A38.2, DÉCIDÉ 2026-12-27, porteur)**
 - **Sans authentification** : état de santé minimal, l'« état global », pour les sondes des passerelles et des répartiteurs de charge et pour l'observabilité : `{"status": "healthy", "name": "<nom court>", "components": {"dns": "healthy", "ntp": "healthy", …}}`. Le nom court seulement, jamais le FQDN ni le port : il dit sur quel nœud une requête est arrivée.
@@ -169,6 +205,8 @@ Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point
 |---|---|---|---|---|---|
 | session | `login`, `logout`, `whoami` | connexion | — | — (mTLS) | — (mTLS) |
 | session : transport `cookie`, `X-CSRF-Token` (§ 6.1, A33) | aucun impact : `bearer` reste le défaut, la CLI n'envoie ni champ ni en-tête de plus, et `Authorization` l'emporte sur le cookie | connexion, déconnexion, rechargement (`whoami` rend `csrf_token`) ; seul client de ce transport | non concerné : socket local | non concerné : authentification mTLS, sans session | non concerné : authentification mTLS, sans session |
+| révision A32 : préfixe `/api/v0/`, erreurs RFC 9457, tailles, désignation (cloisonos#46) | adaptée (`internal/apiclient` : chemins de `internal/apiv0`, erreurs lues par `code`, `not_initialized` distinct) ; désignation par nom et UUID court à reprendre dans les commandes à venir (`tunnel …`) | adaptée (`js/api.js` : `BASE = '/api/v0'`, lecture RFC 9457, `not_initialized`) | n'appelle pas encore l'API (déclaration en attente, aucune route de déclaration) ; noms de `cloison:` alignés sur § 1 | non concerné aujourd'hui : dépôt pas encore créé ; contrat à suivre à sa création (préfixe, `code` des erreurs, désignation par UUID) | non concerné aujourd'hui : dépôt pas encore créé ; même contrat (désignation par nom ou par UUID) |
+| objets automatiques : `enclaves/automatic`, par Enclave, par tunnel (§ 7) | aucune commande encore : vue à ajouter avec `tunnel …` | aucune vue encore : règles automatiques en lecture seule dans le détail d'un tunnel (ADR-0039) | non concerné : vue en lecture seule, dérivée des tunnels | non concerné : vue dérivée de la ressource `cloisonos_tunnel`, rien à gérer | non concerné dans le MVP : lecture possible plus tard par le module `info` |
 | `GET /` et fichiers de l'interface (§ 7) | aucun impact : la CLI n'appelle que les routes de l'API | l'interface elle-même ; affiche « appliance non initialisée » sur `503 not_initialized` (A37, DÉCIDÉ) | non concerné | non concerné : fichiers statiques, pas une ressource de l'API | non concerné : fichiers statiques, pas une ressource de l'API |
 | status | `status` | page d'état | — | source de données `cloisonos_status` | module `info` |
 | enclaves | `enclave list` | liste | `enclaves` | source de données | module `info` |
