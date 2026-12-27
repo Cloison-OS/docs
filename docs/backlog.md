@@ -59,7 +59,7 @@ Priorités indicatives (P1 = prochain).
 ## P5 — Modules
 - [ ] WAF (HAProxy + Coraza + CrowdSec).
 - [ ] DNS, DHCP, NTP (choix d'implémentation).
-- [ ] VPN d'accès distant IKEv2 (RFC 4739, EAP-RADIUS privacyIDEA, PIV).
+- [ ] VPN d'accès distant IKEv2 : certificat à clé non exportable (TPM, PIV) puis TOTP en EAP-GTC par PAM local (RFC 4739), anti-Evil Twin, connecteurs du second facteur modulaires (ADR-0019, révision du 2026-12-27) ; RADIUS (NPS, FreeRADIUS) : cible future à discuter.
 - [ ] Clients nomades **Android** et **Linux**, avec IKEv2 sur TCP (RFC 9329) comme le client Windows (ADR-0033, ADR-0039).
 - [ ] Plafond de débit paramétrable par tunnel nomade, défaut 20 Mbit/s en réception et 10 Mbit/s en envoi, après stabilisation du VPN (ADR-0034).
 - [x] Générateur des règles automatiques par tunnel : ancres pf, alias en lecture seule, mode ANY limité, Port Forward, sonde (ADR-0034 ; cloisonos#32, 2026-12-24). Calcul seul ; limites du mode ANY à mesurer sur le banc.

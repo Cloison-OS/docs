@@ -1,6 +1,6 @@
 # ADR-0033 — Client nomade Windows : cœur strongSwan, Wintun, interface légère
 
-- **Statut** : architecture (piste « strongSwan ») et authentification par certificat pour démarrer **DÉCIDÉ** (2026-12-21, porteur) ; réalisation et estimation **PROPOSÉ** ; interface et distribution, phase zéro et cible v1, **DÉCIDÉ** (2026-12-22, porteur), mécanisme de signature de l'archive **PROPOSÉ** ; méthode d'authentification cible **OUVERT** (seconde partie) ; **révision du 2026-12-23** (nom « CloisonOS VPN », interface de phase zéro, profils, DNS du tunnel, performances) **DÉCIDÉ**, réalisations validées en VM par le porteur
+- **Statut** : architecture (piste « strongSwan ») et authentification par certificat pour démarrer **DÉCIDÉ** (2026-12-21, porteur) ; réalisation et estimation **PROPOSÉ** ; interface et distribution, phase zéro et cible v1, **DÉCIDÉ** (2026-12-22, porteur), mécanisme de signature de l'archive **PROPOSÉ** ; méthode d'authentification cible **OUVERT** (seconde partie) ; **révision du 2026-12-23** (nom « CloisonOS VPN », interface de phase zéro, profils, DNS du tunnel, performances) **DÉCIDÉ**, réalisations validées en VM par le porteur ; méthode cible (certificat à clé non exportable puis TOTP en EAP-GTC par PAM local) et règles anti-Evil Twin **DÉCIDÉ** (2026-12-27, porteur)
 - **Liens** : [ADR-0019](ADR-0019-remote-access-vpn.md) (VPN nomade, exigences du client), [ADR-0009](ADR-0009-crypto-policy.md) (RFC 7427, méthode 1 refusée), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (mini-PKI), [ADR-0022](ADR-0022-tooling-names.md) (noms), [étude strongSwan / Libreswan](../history/2026-12-21-ikev2-strongswan-libreswan.md)
 
 ## Contexte
@@ -142,10 +142,18 @@ Décisions prises pendant les essais de la v0.0.1 dans la VM Hyper-V du banc, fa
 - le MSI ne redémarre jamais le poste de lui-même (`REBOOT=ReallySuppress`) ;
 - le raccourci porte l'icône CloisonOS.
 
-## Seconde partie : méthode d'authentification cible (OUVERT)
+## Seconde partie : méthode d'authentification cible (tranchée le 2026-12-27, voir la révision en fin de document)
 Le certificat seul ne constitue qu'un facteur (possession). Options à arbitrer :
 1. **Certificat sur carte à puce ou clé PIV, avec code PIN.** Deux facteurs, sans infrastructure de plus.
 2. **Certificat puis EAP avec TOTP** (RFC 4739), par RADIUS. C'est la cible proposée dans l'ADR-0019.
 3. **Certificat de courte durée** délivré par la mini-PKI (ADR-0026) après une connexion forte (OIDC avec passkey ou TOTP), avec une clé générée dans la puce TPM du poste. C'est résistant à l'hameçonnage, sans saisie à chaque connexion.
 
 Écartés : mot de passe seul ; EAP-MSCHAPv2 (MD4, DES, ADR-0009).
+
+## Révision du 2026-12-27 : méthode d'authentification cible et anti-Evil Twin (porteur)
+DÉCIDÉ (2026-12-27, porteur ; détail dans ADR-0019, révision du même jour).
+
+1. **Méthode cible** : option 2 retenue sous cette forme : certificat à clé non exportable (TPM ou PIV), puis TOTP en EAP-GTC (RFC 4739), vérifié par la pile PAM locale de l'appliance, **sans RADIUS**. Les options 1 (PIV avec PIN) et 3 (certificat court après OIDC) restent compatibles : la clé PIV porte le certificat de l'option retenue ; l'option 3 est une cible à plus long terme.
+2. **Client** : il épingle la racine de l'appliance, l'intermédiaire « services » et l'identité attendue de la passerelle, lus dans le profil (cloisonos#41) ; il refuse toute autre autorité ; il ne propose jamais d'EAP seul ni de PSK ; il demande le code TOTP dans l'interface au moment de l'EAP-GTC.
+3. **À vérifier sur le banc** : que la construction de strongSwan du client embarque `eap-gtc` et l'authentification multiple, et que la saisie du code passe par l'interface légère sans l'écrire sur disque.
+4. **Calendrier** : à confirmer par le porteur (certificat seul pour le MVP, décidé le 2026-12-21, ou second facteur dès le MVP).
