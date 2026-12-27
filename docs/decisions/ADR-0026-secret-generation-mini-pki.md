@@ -95,4 +95,24 @@ DÉCIDÉ (2026-12-27, porteur) ; remplace le point 8 de la révision du 2026-12-
 4. **Clients nomades : émission sur CSR uniquement** ; l'appliance ne génère pas de clé pour un client (ADR-0039, A34.9).
 5. **Connecteurs externes modulaires** : le support des PKI et des coffres externes passe par des connecteurs derrière une interface stable de `cloison-secretd`. Ajouter une solution externe, c'est ajouter un connecteur, sans modifier le socle (scellement, autorité émettrice, API). Même règle pour les secrets (ADR-0015, révision du 2026-12-27).
 6. **Seule cible externe officiellement supportée pour l'instant : OpenBao.** Les autres (HashiCorp Vault, AD CS, etc.) restent possibles par connecteur, sans support officiel.
-7. **OUVERT** : structure de la chaîne interne. Aujourd'hui, la mini-PKI a deux niveaux (racine, puis intermédiaires « services », « identités » et « déverrouillage », qui émettent directement). Faut-il un troisième niveau interne (racine, intermédiaire, puis autorité émettrice), pour que la chaîne ait la même forme avec ou sans autorité externe ?
+7. **Structure de la chaîne interne** : tranchée le jour même, voir la révision suivante (A36).
+
+## Révision du 2026-12-27 : chaîne à trois niveaux, autorités émettrices (A36)
+Principe **DÉCIDÉ** (2026-12-27, porteur) ; répartition des autorités émettrices **PROPOSÉ** (arbitrage délégué par le porteur, à confirmer).
+
+1. **Trois niveaux** (DÉCIDÉ) : racine (Tier 1), intermédiaires (Tier 2), autorités émettrices (Tier 3). L'intermédiaire porte la politique (contraintes de noms, usages) ; l'autorité émettrice est **l'interface joignable par l'API**, qui signe sur CSR.
+2. **Pas de Tier 3 systématique** (DÉCIDÉ) : un intermédiaire dont les certificats ne sont jamais demandés par CSR à travers l'API émet lui-même ; seuls ceux qui signent sur CSR reçoivent une ou plusieurs autorités émettrices.
+3. **Répartition** (PROPOSÉ) :
+
+   | Intermédiaire (Tier 2) | Autorité émettrice (Tier 3) | Émet | Raison |
+   |---|---|---|---|
+   | **services** | aucune | lui-même : certificats serveurs de l'appliance (API, IKEv2, portail), certificat du nœud pour son pair | demandes internes seulement, jamais sur CSR externe ; les certificats publics passent par ACME |
+   | **déverrouillage** | aucune | lui-même : certificat du point de déverrouillage (30 jours) | interne, aucun CSR externe |
+   | **identités** | **nomades** | certificats des clients nomades, 1 an, sur CSR ; liste de révocation obligatoire | CSR par l'API (interface web, CLI) |
+   | **identités** | **automates** | certificats mTLS des comptes de service, 24 h au plus, sur CSR ; pas de liste de révocation (durée courte) | CSR par l'API (Terraform, Ansible) |
+
+   Deux autorités émettrices sous « identités » plutôt qu'une : `cloison-ikev2d` ne fait confiance qu'à « nomades » et l'API (mTLS) qu'à « automates ». Un certificat d'automate ne peut donc pas ouvrir de tunnel, ni un certificat nomade appeler l'API. La liste de révocation ne couvre que les nomades, et la compromission d'une autorité émettrice ne touche que sa population.
+4. **Contraintes de chemin** (PROPOSÉ) : racine sans limite de longueur de chemin ou `pathLenConstraint` 2 ; « identités » `pathLenConstraint` 1 ; « services », « déverrouillage » et autorités émettrices `pathLenConstraint` 0. Les contraintes de noms de l'intermédiaire valent pour ses autorités émettrices.
+5. **Durées** (PROPOSÉ) : racine 10 ans (inchangé) ; intermédiaires 5 ans ; autorités émettrices 2 ans, renouvelées au dernier tiers avec la même clé (révision du 2026-12-26, point 1). Un certificat nomade d'un an reste ainsi toujours dans la validité de son autorité émettrice (révision du 2026-12-26, point 6).
+6. **Autorité externe** : elle signe l'intermédiaire ; l'appliance garde ses autorités émettrices (révision précédente, points 1 et 2). La chaîne a la même forme avec ou sans autorité externe.
+7. **Mise en œuvre** : reprise de `internal/pki` (cloisonos) et de la confiance de `cloison-ikev2d` et de l'API ; ticket à ouvrir après confirmation.
