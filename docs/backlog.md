@@ -49,6 +49,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] Connecteurs modulaires des PKI et coffres externes dans `cloison-secretd`, OpenBao seule cible officielle (ADR-0015, ADR-0026, révisions du 2026-12-27).
 - [ ] Provider OpenTofu ; intégration AWX/Squest.
 - [ ] Référentiel d'audit BP-028 + Lynis, rapports.
+- [ ] Base de connaissances : applications TOTP compatibles SHA-256 (Aegis, Stratum, Bitwarden, Proton, Yubico Authenticator avec une clé OATH, pas une clé FIDO2 seule comme la YubiKey Bio, FreeOTP ; état 01/2027) et incompatibles (Microsoft Authenticator, Google Authenticator) ; identifiants communs aux instances d'une même image (README Ansible, « Limites connues »).
 - [ ] Site (GitHub Pages, VitePress) : section **« Base de connaissances »**. Elle reprend les limites connues de chaque composant, classées en **voulu** (choix de sécurité : suites ANSSI, RFC 7427, pas d'IKEv1…), **natif** (composant tiers ou protocole : débit borné par charon sous Windows, TCP dans TCP…) ou **défaut connu** (avec son ticket). L'utilisateur final peut ainsi distinguer un vrai défaut de ce qui est voulu ou indépendant de CloisonOS. Source initiale : section « Limites connues » du README de client-windows (client-windows#15).
 - [ ] (Faible priorité, P4) Outillage de construction des listes GéoIP et réputation : sources communautaires recompilées, paquets signés et versionnés (ADR-0035).
 
