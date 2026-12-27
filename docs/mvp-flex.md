@@ -13,7 +13,7 @@ Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42)
 6. **Jalon intermédiaire** : qcow2 de banc à la fin de J0, sans Enclaves ni VPN, non publié, pour éprouver la construction et le premier démarrage.
 
 ## Révision du 2026-12-27 : interface web minimale dans le MVP (porteur)
-DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows**. Périmètre de l'interface : **PROPOSÉ** (jalon J4c), à confirmer.
+DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows** ; le provider Terraform/OpenTofu et la collection Ansible y restent en v0.x expérimentale (J4b). Périmètre de l'interface : **PROPOSÉ** (jalon J4c), à confirmer.
 
 ## J0 — Image qcow2 générique
 | Tâche | Taille | Ticket |
@@ -66,6 +66,8 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 
 Ils n'utilisent que les routes du [référentiel](architecture/api-routes.md) ([ADR-0038](decisions/ADR-0038-api-reference-contract-first.md)).
 
+**Statut (DÉCIDÉ 2026-12-27, porteur)** : provider et collection en **v0.x expérimentale**, distribués seulement en **pré-versions GitHub signées** (même chaîne de signature que le client Windows et l'image) ; pas de publication sur le Terraform Registry ni sur Ansible Galaxy avant l'API `v1` (ADR-0038 : `v0` instable).
+
 ## J4c — Interface web minimale (PROPOSÉ, après les routes de J1, J2 et J4)
 Servie par l'API, sans ressource externe, sous CSP stricte, selon [ADR-0039](decisions/ADR-0039-web-interface.md) (mise en page hybride, mobile, densité réglable). Elle n'utilise que les routes du MVP.
 
@@ -81,7 +83,7 @@ Hors J4c : journaux d'audit (route après le MVP), métriques par Alloy (ADR-004
 ## J5 — Validation et pré-version
 | Tâche | Taille | Ticket |
 |---|---|---|
-| Banc de bout en bout : qcow2 neuf, `cloison-init`, compte initial à la console, site à site avec `ike0`, nomade Windows (UDP 4500, TCP 443), ping et DNS, parcours de l'interface web dans un navigateur sans interface | M | [lab#11](https://github.com/Cloison-OS/lab/issues/11) |
+| Banc de bout en bout : qcow2 neuf, `cloison-init`, compte initial à la console, site à site avec `ike0`, nomade Windows (UDP 4500, TCP 443), ping et DNS, parcours de l'interface web dans un navigateur sans interface, tunnel déclaré par Terraform puis vu par Ansible, la CLI et l'interface web | M | [lab#11](https://github.com/Cloison-OS/lab/issues/11) |
 | Contrôles : BP-028, Lynis, sans interpréteur, sans SSH | M | [build#29](https://github.com/Cloison-OS/build/issues/29) |
 | Client nomade Windows v0.0.1 (version finale signée), profil importé depuis l'appliance, TCP et UDP | P | [client-windows#6](https://github.com/Cloison-OS/client-windows/issues/6) |
 | Guide d'installation et de premier démarrage | P | [docs#80](https://github.com/Cloison-OS/docs/issues/80) |
