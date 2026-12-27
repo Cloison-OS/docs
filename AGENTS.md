@@ -48,6 +48,9 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Classes d'adresses par interface** (ADR-0037) : premier niveau de filtrage, avant tout autre ; groupes de RFC activables (RFC une par une en paramètres avancés) ; macro-groupes Private Networks, Public Networks, Bogon Networks, Extended considered public addresses, Extended considered private addresses.
 - **L'API est le référentiel parent** (ADR-0038) : CLI, web, console, `cloison-init`, provider Terraform/OpenTofu et collection Ansible n'utilisent que ses routes. **Toute évolution d'une intégration met d'abord à jour le [référentiel des routes](docs/architecture/api-routes.md)**, puis l'API, puis les clients ; une PR qui touche une route sans le référentiel est incomplète.
 - **Client nomade Windows, « CloisonOS VPN »** (ADR-0033) : cœur **strongSwan** (service Windows), ESP en espace utilisateur avec **Wintun**, **interface légère** ; TCP par `cloison-ikev2-tcpd` en mode client ; authentification par **certificat** pour démarrer, méthode cible à arbitrer ; interface de phase zéro en **PowerShell avec WPF**, installée sous `Program Files`, distribuée depuis les versions GitHub en **`.msi`** et **`.zip`** dès la v0.0.1 (CI GitHub), signature vérifiée avant toute installation, clé hors CI (jamais `irm | iex`, `TEMP` ni SFX 7-Zip) ; v1 compilée, MSI complet ; révision du 2026-12-23 : interface refondue (thèmes, étapes, Paramètres), profils fournis par la passerelle, importés ou supprimés par l'interface avec élévation, seul le nom affiché (`label`) libre ; DNS du tunnel appliqué par le service (interface Wintun + NRPT, DNS partagé) ; zone par défaut `cloison.internal` (`.local` rejeté) ; cible 20 à 100 Mbit/s, 1 Gbit/s au plus, limite native : charon sous Windows.
+- **Interface web** (ADR-0039) : navigation latérale et cartes de détail, mobile cible réelle, densité réglable ; règles automatiques en lecture seule parmi les règles de l'utilisateur ; clients nomades sur CSR seulement ; export JSON seulement.
+- **Métriques** (ADR-0040) : une seule chaîne, l'agent **Alloy** de l'appliance (`127.0.0.1:12345`) ; l'API relaie, Alloy n'est jamais joint directement.
+- **PKI et coffres externes** (ADR-0015, ADR-0026, révisions du 2026-12-27) : l'appliance reste toujours l'**autorité émettrice** (Tier 3) ; connecteurs **modulaires**, sans toucher au socle ; **OpenBao** seule cible externe officielle.
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 
@@ -97,7 +100,7 @@ AGENTS.md            ce fichier
 docs/glossary.md
 docs/brand/          kit de logo, couleurs, typographie
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model, api-routes
-docs/decisions/      ADR-0001 … ADR-0038 + index
+docs/decisions/      ADR-0001 … ADR-0040 + index
 docs/open-questions.md
 docs/backlog.md
 docs/mvp-flex.md     ligne du MVP Flex (jalons J0 à J5, tickets)

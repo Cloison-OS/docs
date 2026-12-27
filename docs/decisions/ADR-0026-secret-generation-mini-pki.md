@@ -67,7 +67,7 @@ Elle prime sur le § 4 là où il diffère. Tous les points sont DÉCIDÉ.
 8. **PKI externe**, trois modes :
    1. autonome, par défaut, livré en premier ;
    2. intermédiaires de l'appliance signés par la PKI de l'entreprise (OpenBao, Vault, AD CS), qui fournit alors la racine : prévu dès la conception ;
-   3. émission entièrement déléguée au moteur PKI d'OpenBao ou de Vault : cible.
+   3. émission entièrement déléguée au moteur PKI d'OpenBao ou de Vault : cible. **Abandonné** le 2026-12-27 (voir la révision de ce jour).
 9. **Certificats publics** par un client ACME (Let's Encrypt ou le point ACME d'OpenBao) ; la mini-PKI n'en émet jamais. Hors du premier lot.
 10. **Emplacement** : dans `cloison-secretd`, sans service supplémentaire. Seule l'API demande une émission, par le socket ; les Certificates Administrators en décident.
 11. **Dépendance** : le scellement de la clé de l'autorité repose sur A3 (schéma de clés) et A4 (scellement en standalone), à arbitrer avant la mise en œuvre.
@@ -85,3 +85,14 @@ Choix de mise en œuvre validés ; tous DÉCIDÉ.
 8. Sans nom fourni, le certificat de l'API est émis pour `api.cloison.internal`.
 9. La racine est aussi écrite dans le répertoire de données de l'API (`root.crt`), pour sa distribution.
 10. L'API sert la chaîne complète, racine comprise, pour que la CLI puisse obtenir la racine à partir de son empreinte (ADR-0018, révision du 2026-12-26).
+
+## Révision du 2026-12-27 : autorité émettrice, connecteurs externes modulaires (porteur)
+DÉCIDÉ (2026-12-27, porteur) ; remplace le point 8 de la révision du 2026-12-25 (trois modes de PKI externe).
+
+1. **L'appliance reste toujours l'autorité émettrice** (Tier 3, *issuing CA*) : c'est elle qui signe les certificats de l'appliance, des automates et des clients nomades, quelle que soit la PKI de rattachement.
+2. **Rattachement** : par défaut à son intermédiaire **interne** (mini-PKI) ; en option, à une **autorité externe** qui signe alors l'autorité émettrice de l'appliance et fournit la chaîne jusqu'à sa racine.
+3. Le mode « émission entièrement déléguée au moteur PKI externe » (ancien mode 3) est **abandonné** : l'émission ne quitte jamais l'appliance.
+4. **Clients nomades : émission sur CSR uniquement** ; l'appliance ne génère pas de clé pour un client (ADR-0039, A34.9).
+5. **Connecteurs externes modulaires** : le support des PKI et des coffres externes passe par des connecteurs derrière une interface stable de `cloison-secretd`. Ajouter une solution externe, c'est ajouter un connecteur, sans modifier le socle (scellement, autorité émettrice, API). Même règle pour les secrets (ADR-0015, révision du 2026-12-27).
+6. **Seule cible externe officiellement supportée pour l'instant : OpenBao.** Les autres (HashiCorp Vault, AD CS, etc.) restent possibles par connecteur, sans support officiel.
+7. **OUVERT** : structure de la chaîne interne. Aujourd'hui, la mini-PKI a deux niveaux (racine, puis intermédiaires « services », « identités » et « déverrouillage », qui émettent directement). Faut-il un troisième niveau interne (racine, intermédiaire, puis autorité émettrice), pour que la chaîne ait la même forme avec ou sans autorité externe ?
