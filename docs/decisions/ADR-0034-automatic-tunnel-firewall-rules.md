@@ -28,6 +28,7 @@ Un tunnel IPsec a besoin d'ouvertures sur la couche **chiffrée** : IKE, ESP ou 
    - côté relais TCP, ses propres plafonds s'ajoutent : par origine IPv4 ou par /64 IPv6, délai d'inactivité (helpers#9).
 
    Le mode ANY est refusé pour un tunnel de site à site : il n'est autorisé qu'aux terminaisons nomades, et il est marqué comme tel dans l'audit.
+   **Aucune PSK en mode ANY** (DÉCIDÉ, 2026-12-27, porteur) : une terminaison dont le champ `remote` vaut `*` n'accepte que l'authentification par certificat ; la déclaration avec `authentication: psk` est refusée. La règle vaut par elle-même, indépendamment du rôle, et tiendrait si le mode ANY s'ouvrait un jour à d'autres rôles (ADR-0019, règles anti-Evil Twin).
 4. **Pairs désignés par un nom DNS** : l'API résout le nom par le résolveur de la plateforme (ADR-0031) et met la table à jour à chaque expiration du TTL. Toute mise à jour est journalisée, en IPv4 et en IPv6.
 5. **Sortant** : la passerelle peut initier vers le pair. L'ancre contient donc aussi un `pass out` vers l'alias, avec les mêmes protocoles et ports, en `keep state`.
 6. **Port Forward** : une règle `rdr` du port choisi vers 4500 sur l'adresse de terminaison, plus l'ouverture du port choisi. Le port 4500 reste ouvert.
