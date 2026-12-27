@@ -148,6 +148,8 @@ Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point
 | Ressource | CLI | Web | `cloison-init` (`cloison:`) | Terraform/OpenTofu | Ansible |
 |---|---|---|---|---|---|
 | session | `login`, `logout`, `whoami` | connexion | — | — (mTLS) | — (mTLS) |
+| session : transport `cookie`, `X-CSRF-Token` (§ 6.1, A33) | aucun impact : `bearer` reste le défaut, la CLI n'envoie ni champ ni en-tête de plus, et `Authorization` l'emporte sur le cookie | connexion, déconnexion, rechargement (`whoami` rend `csrf_token`) ; seul client de ce transport | non concerné : socket local | non concerné : authentification mTLS, sans session | non concerné : authentification mTLS, sans session |
+| `GET /` et fichiers de l'interface (§ 7) | aucun impact : la CLI n'appelle que les routes de l'API | l'interface elle-même ; affiche « appliance non initialisée » sur `503 not_initialized` (A37, PROPOSÉ) | non concerné | non concerné : fichiers statiques, pas une ressource de l'API | non concerné : fichiers statiques, pas une ressource de l'API |
 | status | `status` | page d'état | — | source de données `cloisonos_status` | module `info` |
 | enclaves | `enclave list` | liste | `enclaves` | source de données | module `info` |
 | interfaces | `interface list` | vue dédiée et interfaces de chaque Enclave (ADR-0039) | sélecteurs | source de données | module `info` |
