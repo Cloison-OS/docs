@@ -1,16 +1,19 @@
 # MVP Flex : premier qcow2 testable de bout en bout
 
-Arbitré par le porteur le 2026-12-26. Objectif : un premier qcow2 **CloisonOS Flex** testable qui démontre la vision de bout en bout. L'image est initialisée par `cloison-init`, administrée par la CLI et l'API, cloisonnée en Enclaves, filtrée par pf et porte un VPN IPsec site à site et nomade.
+Arbitré par le porteur le 2026-12-26. Objectif : un premier qcow2 **CloisonOS Flex** testable qui démontre la vision de bout en bout. L'image est initialisée par `cloison-init` et la console, administrée par l'API, la CLI et une interface web minimale, cloisonnée en Enclaves, filtrée par pf et porte un VPN IPsec site à site et nomade.
 
 Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42). Tailles relatives : P petit, M moyen, G gros.
 
 ## Arbitrages (2026-12-26)
 1. **Enclaves dans le MVP**, en version minimale (J2) : les reporter obligerait à refaire les scripts rc, le placement de l'API et le pare-feu.
-2. **Administration par la CLI et l'API seulement** : ni interface web ni console TUI dans le MVP.
+2. **Administration par l'API, la CLI et une interface web minimale** ; pas de console TUI dans le MVP. ~~Ni interface web ni console TUI~~ : **révisé le 2026-12-27** (porteur), voir ci-dessous.
 3. **Premier démarrage par `cloison-init`** (version minimale, [ADR-0014](decisions/ADR-0014-cloison-init.md)) plutôt que par la console seule : il démontre l'initialisation déclarative, namespace `cloison:` compris. Le compte initial reste créé à la console (B29), jamais par cloud-init.
 4. **Cibles** : qcow2 pour QEMU d'abord, vhdx pour Hyper-V par conversion. L'import chez Scaleway vient après le MVP.
 5. **VPN** : site à site et nomade, le client Windows étant validé.
 6. **Jalon intermédiaire** : qcow2 de banc à la fin de J0, sans Enclaves ni VPN, non publié, pour éprouver la construction et le premier démarrage.
+
+## Révision du 2026-12-27 : interface web minimale dans le MVP (porteur)
+DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows**. Périmètre de l'interface : **PROPOSÉ** (jalon J4c), à confirmer.
 
 ## J0 — Image qcow2 générique
 | Tâche | Taille | Ticket |
@@ -63,16 +66,29 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 
 Ils n'utilisent que les routes du [référentiel](architecture/api-routes.md) ([ADR-0038](decisions/ADR-0038-api-reference-contract-first.md)).
 
+## J4c — Interface web minimale (PROPOSÉ, après les routes de J1, J2 et J4)
+Servie par l'API, sans ressource externe, sous CSP stricte, selon [ADR-0039](decisions/ADR-0039-web-interface.md) (mise en page hybride, mobile, densité réglable). Elle n'utilise que les routes du MVP.
+
+| Tâche | Taille | Ticket |
+|---|---|---|
+| Socle : connexion (session par cookie, A33), appliance non initialisée, page d'état, navigation latérale, barre d'état, mobile, densité | M | [cloisonos#22](https://github.com/Cloison-OS/cloisonos/issues/22) (cloisonos#48) |
+| Enclaves et interfaces en lecture : interfaces de chaque Enclave, vue dédiée de toutes les interfaces, route par défaut | P | à ouvrir |
+| Tunnels : liste, détail (état IKE_SA et CHILD_SA, pairs résolus), règles automatiques en lecture seule ; déclaration et suppression avec validation à blanc (`dry_run`) et confirmation par le nom | M | à ouvrir |
+| Clients nomades : liste, émission sur CSR, téléchargement du profil Windows, révocation avec motif facultatif | M | à ouvrir |
+
+Hors J4c : journaux d'audit (route après le MVP), métriques par Alloy (ADR-0040), Perimeters, comptes et rôles.
+
 ## J5 — Validation et pré-version
 | Tâche | Taille | Ticket |
 |---|---|---|
-| Banc de bout en bout : qcow2 neuf, `cloison-init`, site à site avec `ike0`, nomade Windows (UDP 4500, TCP 443), ping et DNS | M | [lab#11](https://github.com/Cloison-OS/lab/issues/11) |
+| Banc de bout en bout : qcow2 neuf, `cloison-init`, compte initial à la console, site à site avec `ike0`, nomade Windows (UDP 4500, TCP 443), ping et DNS, parcours de l'interface web dans un navigateur sans interface | M | [lab#11](https://github.com/Cloison-OS/lab/issues/11) |
 | Contrôles : BP-028, Lynis, sans interpréteur, sans SSH | M | [build#29](https://github.com/Cloison-OS/build/issues/29) |
+| Client nomade Windows v0.0.1 (version finale signée), profil importé depuis l'appliance, TCP et UDP | P | [client-windows#6](https://github.com/Cloison-OS/client-windows/issues/6) |
 | Guide d'installation et de premier démarrage | P | [docs#80](https://github.com/Cloison-OS/docs/issues/80) |
 | Pré-version `v0.0.1-rc.1` de l'image, après validation du porteur | P | [build#30](https://github.com/Cloison-OS/build/issues/30) |
 
 ## Chemin critique
-J0 et J1 avancent en parallèle. J2 conditionne J3 et J4. J4b suit J4 (routes des tunnels) et cloisonos#46. J5 vient en dernier.
+J0 et J1 avancent en parallèle. J2 conditionne J3 et J4. J4b suit J4 (routes des tunnels) et cloisonos#46 ; J4c suit les routes de J1, J2 et J4, son socle avance en parallèle. J5 vient en dernier.
 
 ## Hors MVP
-Locked, poudriere, interface web, console TUI, BGP/BIRD, GéoIP et réputation, dépôts, WAF, multi-AZ, OpenBao, données chiffrées par ZFS, datasources HTTP de `cloison-init`.
+Locked, poudriere, interface web au-delà de J4c, console TUI, BGP/BIRD, GéoIP et réputation, dépôts, WAF, multi-AZ, OpenBao, données chiffrées par ZFS, datasources HTTP de `cloison-init`.

@@ -43,7 +43,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] `cloison-secretd` : protocole socket, politique par Enclave, cache scellé, rotation 2 slots ; reprend du premier lot de la mini-PKI le `mlock` de la KEK, le dataset dédié et la rotation à chaque version de l'OS (ADR-0015, mise en œuvre du 2026-12-26).
 - [ ] Console fermée TUI.
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
-- [ ] Interface web selon ADR-0039 : mise en page hybride, mobile, densité réglable, vues Enclaves, interfaces, tunnels, nomades, journaux (cloisonos#48, cloisonos#22).
+- [ ] Interface web minimale du MVP (jalon J4c, 2026-12-27), puis interface complète selon ADR-0039 : mise en page hybride, mobile, densité réglable, vues Enclaves, interfaces, tunnels, nomades, journaux (cloisonos#48, cloisonos#22).
 - [ ] Route d'audit `GET /api/v0/audit` dans le référentiel puis l'API (ADR-0039, A34.11).
 - [ ] Métriques par l'agent Alloy, API en mandataire (ADR-0040) ; validation d'Alloy comme dépendance.
 - [ ] Connecteurs modulaires des PKI et coffres externes dans `cloison-secretd`, OpenBao seule cible officielle (ADR-0015, ADR-0026, révisions du 2026-12-27).
