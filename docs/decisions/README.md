@@ -44,6 +44,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0038](ADR-0038-api-reference-contract-first.md) | L'API, référentiel parent de toutes les intégrations : le contrat d'abord, référentiel des routes (2026-12-26) | DÉCIDÉ (révision A32 arbitrée le 2026-12-26 ; 2026-12-27 : déclaration, impact web et CLI, prise en charge Terraform et Ansible pour chaque route) |
 | [0039](ADR-0039-web-interface.md) | Interface web : mise en page hybride (navigation latérale, cartes de détail), mobile, densité réglable, vues, confirmations, export JSON (2026-12-27) | DÉCIDÉ (A34 ; session par cookie A33, 2026-12-27) ; pile propre sans framework, état de santé, densité, exposition (A38, 2026-12-27) DÉCIDÉ ; route d'état et cache DÉCIDÉ |
 | [0040](ADR-0040-metrics-alloy.md) | Métriques de l'appliance par l'agent Alloy, l'API en mandataire (2026-12-27) | Principe DÉCIDÉ ; mise en œuvre PROPOSÉ (A35) |
+| [0041](ADR-0041-strict-json-validation.md) | Validation stricte du JSON reçu par l'API : I-JSON, clés en double et champs inconnus refusés, types stricts, re-sérialisation, plafond de 2 Mio (2026-12-27) | DÉCIDÉ (A40, 2026-12-27), base64url, RFC 3339 et ISO 8601 compris |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).
