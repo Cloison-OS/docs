@@ -33,6 +33,7 @@ Priorités indicatives (P1 = prochain).
 
 ## P4 — Plateforme
 - [ ] API Go (si validé) : RBAC par Enclave, audit, versions de config, export Git signé.
+- [ ] Validation stricte du JSON reçu par l'API (ADR-0041) : point d'entrée unique, I-JSON, schémas par route, re-sérialisation, corpus d'attaques et fuzzing.
 - [ ] Spécification OpenAPI 3.1 de l'API dans `cloisonos` et test de conformité en CI des routes enregistrées (ADR-0038).
 - [ ] Mise en conformité de l'API existante avec la révision A32 : préfixe `/api/v0/`, erreurs RFC 9457, `/api/v0/enclaves/automatic`, désignation par nom et UUID court, tailles des corps (ADR-0038).
 - [ ] CLI `cloison`.

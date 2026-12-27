@@ -51,6 +51,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Interface web** (ADR-0039) : navigation latérale et cartes de détail, mobile cible réelle, densité réglable ; règles automatiques en lecture seule parmi les règles de l'utilisateur ; clients nomades sur CSR seulement ; export JSON seulement.
 - **Métriques** (ADR-0040) : une seule chaîne, l'agent **Alloy** de l'appliance (`127.0.0.1:12345`) ; l'API relaie, Alloy n'est jamais joint directement.
 - **PKI et coffres externes** (ADR-0015, ADR-0026, révisions du 2026-12-27) : l'appliance reste toujours l'**autorité émettrice** (Tier 3) ; connecteurs **modulaires**, sans toucher au socle ; **OpenBao** seule cible externe officielle.
+- **JSON strict** (ADR-0041) : tout corps JSON est lu borné (plafond absolu de 2 Mio), analysé en I-JSON (UTF-8 seul, pas d'octet nul, entiers sûrs, aucune extension), clés en double et champs inconnus refusés, types stricts, validé par le schéma de la route, puis re-sérialisé avant le gestionnaire ; aucun code, langage ni requête n'est jamais interprété.
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 
@@ -100,7 +101,7 @@ AGENTS.md            ce fichier
 docs/glossary.md
 docs/brand/          kit de logo, couleurs, typographie
 docs/architecture/   overview, object-model, routing, ipsec-interop, security-model, api-routes
-docs/decisions/      ADR-0001 … ADR-0040 + index
+docs/decisions/      ADR-0001 … ADR-0041 + index
 docs/open-questions.md
 docs/backlog.md
 docs/mvp-flex.md     ligne du MVP Flex (jalons J0 à J5, tickets)
