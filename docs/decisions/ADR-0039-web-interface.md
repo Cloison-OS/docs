@@ -16,7 +16,7 @@ Le premier jet de l'interface web (cloisonos#48, ticket cloisonos#22) couvre la 
 7. **Règles automatiques** : affichées comme les règles de l'utilisateur, dans les mêmes listes, mais **en lecture seule**. Elles se distinguent visuellement, et toutes les règles, automatiques comprises, se filtrent et se trient par type et par catégorie.
 8. **Confirmations** :
    - suppression d'un objet : saisie de son nom ;
-   - opération groupée (`X-Force-Delete`, `X-Force-Create`), si l'utilisateur en a les droits : une case à cocher.
+   - opération groupée (`CloisonOS-API-Force-Delete`, `CloisonOS-API-Force-Create`), si l'utilisateur en a les droits : une case à cocher.
 9. **Clients nomades : CSR uniquement**. L'interface ne propose pas de générer une clé sur l'appliance. L'appliance tient le rôle d'**autorité émettrice** (Tier 3) ; voir la révision du 2026-12-27 d'[ADR-0026](ADR-0026-secret-generation-mini-pki.md).
 10. **Révocation d'un client nomade** : sans motif obligatoire ; un champ de motif facultatif, de 255 caractères au plus, est proposé et gardé à l'audit.
 11. **Journaux d'audit** : une route d'audit est à ajouter au référentiel avant toute vue (ADR-0038) ; proposée : `GET /api/v0/audit`.
@@ -29,7 +29,7 @@ Le premier jet de l'interface web (cloisonos#48, ticket cloisonos#22) couvre la 
 - Prototypes de référence : galerie locale du porteur du 2026-12-27 (données fictives), non versionnée.
 
 ## Révision du 2026-12-27 : session par cookie (A33, porteur)
-1. **Session de l'interface web par cookie** (DÉCIDÉ) : champ `transport` (`bearer` par défaut, `cookie`) sur la route de session commune, cookie `__Host-cloison-session` (`Secure`, `HttpOnly`, `SameSite=Strict`, durée de la session), jeton anti-CSRF dérivé du jeton de session et exigé par `X-CSRF-Token` pour toute écriture par cookie ; le jeton Bearer de la CLI ne change pas. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md), § 6.1.
+1. **Session de l'interface web par cookie** (DÉCIDÉ) : champ `transport` (`bearer` par défaut, `cookie`) sur la route de session commune, cookie `__Host-cloison-session` (`Secure`, `HttpOnly`, `SameSite=Strict`, durée de la session), jeton anti-CSRF dérivé du jeton de session et exigé par `CloisonOS-API-CSRF-Token` pour toute écriture par cookie ; le jeton Bearer de la CLI ne change pas. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md), § 6.1.
 2. **Pile technique** : tranchée, voir la révision suivante (A38.1).
 3. **Appliance non initialisée** (DÉCIDÉ, A37) : les fichiers statiques de l'interface restent servis pour qu'elle l'affiche ; les routes de l'API gardent le `503 not_initialized` (référentiel, § 7).
 4. **Prototype v2 validé** par le porteur (2026-12-27) : mise en page hybride, barre d'état, densité réglable, tiroir mobile, écran « appliance non initialisée », tels que livrés par cloisonos#48.
