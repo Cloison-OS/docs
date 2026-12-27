@@ -41,3 +41,13 @@ DÉCIDÉ (2026-12-27, porteur).
 1. **Chaque livraison de l'API**, pendant les essais, est accompagnée d'un **jeu de scripts d'attaque typiques par route** : sécurité (JSON strict, ADR-0041 ; authentification ; session web et CSRF ; chemins et méthodes ; TLS et en-têtes), **limites de débit** (`429`, `Retry-After`, délai plancher) et **robustesse** (tailles, rafales, connexions simultanées, disponibilité après chaque famille). Outil commun du banc : `bin/attaque-api` (Cloison-OS/lab#19).
 2. Une PR qui ajoute ou modifie une route ajoute ses cas au jeu, au même titre que le référentiel, l'impact web et CLI, Terraform et Ansible (révision précédente).
 3. **Bannissements croissants** (principe DÉCIDÉ, mise en œuvre après le MVP, cloisonos#67) : pas encore de bannissement automatique ; à terme, les tentatives frauduleuses sur le service web aboutissent à des bannissements de durée croissante par récidive. L'architecture ne doit pas l'empêcher : chaque refus significatif est journalisé avec une cause stable.
+
+## Révision du 2026-12-27 : découverte, versions, documentation (porteur, A41, A42)
+DÉCIDÉ (2026-12-27, porteur) ; détail dans le [référentiel des routes](../architecture/api-routes.md), § 2 bis et § 5.2.
+
+1. **Pas de redirection** sur la surface de l'API, sauf `GET /api` d'un navigateur en Flex, vers la documentation en ligne.
+2. **Découverte** : `/api` et `/api/v0` répondent selon que la requête est authentifiée ou non (`404`, `401`, ou la liste des versions et des routes enfants) ; `400` sur une version de forme invalide, `404` sur une version inconnue ; `405` et `406` sur toute route.
+3. **Versions** : la majeure dans le chemin (obligatoire) ; **révisions mensuelles** par l'en-tête `X-API-Version: AAAA-MM`.
+4. **Documentation de l'API en ligne seulement** (website#9), jamais embarquée dans l'appliance ; rendu écrit pour le projet.
+5. **Casse** : sensible par défaut, exceptions au cas par cas.
+6. PROPOSÉ : `Deprecation` et `Sunset` (RFC 9745, RFC 8594) pour les montées de version ; version hors de `Accept`.

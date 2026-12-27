@@ -45,6 +45,26 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | A32.8 | Collections au pluriel, hiérarchie calquée sur le modèle objet ; appels globaux portés par la collection (`/api/v0/enclaves/automatic`). `automatic` est une vue en lecture seule, pas une collection | DÉCIDÉ |
 | — | TLS 1.3 seulement, terminé par l'API dans `system` ; relais L4 dans `mgmt`, en-tête PROXY v2 (ADR-0025 § 5) | implémentée |
 
+## 2 bis. Découverte, versions et négociation (DÉCIDÉ 2026-12-27, porteur, A42)
+**Pas de redirection** sur la surface de l'API : elle ouvre la porte à des contournements. Seule exception, Flex : voir le point 6.
+
+| Requête | Sans authentification | Avec authentification |
+|---|---|---|
+| `GET /api` | `404` (rien n'est révélé) | `200` : versions disponibles et leurs révisions |
+| `GET /api/v0` | `401` avec `WWW-Authenticate` (RFC 9110) | `200` : routes enfants disponibles, avec un lien vers `openapi.json` |
+| `/api/vX` de forme invalide (`/api/vfoo`) | `400 invalid_version` | `400 invalid_version` |
+| `/api/vX` de forme valide mais inconnue (`/api/v7`) | `404` | `404 version_not_found` |
+| méthode non permise, quelle que soit la route | `405` avec `Allow` | `405` avec `Allow` |
+| `Accept` non supporté, quelle que soit la route | `406` | `406` |
+
+1. **Version courte obligatoire** dans le chemin : la majeure (`v0`, puis `v1`, `v2`…), qui désigne la dernière révision de cette version.
+2. **Révisions mensuelles** : une révision précise se demande par l'en-tête **`X-API-Version: AAAA-MM`** (par exemple `2026-04`), en complément de la version courte ; ordre ISO 8601, triable. Sans en-tête : dernière révision ; révision inconnue : `400 invalid_version`. La réponse renvoie toujours la révision servie dans `X-API-Version`. Nom choisi par alignement avec `X-Force-Create` et `X-Force-Delete`, et pour ne rien révéler de la technologie (RFC 6648 déconseille le préfixe `X-` ; écart assumé).
+3. **`Accept`** : `application/json`, `application/problem+json` et `*/*` ; tout autre type : `406` (problem+json).
+4. **Dépréciation** (PROPOSÉ, à valider) : en-têtes `Deprecation` (RFC 9745) et `Sunset` (RFC 8594), avec `Link` (`rel="deprecation"`, `rel="sunset"`) vers la page de migration de la base de connaissances, pour accompagner les montées de version à partir de `v1` (rien n'est déprécié en `v0`).
+5. **Version dans `Accept`** (PROPOSÉ, à valider) : non retenue (type fournisseur `vnd.<marque>` qui révélerait la technologie, réponses authentifiées en `no-store`, complexité avec `problem+json` et `406`, clients d'automatisation) ; `Vary: X-API-Version` sur les réponses cachables.
+6. **Flex** (forme PROPOSÉE, à confirmer) : `GET /api` venu d'un navigateur (`Accept: text/html`) est redirigé vers la documentation en ligne de la version servie ; les clients JSON gardent le comportement de Locked ci-dessus. Seule redirection admise, propre à Flex.
+7. **Casse** : par défaut, les valeurs sont **sensibles à la casse** ; exceptions au cas par cas, justifiées dans ce référentiel (UUID insensibles à la casse en entrée, déjà décidé). Les énumérations des corps JSON sont sensibles à la casse.
+
 ## 3. Méthodes (A32.9 à A32.13, DÉCIDÉ)
 | Méthode | Sur | Effet |
 |---|---|---|
@@ -114,9 +134,9 @@ Réponses existantes et ADR-0041 (dates RFC 3339 UTC, durées ISO 8601, binaire 
   - contenu : routes du § 7 sous `/api/v0/`, désignation (nom, UUID long ou court, identifiant, motifs et mots réservés), corps stricts (`additionalProperties: false`, dates `date-time`), erreurs RFC 9457 (schéma `Problem`, une variante par `code` avec son `type` et son statut, `errors[]`, `max_bytes`), en-têtes `Retry-After`, `WWW-Authenticate`, `Allow`, `Set-Cookie`, sécurité (jeton Bearer ; cookie `__Host-cloison-session` avec `X-CSRF-Token` sur les méthodes non sûres ; mTLS déclaré, pas encore accepté), tailles des corps et en-têtes d'opération groupée. L'interface web (`GET /` et ses fichiers) reste **hors** de la spécification ;
   - test de conformité (CI) : fichier identique à celui que produit le générateur ; document OpenAPI 3.1 valide (contrôle structurel écrit pour le projet) ; routes enregistrées et routes de la spécification identiques ; codes, `type` et statuts identiques à ceux du code ; toute réponse rendue par les tests déclarée pour sa route.
   - **La spécification fait foi pour les schémas** (champs, types, contraintes) ; ce référentiel, pour les statuts, les arbitrages et la correspondance avec les clients (ADR-0038).
-- Interface de documentation (Swagger UI, ou une équivalente plus légère comme Redoc ou Scalar) **servie par l'API**, à `/api/docs`, en fichiers statiques vendorisés, sans CDN, sous CSP stricte, **compilée en Flex seulement**. Caddy n'est nécessaire nulle part : le WAF repose sur HAProxy, Coraza et CrowdSec. Compatibilité de l'outil avec une CSP sans contenu en ligne : à vérifier. **Non intégrée** : choix de l'outil à arbitrer (ci-dessous).
+- ~~Interface de documentation servie par l'API, à `/api/docs`~~ → **remplacé** le 2026-12-27 (§ 5.2) : documentation en ligne seulement. Ancien texte : en fichiers statiques vendorisés, sans CDN, sous CSP stricte, **compilée en Flex seulement**. Caddy n'est nécessaire nulle part : le WAF repose sur HAProxy, Coraza et CrowdSec. Compatibilité de l'outil avec une CSP sans contenu en ligne : à vérifier. **Non intégrée** : choix de l'outil à arbitrer (ci-dessous).
 
-### 5.1 Interface de documentation : évaluation (PROPOSÉ, cloisonos#45, 2026-12-27)
+### 5.1 Interface de documentation : évaluation (cloisonos#45, 2026-12-27) — **tranché**, voir 5.2
 Critères : la CSP de l'interface web (A33 : `script-src 'self'`, `style-src 'self'`, sans `unsafe-inline` ni `unsafe-eval`, `require-trusted-types-for 'script'`), fichiers vendorisés sans CDN ni police externe, taille, licence, dépendances transitives (ADR-0013 : chaque dépendance admise au cas par cas), maintenance, et la décision « aucun framework externe » de l'interface web (ADR-0039). Constats tirés de la documentation et des tickets des projets, **à confirmer sur pièce** avant tout choix (essai sous la CSP réelle, en mode `report-only`).
 
 | Outil | CSP stricte | Trusted Types | Taille, licence | Dépendances, maintenance | Hors ligne |
@@ -132,6 +152,11 @@ Critères : la CSP de l'interface web (A33 : `script-src 'self'`, `style-src 'se
 1. Outil : rendu minimal (recommandé), ou outil tiers avec un écart de CSP limité à `/api/docs` (à décrire et justifier).
 2. **Chemin** : tout `/api/…` relève de l'API, sous CSP fermée (`default-src 'none'`) et en `no-store` (A32.6) ; une page à `/api/docs` y ferait exception. PROPOSÉ : servir l'interface de documentation **avec l'interface web**, sous sa CSP (par exemple `/docs/api`, Flex seulement), la spécification restant lue par la page à `/api/v0/openapi.json` avec la session par cookie ; ou garder `/api/docs` comme seule exception déclarée.
 3. Accès : page statique publique comme le reste de l'interface (la spécification, elle, exige une session), ou page servie seulement après connexion.
+
+### 5.2 Décision (DÉCIDÉ 2026-12-27, porteur, A41)
+1. **Aucune interface de documentation dans l'appliance**, ni en Flex ni en Locked : pas de `/api/docs` ni de `/docs/api`. La documentation de l'API est **en ligne**, sur le site (`https://cloison-os.fr`), en pages générées depuis la spécification de chaque version publiée, en lecture seule (Cloison-OS/website#9).
+2. **Rendu écrit pour le projet**, avec notre propre bibliothèque de composants, sans outil tiers (Swagger UI, Redoc, Scalar écartés), comme pour l'interface web (ADR-0039).
+3. **Flex** : `GET /api` venu d'un navigateur est redirigé vers cette documentation en ligne, pour la version servie ; c'est une distinction de Flex par rapport à Locked (§ 2 bis, forme à confirmer).
 
 ## 6. Authentification (A32.23, DÉCIDÉ)
 | Mode | Statut |

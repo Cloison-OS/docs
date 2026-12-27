@@ -103,3 +103,11 @@ Avec `ExposeAuthInfo yes`, sshd transmet à la session le certificat utilisé (v
 - Nouveau composant : moteur de décision partagé ; module PAM `account` ; autorité SSH dans `cloison-secretd`.
 - ADR-0027 : comptes de service par certificats plutôt que par clés dans `authorized_keys`.
 - ADR-0016 : les droits RBAC deviennent conditionnels (source, canal, jour, heure).
+
+## Révision du 2026-12-27 : droit d'exclusion de certains blocages (porteur)
+Principe **DÉCIDÉ** (2026-12-27, porteur) ; mise en œuvre **après** la gestion des comptes, groupes, comptes de service, politiques et ACL réseau, quand l'API contrôlera les droits à chaque appel.
+
+1. Un **droit explicite** (nom PROPOSÉ : `exempt.lockout.origin`), attachable à une politique conditionnée par des sources (CIDR), permet à ces sources d'**échapper au blocage par origine** (limite des échecs de connexion, ADR-0018) et, à terme, aux bannissements croissants (cloisonos#67). Il n'existe jamais en réglage global.
+2. Il **ne contourne jamais** : la limite par compte, la validation stricte des corps (ADR-0041 : tailles, `Content-Type`, schéma), le CSRF, le TLS, ni l'authentification elle-même. Un automate obsolète reste refusé sur un appel non conforme ; il ne verrouille simplement plus le reste de son réseau.
+3. **Traçable et auditable** : durée de validité obligatoire ; chaque requête qui en bénéficie est journalisée avec l'identifiant de la politique ; le droit apparaît dans l'audit des politiques.
+4. Le recours en cas de blocage reste la **console** (ADR-0029).
