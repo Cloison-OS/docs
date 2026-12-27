@@ -47,3 +47,9 @@ Elle prime sur la décision là où elle diffère. Tous les points sont DÉCIDÉ
 11. **Attribution des interfaces** écrite dans `/var/db/cloison-init/interfaces.json`, format versionné, consommé par le jalon Enclaves et réinscriptible par la console. Format préliminaire, à réviser (PROPOSÉ).
 12. **Journal des commandes** : par défaut, le texte des commandes n'est jamais journalisé (rang, code de sortie et durée seulement). À terme, un réglage laissé à l'utilisateur final permettra un suivi détaillé des actions, à la manière d'un enregistrement de session pour les RSSI et les SIEM (PROPOSÉ).
 13. **Fuzz court en CI** de l'analyseur ; `finalize` refuse de retirer nuageinit si `cloison-init` est absent.
+
+## Révision du 2026-12-27 : nom d'hôte (porteur)
+DÉCIDÉ (2026-12-27, porteur).
+
+1. **Nom d'hôte par défaut** : `cloisonos`, quand le datasource n'en donne pas ou en donne un refusé ; un nom fourni par le datasource reste prioritaire.
+2. **31 caractères au plus, sans domaine** : le nom d'hôte est un nom court, comme les noms d'objets de l'API (A32) ; le domaine est une information gérée à part. Un nom plus long est refusé, avec repli sur `cloisonos` et un événement d'audit.

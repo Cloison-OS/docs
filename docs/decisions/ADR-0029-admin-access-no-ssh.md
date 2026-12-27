@@ -67,3 +67,10 @@ Ils couvrent la perte de l'heure et la perte du terminal TOTP. La RFC 6238 ne le
 - **ADR-0010, ADR-0018** : lignes SSH mises à jour.
 - **Propositions** : A25, A26 et A28 caduques ; B24 (signatures SSH post-quantiques) sans objet.
 - **Dépôt `build`** : `finalize` retire sshd de l'image ; `ssh_totp` limité au banc ; brancher `pam_cloison_totp` sur `login` ; générer les codes de secours dans `cloison-totp`.
+
+## Révision du 2026-12-27 : enrôlement TOTP à la console (porteur)
+DÉCIDÉ (2026-12-27, porteur).
+
+1. **SHA-256 seul à l'enrôlement** : `cloison-totp` ne propose plus SHA-512. Le code est tronqué à 6 chiffres : SHA-512 n'apporte rien à la sécurité, la protection tient au secret de 256 bits et au refus du rejeu ; il allongeait le QR code au-delà de 80 × 24. `pam_cloison_totp` vérifie toujours une graine SHA-512 déjà enrôlée.
+2. **QR code en couleurs ANSI imposées** : rendu par défaut en demi-blocs Unicode avec couleurs imposées (équivalent du mode `ANSIUTF8` de `qrencode`, réécrit sans dépendance), modules sombres sur fond noir, clairs en blanc vif, marge claire comprise. Il se lit quel que soit le thème du terminal et tient en 45 × 23 sur une console 80 × 24. Recours : grands blocs ANSI sans Unicode si l'écran est assez grand, puis la graine en base32.
+3. **Libellé du QR code** : `CloisonOS:<compte>@<nom d'hôte court>`, jamais le FQDN ; il distingue les appliances dans l'application d'authentification.
