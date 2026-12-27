@@ -1,6 +1,6 @@
 # ADR-0019 — VPN d'accès distant : IKEv2, pas de VPN SSL
 
-- **Statut** : pas de VPN SSL **DÉCIDÉ** ; implémentation (strongSwan durci, `cloison-ikev2d`), transport TCP (RFC 9329) en processus Rust séparé, choix TCP ou UDP explicite **DÉCIDÉ** (2026-12-21, porteur) ; chaîne d'authentification **PROPOSÉ**
+- **Statut** : pas de VPN SSL **DÉCIDÉ** ; implémentation (strongSwan durci, `cloison-ikev2d`), transport TCP (RFC 9329) en processus Rust séparé, choix TCP ou UDP explicite **DÉCIDÉ** (2026-12-21, porteur) ; chaîne d'authentification des nomades et règles anti-Evil Twin **DÉCIDÉ** (2026-12-27, porteur)
 - **Liens** : [security-model.md §5](../architecture/security-model.md), [ADR-0009](ADR-0009-crypto-policy.md) (cryptographie), [ADR-0022](ADR-0022-tooling-names.md) (noms `cloison-*`), [étude comparative strongSwan / Libreswan](../history/2026-12-21-ikev2-strongswan-libreswan.md)
 
 ## Orientation
@@ -33,7 +33,7 @@ Base de la décision : [étude comparative du 2026-12-21](../history/2026-12-21-
 
 ## Proposé
 - Authentification multiple **RFC 4739** : certificat machine/utilisateur puis EAP utilisateur dans le même échange. Le client natif Windows ne la gère pas ; FortiClient est à vérifier.
-- TOTP : **EAP-RADIUS** (EAP-GTC/TTLS) vers **privacyIDEA** (ou FreeRADIUS).
+- TOTP : ~~EAP-RADIUS vers privacyIDEA~~ → **remplacé** le 2026-12-27 : EAP-GTC vérifié par la pile PAM locale (révision ci-dessous).
 - Clé physique : **PIV/smartcard** (YubiKey, Nitrokey ; PKCS#11) portant le certificat ; FIDO2/WebAuthn absent d'IKE.
 - Cible : certificat sur clé matérielle **+** TOTP via EAP, ou l'un des deux selon le profil. PKI via OpenBAO.
 
@@ -47,3 +47,17 @@ Base de la décision : [étude comparative du 2026-12-21](../history/2026-12-21-
 - Cloison-OS/lab#2 : banc strongSwan (UDP) face à FortiClient 7.4.3, mode configuration et authentification.
 - Cloison-OS/helpers#5 : `cloison-ikev2-tcpd` (Rust, RFC 9329).
 - Cloison-OS/build#22 : `cloison-ikev2d`, strongSwan recompilé et durci (macro-tâche build#20).
+
+## Révision du 2026-12-27 : authentification des nomades, anti-Evil Twin (porteur)
+DÉCIDÉ (2026-12-27, porteur).
+
+1. **Règles anti-Evil Twin** (fausse passerelle) :
+   1. **racine et identité de la passerelle épinglées** dans le profil du nomade : la racine de l'appliance, l'intermédiaire « services » et l'identité attendue (nom ou adresse dans le certificat de la passerelle). Toute autre autorité est refusée, même publique ;
+   2. **aucune clé partagée (PSK)** pour un tunnel nomade : la déclaration est refusée ;
+   3. **jamais d'EAP seul** (RFC 5998) : la passerelle s'authentifie toujours par certificat avant tout EAP, donc un second facteur ne part jamais vers un imposteur.
+2. **Méthode cible** : **certificat à clé non exportable** (puce TPM du poste ou carte PIV), puis **TOTP en EAP-GTC**, dans le même échange (authentification multiple, RFC 4739). Le code est vérifié **localement par la pile PAM de l'appliance** (`pam_cloison_totp`, l'enrôlement de la console, ADR-0029), sans serveur externe.
+3. **RADIUS non planifié** : il sert surtout en local, sur des équipements physiques, rarement dans le cloud. Une intégration RADIUS (Windows Server NPS, très utilisé en IKEv2/EAP, ou FreeRADIUS) reste une **cible future, à discuter avant validation**.
+4. **Intégration modulaire pensée dès le départ** : la vérification du second facteur passe par une interface de **connecteurs**, comme pour la PKI et les coffres externes (ADR-0026 et ADR-0015, révisions du 2026-12-27). Le connecteur local (PAM) est le seul livré ; un connecteur RADIUS ou autre s'ajoutera sans recoder le socle (`cloison-ikev2d`, API, profils).
+5. **Modules tiers (RADIUS, OIDC…) : autonomes** (DÉCIDÉ, 2026-12-27, porteur). Un module d'intégration tierce doit couvrir **à lui seul toutes les phases d'authentification au-delà du certificat**, soit le compte et le second facteur. Il ne se combine jamais avec le TOTP local, et chaque module est indépendant des autres. **Seul le module natif de CloisonOS** propose l'authentification et le TOTP par la pile PAM locale.
+6. **Option à plus long terme**, non planifiée : certificat de courte durée émis après une connexion forte par un fournisseur d'identité (OIDC), résistant à l'hameçonnage.
+7. **Calendrier** : MVP Flex au certificat seul ; second facteur dans un MVP « 2 », après validation des premières couches (ADR-0033, révision du même jour).

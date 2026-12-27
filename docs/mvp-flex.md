@@ -93,5 +93,8 @@ Hors J4c : journaux d'audit (route après le MVP), métriques par Alloy (ADR-004
 ## Chemin critique
 J0 et J1 avancent en parallèle. J2 conditionne J3 et J4. J4b suit J4 (routes des tunnels) et cloisonos#46 ; J4c suit les routes de J1, J2 et J4, son socle avance en parallèle. J5 vient en dernier.
 
+## MVP « 2 » (après validation des premières couches)
+Préparé après la validation de l'ensemble des couches du MVP Flex (décision du porteur, 2026-12-27). Premier contenu acté : second facteur des nomades, certificat à clé non exportable puis TOTP en EAP-GTC par PAM local, et règles anti-Evil Twin côté client (ADR-0019, ADR-0033 ; cloisonos#69). Le MVP Flex garde l'authentification des nomades par certificat seul.
+
 ## Hors MVP
 Locked, poudriere, interface web au-delà de J4c, console TUI, BGP/BIRD, GéoIP et réputation, dépôts, WAF, multi-AZ, OpenBao, données chiffrées par ZFS, datasources HTTP de `cloison-init`.
