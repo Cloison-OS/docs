@@ -59,4 +59,4 @@ DÉCIDÉ (2026-12-27, porteur).
 3. **RADIUS non planifié** : il sert surtout en local, sur des équipements physiques, rarement dans le cloud. Une intégration RADIUS (Windows Server NPS, très utilisé en IKEv2/EAP, ou FreeRADIUS) reste une **cible future, à discuter avant validation**.
 4. **Intégration modulaire pensée dès le départ** : la vérification du second facteur passe par une interface de **connecteurs**, comme pour la PKI et les coffres externes (ADR-0026 et ADR-0015, révisions du 2026-12-27). Le connecteur local (PAM) est le seul livré ; un connecteur RADIUS ou autre s'ajoutera sans recoder le socle (`cloison-ikev2d`, API, profils).
 5. **Option à plus long terme**, non planifiée : certificat de courte durée émis après une connexion forte par un fournisseur d'identité (OIDC), résistant à l'hameçonnage.
-6. Calendrier du MVP : voir ADR-0033 (révision du même jour).
+6. **Calendrier** : MVP Flex au certificat seul ; second facteur dans un MVP « 2 », après validation des premières couches (ADR-0033, révision du même jour).
