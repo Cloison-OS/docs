@@ -13,7 +13,7 @@ Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42)
 6. **Jalon intermédiaire** : qcow2 de banc à la fin de J0, sans Enclaves ni VPN, non publié, pour éprouver la construction et le premier démarrage.
 
 ## Révision du 2026-12-27 : interface web minimale dans le MVP (porteur)
-DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows** ; le provider Terraform/OpenTofu et la collection Ansible y restent en v0.x expérimentale (J4b). Périmètre de l'interface : **PROPOSÉ** (jalon J4c), à confirmer.
+DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows** ; le provider Terraform/OpenTofu et la collection Ansible y restent en v0.x expérimentale (J4b). Périmètre de l'interface : jalon J4c, **DÉCIDÉ** le même jour.
 
 ## J0 — Image qcow2 générique
 | Tâche | Taille | Ticket |
@@ -68,15 +68,15 @@ Ils n'utilisent que les routes du [référentiel](architecture/api-routes.md) ([
 
 **Statut (DÉCIDÉ 2026-12-27, porteur)** : provider et collection en **v0.x expérimentale**, distribués seulement en **pré-versions GitHub signées** (même chaîne de signature que le client Windows et l'image) ; pas de publication sur le Terraform Registry ni sur Ansible Galaxy avant l'API `v1` (ADR-0038 : `v0` instable).
 
-## J4c — Interface web minimale (PROPOSÉ, après les routes de J1, J2 et J4)
+## J4c — Interface web minimale (DÉCIDÉ 2026-12-27, après les routes de J1, J2 et J4)
 Servie par l'API, sans ressource externe, sous CSP stricte, selon [ADR-0039](decisions/ADR-0039-web-interface.md) (mise en page hybride, mobile, densité réglable). Elle n'utilise que les routes du MVP.
 
 | Tâche | Taille | Ticket |
 |---|---|---|
 | Socle : connexion (session par cookie, A33), appliance non initialisée, page d'état, navigation latérale, barre d'état, mobile, densité | M | [cloisonos#22](https://github.com/Cloison-OS/cloisonos/issues/22) (cloisonos#48) |
-| Enclaves et interfaces en lecture : interfaces de chaque Enclave, vue dédiée de toutes les interfaces, route par défaut | P | à ouvrir |
-| Tunnels : liste, détail (état IKE_SA et CHILD_SA, pairs résolus), règles automatiques en lecture seule ; déclaration et suppression avec validation à blanc (`dry_run`) et confirmation par le nom | M | à ouvrir |
-| Clients nomades : liste, émission sur CSR, téléchargement du profil Windows, révocation avec motif facultatif | M | à ouvrir |
+| Enclaves et interfaces en lecture : interfaces de chaque Enclave, vue dédiée de toutes les interfaces, route par défaut | P | [cloisonos#54](https://github.com/Cloison-OS/cloisonos/issues/54) |
+| Tunnels : liste, détail (état IKE_SA et CHILD_SA, pairs résolus), règles automatiques en lecture seule ; déclaration et suppression avec validation à blanc (`dry_run`) et confirmation par le nom | M | [cloisonos#55](https://github.com/Cloison-OS/cloisonos/issues/55) |
+| Clients nomades : liste, émission sur CSR, téléchargement du profil Windows, révocation avec motif facultatif | M | [cloisonos#56](https://github.com/Cloison-OS/cloisonos/issues/56) |
 
 Hors J4c : journaux d'audit (route après le MVP), métriques par Alloy (ADR-0040), Perimeters, comptes et rôles.
 
