@@ -53,6 +53,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **Métriques** (ADR-0040) : une seule chaîne, l'agent **Alloy** de l'appliance (`127.0.0.1:12345`) ; l'API relaie, Alloy n'est jamais joint directement.
 - **PKI et coffres externes** (ADR-0015, ADR-0026, révisions du 2026-12-27) : l'appliance reste toujours l'**autorité émettrice** (Tier 3) ; connecteurs **modulaires**, sans toucher au socle ; **OpenBao** seule cible externe officielle.
 - **JSON strict** (ADR-0041) : tout corps JSON est lu borné (plafond absolu de 2 Mio), analysé en I-JSON (UTF-8 seul, pas d'octet nul, entiers sûrs, aucune extension), clés en double et champs inconnus refusés, types stricts, validé par le schéma de la route, puis re-sérialisé avant le gestionnaire ; aucun code, langage ni requête n'est jamais interprété.
+- **En-têtes HTTP** (A43) : standard quand une norme existe ; sinon `CloisonOS-<DOMAINE>-<Nom>` (`CloisonOS-API-*` ; `HTTP`, `ALLOY` réservés), jamais `X-` ; en-têtes `CloisonOS-*` inattendus refusés à l'entrée ; CORS jamais ouvert.
 - **TOTP natif** sur tous les comptes permettant de gérer ou d'accéder à l'appliance, **compte initial compris, console comprise** (aucune exception).
 - Nommage : produit **CloisonOS**, CLI **`cloison`** (sans suffixe `ctl`), démons préfixés **`cloison-`** (ADR-0022, révision du 2026-12-12). AegiX OS est **REMPLACÉ** par CloisonOS (ADR-0023).
 
