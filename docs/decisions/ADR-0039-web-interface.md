@@ -30,6 +30,14 @@ Le premier jet de l'interface web (cloisonos#48, ticket cloisonos#22) couvre la 
 
 ## Révision du 2026-12-27 : session par cookie (A33, porteur)
 1. **Session de l'interface web par cookie** (DÉCIDÉ) : champ `transport` (`bearer` par défaut, `cookie`) sur la route de session commune, cookie `__Host-cloison-session` (`Secure`, `HttpOnly`, `SameSite=Strict`, durée de la session), jeton anti-CSRF dérivé du jeton de session et exigé par `X-CSRF-Token` pour toute écriture par cookie ; le jeton Bearer de la CLI ne change pas. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md), § 6.1.
-2. **Pile technique** : toujours PROPOSÉ (HTML, CSS et modules ES natifs, sans framework ni étape de construction ; cloisonos#48).
+2. **Pile technique** : tranchée, voir la révision suivante (A38.1).
 3. **Appliance non initialisée** (DÉCIDÉ, A37) : les fichiers statiques de l'interface restent servis pour qu'elle l'affiche ; les routes de l'API gardent le `503 not_initialized` (référentiel, § 7).
 4. **Prototype v2 validé** par le porteur (2026-12-27) : mise en page hybride, barre d'état, densité réglable, tiroir mobile, écran « appliance non initialisée », tels que livrés par cloisonos#48.
+
+## Révision du 2026-12-27 : points ouverts de l'interface (A38, porteur)
+1. **Pile technique** (DÉCIDÉ) : **aucun framework externe**, la dépendance serait trop lourde à suivre. CloisonOS écrit sa propre bibliothèque de composants, en HTML, CSS et modules ES natifs, sans étape de construction, sous la CSP stricte.
+2. **Nom d'hôte et état de santé** : la barre affiche le **nom court** de l'appliance, jamais le FQDN ni le port. La route d'état est revue (référentiel des routes, A38.2) : état de santé minimal sans authentification, détail avec authentification.
+3. **Densité par défaut** (DÉCIDÉ) : 16 px ; 14 px au choix de l'utilisateur.
+4. **Interface toujours compilée** (DÉCIDÉ) : c'est un composant clé, pas d'option pour la retirer. Elle peut **ne pas être exposée** : une liste de sources autorisées réduite à `127.0.0.1` la ferme au réseau, et seul `/api` reste joignable.
+5. **Marque** (DÉCIDÉ) : en l'état pour le MVP (icône et nom en texte, police du système) ; un designer UX interviendra dans une version ultérieure.
+6. **Cache des fichiers** (PROPOSÉ, A38.6) : garder la revalidation (`no-cache` avec `ETag`), voir le détail dans la question ouverte.
