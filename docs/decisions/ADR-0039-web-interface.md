@@ -31,4 +31,5 @@ Le premier jet de l'interface web (cloisonos#48, ticket cloisonos#22) couvre la 
 ## Révision du 2026-12-27 : session par cookie (A33, porteur)
 1. **Session de l'interface web par cookie** (DÉCIDÉ) : champ `transport` (`bearer` par défaut, `cookie`) sur la route de session commune, cookie `__Host-cloison-session` (`Secure`, `HttpOnly`, `SameSite=Strict`, durée de la session), jeton anti-CSRF dérivé du jeton de session et exigé par `X-CSRF-Token` pour toute écriture par cookie ; le jeton Bearer de la CLI ne change pas. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md), § 6.1.
 2. **Pile technique** : toujours PROPOSÉ (HTML, CSS et modules ES natifs, sans framework ni étape de construction ; cloisonos#48).
-3. **Appliance non initialisée** (PROPOSÉ, A37) : les fichiers statiques de l'interface restent servis pour qu'elle l'affiche ; les routes de l'API gardent le `503 not_initialized` (référentiel, § 7).
+3. **Appliance non initialisée** (DÉCIDÉ, A37) : les fichiers statiques de l'interface restent servis pour qu'elle l'affiche ; les routes de l'API gardent le `503 not_initialized` (référentiel, § 7).
+4. **Prototype v2 validé** par le porteur (2026-12-27) : mise en page hybride, barre d'état, densité réglable, tiroir mobile, écran « appliance non initialisée », tels que livrés par cloisonos#48.
