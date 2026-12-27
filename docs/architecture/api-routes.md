@@ -82,6 +82,8 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | `GET /v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel | `200`, `404` |
 | `GET /` | inchangé | interface web, CSP stricte | — |
 
+**Appliance non initialisée** (B29, cloisonos#17, PROPOSÉ) : tant que le compte initial n'est pas créé sur la console (marqueur `/var/db/cloison-console/initialized` absent ou douteux), **toute requête**, route inconnue et `GET /` compris, reçoit `503` `{error: "not_initialized", message}` avec `Retry-After: 30`, avant tout traitement : `cloison-authd` n'est jamais interrogé, aucune session ne s'ouvre. L'API s'ouvre d'elle-même dès que la console pose le marqueur, sans redémarrage. Cible : erreur RFC 9457, `code: not_initialized`. Les clients (CLI, provider, collection, essai lab#10) doivent distinguer ce `503` de celui de `POST /v0/session` (`cloison-authd` indisponible) par ce code.
+
 Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id, uuid, name}, any, peers: [{name, addresses, resolved_at, next_resolution_at, failures, stale}], objects: [{kind: "alias"|"rule", name, description, anchor, managed_by, managed_by_id, read_only, entries?}]}`. Désignation actuelle : identifiant numérique ou UUID ; le nom et l'UUID court sont à ajouter.
 
 **Clients actuels** : CLI (cloisonos#34), interface web minimale (cloisonos#22), tests de bout en bout (cloisonos#35).
