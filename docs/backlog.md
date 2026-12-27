@@ -43,6 +43,10 @@ Priorités indicatives (P1 = prochain).
 - [ ] `cloison-secretd` : protocole socket, politique par Enclave, cache scellé, rotation 2 slots ; reprend du premier lot de la mini-PKI le `mlock` de la KEK, le dataset dédié et la rotation à chaque version de l'OS (ADR-0015, mise en œuvre du 2026-12-26).
 - [ ] Console fermée TUI.
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
+- [ ] Interface web selon ADR-0039 : mise en page hybride, mobile, densité réglable, vues Enclaves, interfaces, tunnels, nomades, journaux (cloisonos#48, cloisonos#22).
+- [ ] Route d'audit `GET /api/v0/audit` dans le référentiel puis l'API (ADR-0039, A34.11).
+- [ ] Métriques par l'agent Alloy, API en mandataire (ADR-0040) ; validation d'Alloy comme dépendance.
+- [ ] Connecteurs modulaires des PKI et coffres externes dans `cloison-secretd`, OpenBao seule cible officielle (ADR-0015, ADR-0026, révisions du 2026-12-27).
 - [ ] Provider OpenTofu ; intégration AWX/Squest.
 - [ ] Référentiel d'audit BP-028 + Lynis, rapports.
 - [ ] Site (GitHub Pages, VitePress) : section **« Base de connaissances »**. Elle reprend les limites connues de chaque composant, classées en **voulu** (choix de sécurité : suites ANSSI, RFC 7427, pas d'IKEv1…), **natif** (composant tiers ou protocole : débit borné par charon sous Windows, TCP dans TCP…) ou **défaut connu** (avec son ticket). L'utilisateur final peut ainsi distinguer un vrai défaut de ce qui est voulu ou indépendant de CloisonOS. Source initiale : section « Limites connues » du README de client-windows (client-windows#15).
@@ -52,6 +56,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] WAF (HAProxy + Coraza + CrowdSec).
 - [ ] DNS, DHCP, NTP (choix d'implémentation).
 - [ ] VPN d'accès distant IKEv2 (RFC 4739, EAP-RADIUS privacyIDEA, PIV).
+- [ ] Clients nomades **Android** et **Linux**, avec IKEv2 sur TCP (RFC 9329) comme le client Windows (ADR-0033, ADR-0039).
 - [ ] Plafond de débit paramétrable par tunnel nomade, défaut 20 Mbit/s en réception et 10 Mbit/s en envoi, après stabilisation du VPN (ADR-0034).
 - [x] Générateur des règles automatiques par tunnel : ancres pf, alias en lecture seule, mode ANY limité, Port Forward, sonde (ADR-0034 ; cloisonos#32, 2026-12-24). Calcul seul ; limites du mode ANY à mesurer sur le banc.
 - [x] Application des règles automatiques : helper privilégié (`pfctl`), résolution DNS des pairs au TTL, exposition dans l'API (ADR-0034 ; helpers#12, cloisonos#36, 2026-12-25). Reste : magasin des déclarations, branchement dans `cloison-apid`.

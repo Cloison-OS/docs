@@ -1,0 +1,29 @@
+# ADR-0039 — Interface web : mise en page, vues et principes d'usage
+
+- **Statut** : arbitrage A34 **DÉCIDÉ** (2026-12-27, porteur) ; pile technique et session par cookie (A33) **PROPOSÉ** (cloisonos#48, docs#85)
+- **Liens** : [ADR-0038](ADR-0038-api-reference-contract-first.md) (l'API, référentiel parent), [référentiel des routes](../architecture/api-routes.md), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) § 5 (interface servie par l'API), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (mini-PKI), [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (règles automatiques), [ADR-0040](ADR-0040-metrics-alloy.md) (métriques), [ADR-0033](ADR-0033-windows-nomad-client.md) (client nomade Windows)
+
+## Contexte
+Le premier jet de l'interface web (cloisonos#48, ticket cloisonos#22) couvre la connexion et la page d'état. Il est servi par l'API, sans ressource externe, sous une CSP stricte. Des prototypes des sections à venir (Enclaves, interfaces, tunnels, clients nomades, journaux d'audit) ont été présentés le 2026-12-27, avec deux mises en page contrastées : A, navigation latérale dense, à la manière d'une console d'équipement réseau ; B, navigation supérieure aérée, à cartes. L'interface ne fait pas partie du MVP Flex ; le chantier avance en parallèle et sera beaucoup révisé.
+
+## Décision (DÉCIDÉ 2026-12-27, porteur, A34)
+1. **Mise en page hybride** : la navigation latérale de la variante A pour l'ensemble de l'interface, et les cartes de la variante B pour les pages de détail.
+2. **Barre d'état permanente** (hôte, flavor, heure, DNS, expiration de la session) : conservée pour l'instant.
+3. **Le mobile est une cible réelle**, pas une simple tolérance (astreinte) : chaque vue doit rester utilisable en largeur de téléphone.
+4. **Densité réglable par l'utilisateur** (texte de 14 ou 16 px dans les prototypes), préférence gardée par le navigateur.
+5. **Interfaces** : la vue d'une Enclave distingue les interfaces qui lui appartiennent ; une vue dédiée montre toutes les interfaces de l'appliance, comme la collection `/api/v0/interfaces`.
+6. **Métriques** (débit des tunnels et suivantes) : elles passent par l'agent Alloy de l'appliance ; voir [ADR-0040](ADR-0040-metrics-alloy.md). L'interface n'a pas de source de métriques qui lui soit propre.
+7. **Règles automatiques** : affichées comme les règles de l'utilisateur, dans les mêmes listes, mais **en lecture seule**. Elles se distinguent visuellement, et toutes les règles, automatiques comprises, se filtrent et se trient par type et par catégorie.
+8. **Confirmations** :
+   - suppression d'un objet : saisie de son nom ;
+   - opération groupée (`X-Force-Delete`, `X-Force-Create`), si l'utilisateur en a les droits : une case à cocher.
+9. **Clients nomades : CSR uniquement**. L'interface ne propose pas de générer une clé sur l'appliance. L'appliance tient le rôle d'**autorité émettrice** (Tier 3) ; voir la révision du 2026-12-27 d'[ADR-0026](ADR-0026-secret-generation-mini-pki.md).
+10. **Révocation d'un client nomade** : sans motif obligatoire ; un champ de motif facultatif, de 255 caractères au plus, est proposé et gardé à l'audit.
+11. **Journaux d'audit** : une route d'audit est à ajouter au référentiel avant toute vue (ADR-0038) ; proposée : `GET /api/v0/audit`.
+12. **Export** : JSON uniquement, pas de CSV ; les outils courants, tableur compris, savent lire le JSON.
+
+## Conséquences
+- Le référentiel des routes porte les évolutions proposées : route d'audit, motif de révocation, émission sur CSR seulement, métriques par Alloy.
+- La PR cloisonos#48 est reprise selon la mise en page hybride, la densité réglable et l'usage mobile ; deux défauts relevés sur mobile (bandeau trop haut, défilement à la prise de focus) sont corrigés à cette occasion.
+- Clients nomades pour **Android** et **Linux**, avec IKEv2 sur TCP (RFC 9329) comme le client Windows : ajoutés au backlog.
+- Prototypes de référence : galerie locale du porteur du 2026-12-27 (données fictives), non versionnée.

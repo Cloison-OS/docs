@@ -82,7 +82,7 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | `GET /v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel | `200`, `404` |
 | `GET /` | inchangé | interface web, CSP stricte | — |
 
-**Appliance non initialisée** (B29, cloisonos#17, PROPOSÉ) : tant que le compte initial n'est pas créé sur la console (marqueur `/var/db/cloison-console/initialized` absent ou douteux), **toute requête**, route inconnue et `GET /` compris, reçoit `503` `{error: "not_initialized", message}` avec `Retry-After: 30`, avant tout traitement : `cloison-authd` n'est jamais interrogé, aucune session ne s'ouvre. L'API s'ouvre d'elle-même dès que la console pose le marqueur, sans redémarrage. Cible : erreur RFC 9457, `code: not_initialized`. Les clients (CLI, provider, collection, essai lab#10) doivent distinguer ce `503` de celui de `POST /v0/session` (`cloison-authd` indisponible) par ce code.
+**Appliance non initialisée** (B29, cloisonos#17, DÉCIDÉ le 2026-12-27) : tant que le compte initial n'est pas créé sur la console (marqueur `/var/db/cloison-console/initialized` absent ou douteux), **toute requête**, route inconnue et `GET /` compris, reçoit `503` `{error: "not_initialized", message}` avec `Retry-After: 30`, avant tout traitement : `cloison-authd` n'est jamais interrogé, aucune session ne s'ouvre. L'API s'ouvre d'elle-même dès que la console pose le marqueur, sans redémarrage. Cible : erreur RFC 9457, `code: not_initialized`. Les clients (CLI, provider, collection, essai lab#10) doivent distinguer ce `503` de celui de `POST /v0/session` (`cloison-authd` indisponible) par ce code.
 
 Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id, uuid, name}, any, peers: [{name, addresses, resolved_at, next_resolution_at, failures, stale}], objects: [{kind: "alias"|"rule", name, description, anchor, managed_by, managed_by_id, read_only, entries?}]}`. Désignation actuelle : identifiant numérique ou UUID ; le nom et l'UUID court sont à ajouter.
 
@@ -98,8 +98,8 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI, à é
 | `PUT`, `PATCH /interfaces/{interface}` | adresses et classes d'adresses ; changer d'Enclave exige un redémarrage dans le MVP |
 | `GET`, `POST /enclaves/{enclave}/tunnels` | liste et déclaration ; la déclaration génère et applique les règles automatiques (ADR-0034) et la configuration de `cloison-ikev2d` |
 | `GET`, `PUT`, `PATCH`, `DELETE /enclaves/{enclave}/tunnels/{tunnel}` | `spec`, `status` (IKE_SA, CHILD_SA, pairs résolus), remplacement, modification, suppression |
-| `GET`, `POST /enclaves/{enclave}/tunnels/{tunnel}/clients` | clients nomades : liste ; émission sur CSR (P-384) ou génération sur l'appliance, certificat d'un an par l'intermédiaire « identités » |
-| `DELETE /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}` | révocation immédiate |
+| `GET`, `POST /enclaves/{enclave}/tunnels/{tunnel}/clients` | clients nomades : liste ; émission **sur CSR uniquement** (P-384), certificat d'un an signé par l'autorité émettrice de l'appliance (DÉCIDÉ le 2026-12-27 : pas de génération de clé sur l'appliance, ADR-0026 et ADR-0039) |
+| `DELETE /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}` | révocation immédiate ; motif facultatif `reason`, 255 caractères au plus, gardé à l'audit (DÉCIDÉ le 2026-12-27 ; transport PROPOSÉ : corps JSON `{reason}`, toléré sur `DELETE` par RFC 9110, ou paramètre `?reason=`) |
 | `GET /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}/profile` | profil importable par le client Windows |
 | `GET /pki/crl` | liste de révocation de l'intermédiaire « identités », publique et cachable. La racine n'a pas de route : la CLI l'obtient par la poignée de main (ADR-0018, révision du 2026-12-26) |
 | `GET`, `POST /service-accounts`, `DELETE /service-accounts/{account}` | comptes de service des automates |
@@ -107,6 +107,15 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI, à é
 | `POST /enclaves/{enclave}/tunnels` et suivantes, appelées par `cloison-init` | application de la déclaration `cloison:` : mêmes routes, aucune route propre |
 
 `spec` d'un tunnel : `role` (`site-to-site` ou `nomad`), `transport` (`udp` ou `tcp`, sans repli), `local` (adresse), `remote` (adresses, préfixes ou noms DNS ; `["*"]` pour le mode ANY, nomade seulement), `port_forward` (port TCP supplémentaire, 0 par défaut), `authentication` (`certificate` par défaut ; `psk`, secret en écriture seule), `traffic_selectors` (`local` et `remote`), et pour un nomade `pool` (plage d'adresses virtuelles), `dns` (serveurs poussés au client), `limits` (mode ANY, ADR-0034). Profils de pairs (ADR-0008) : après le MVP.
+
+## 8 bis. Évolutions proposées par l'interface web (A34, A35, 2026-12-27)
+| Méthode et chemin | Rôle | Statut |
+|---|---|---|
+| `GET /audit` | journal d'audit : filtres par période, niveau, événement, compte, origine ; pagination par curseur (A32.19) ; réponse et **export en JSON uniquement** (ADR-0039) ; niveaux alignés sur les priorités syslog : à confirmer | PROPOSÉ |
+| `GET /metrics/…` | métriques relayées par l'API vers l'agent Alloy local (`127.0.0.1:12345`), liste blanche de requêtes, mêmes authentification et audit que l'API ; jamais d'accès direct à Alloy (ADR-0040) | principe DÉCIDÉ, forme PROPOSÉ |
+| règles de filtrage (après le MVP) | les règles automatiques (ADR-0034) sont rendues dans les mêmes collections que les règles de l'utilisateur, avec `read_only: true`, `managed_by` et une **catégorie** ; filtre et tri par type et par catégorie sur toutes les règles (`?category=`, `?sort=`) | DÉCIDÉ (principe), forme PROPOSÉ |
+
+Opérations groupées dans l'interface web : confirmation par case à cocher, si l'utilisateur en a les droits ; suppression unitaire : saisie du nom (ADR-0039). Côté API, rien ne change : `X-Force-Delete` et `X-Force-Create` (A32.13).
 
 ## 9. Après le MVP
 Perimeters et bindings (ADR-0005, ADR-0006), profils de pairs (ADR-0008), Enclaves supplémentaires, comptes et rôles, politiques d'accès (ADR-0028), versions de configuration et export Git signé, déverrouillage en mode dégradé (ADR-0015), réinitialisation depuis la console (ADR-0014), GéoIP et réputation (ADR-0035), certificats publics ACME, tâches asynchrones (`202`, `/api/v0/jobs/{id}`), RBAC par Enclave.
@@ -117,8 +126,8 @@ Perimeters et bindings (ADR-0005, ADR-0006), profils de pairs (ADR-0008), Enclav
 | session | `login`, `logout`, `whoami` | connexion | — | — (mTLS) | — (mTLS) |
 | status | `status` | page d'état | — | source de données `cloisonos_status` | module `info` |
 | enclaves | `enclave list` | liste | `enclaves` | source de données | module `info` |
-| interfaces | `interface list` | — | sélecteurs | source de données | module `info` |
-| tunnels | `tunnel …` | — | `tunnels` | ressource `cloisonos_tunnel`, import par UUID | module `tunnel` |
-| clients nomades | `nomad …` | — | — | ressource `cloisonos_nomad_client` | module `nomad_client` |
+| interfaces | `interface list` | vue dédiée et interfaces de chaque Enclave (ADR-0039) | sélecteurs | source de données | module `info` |
+| tunnels | `tunnel …` | liste, détail, règles automatiques en lecture seule | `tunnels` | ressource `cloisonos_tunnel`, import par UUID | module `tunnel` |
+| clients nomades | `nomad …` | liste, émission sur CSR, révocation avec motif facultatif | — | ressource `cloisonos_nomad_client` | module `nomad_client` |
 
 Colonnes Terraform et Ansible : périmètre minimal du MVP (ADR-0038). Les états Terraform reposent sur l'UUID ; Ansible désigne par nom ou par UUID.

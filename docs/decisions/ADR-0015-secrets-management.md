@@ -54,5 +54,12 @@ Validée par le porteur ; DÉCIDÉ.
 5. **Reportés à `cloison-secretd`** (cloisonos#9) : KEK gardée en mémoire verrouillée (`mlock`, A4.6), dataset dédié à la clé locale, rotation automatique de la KEK à chaque version de l'OS (A3.4).
 
 
+## Révision du 2026-12-27 : coffres externes par connecteurs modulaires (porteur)
+DÉCIDÉ (2026-12-27, porteur).
+
+1. Le support des coffres externes (source de secrets, Transit pour le scellement) passe par des **connecteurs modulaires** derrière une interface stable de `cloison-secretd`. Une nouvelle solution externe s'ajoute par un connecteur, sans modifier le socle (cache scellé, KEK, facteurs de scellement, API).
+2. **Seule cible externe officiellement supportée pour l'instant : OpenBao** (secrets et Transit). HashiCorp Vault et les autres restent possibles par connecteur, sans support officiel.
+3. Même règle pour la PKI externe (ADR-0026, révision du 2026-12-27).
+
 ## Références
 FortiGate CVE-2019-6693, `private-data-encryption` (FortiOS 6.4+), TPM physique uniquement, fuite ~15k configs (janv. 2025).
