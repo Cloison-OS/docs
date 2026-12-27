@@ -25,3 +25,12 @@ Tout passe par l'API : la CLI, l'interface web et `cloison-init` en sont des cli
 
 ## Révision du 2026-12-26 : arbitrage A32 (porteur)
 La révision de l'API est arbitrée : désignation par nom, UUID v7 (forme longue ou courte) ou identifiant numérique ; identifiant réutilisable et fixé seulement à la création ; préfixe `/api/v0/` ; pas de routes courtes ; méthodes `GET`, `POST` (création multiple atomique), `PUT`, `PATCH` (RFC 7396), `DELETE` ; opérations groupées par les en-têtes `X-Force-Create` et `X-Force-Delete` ; principes REST, pagination par curseur, erreurs RFC 9457 ; OpenAPI 3.1 et interface de documentation servie par l'API en Flex seulement ; routes du MVP. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md).
+
+## Révision du 2026-12-27 : alignement des pratiques (porteur)
+DÉCIDÉ (2026-12-27, porteur). Toute route ajoutée, modifiée ou retirée suit trois étapes, vérifiées en revue de PR :
+
+1. **Déclaration** dans le [référentiel des routes](../architecture/api-routes.md), avec son statut, avant le code ou dans la même PR.
+2. **Impact sur l'interface web et la CLI** : évalué et noté dans la table de correspondance du référentiel, y compris « aucun impact », avec la raison.
+3. **Provider Terraform/OpenTofu et collection Ansible** : si la route les concerne, prise en charge prévue (ressource, source de données, module) et ticket ouvert dans le dépôt concerné (`terraform-provider-cloisonos`, `ansible-collection-cloisonos`) ; sinon « non concerné », avec la raison.
+
+Un modèle de PR du dépôt `cloisonos` reprend ces trois points en liste de contrôle.
