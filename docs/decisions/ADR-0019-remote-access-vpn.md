@@ -53,7 +53,7 @@ DÉCIDÉ (2026-12-27, porteur).
 
 1. **Règles anti-Evil Twin** (fausse passerelle) :
    1. **racine et identité de la passerelle épinglées** dans le profil du nomade : la racine de l'appliance, l'intermédiaire « services » et l'identité attendue (nom ou adresse dans le certificat de la passerelle). Toute autre autorité est refusée, même publique ;
-   2. **aucune clé partagée (PSK)** pour un tunnel nomade : la déclaration est refusée ;
+   2. **aucune clé partagée (PSK)** pour un tunnel nomade : la déclaration est refusée ; Étendu le 2026-12-27 (porteur) : **aucune PSK non plus pour un tunnel dont le pair distant est ANY** (`remote: ["*"]`), quel que soit son rôle (ADR-0034) ;
    3. **jamais d'EAP seul** (RFC 5998) : la passerelle s'authentifie toujours par certificat avant tout EAP, donc un second facteur ne part jamais vers un imposteur.
 2. **Méthode cible** : **certificat à clé non exportable** (puce TPM du poste ou carte PIV), puis **TOTP en EAP-GTC**, dans le même échange (authentification multiple, RFC 4739). Le code est vérifié **localement par la pile PAM de l'appliance** (`pam_cloison_totp`, l'enrôlement de la console, ADR-0029), sans serveur externe.
 3. **RADIUS non planifié** : il sert surtout en local, sur des équipements physiques, rarement dans le cloud. Une intégration RADIUS (Windows Server NPS, très utilisé en IKEv2/EAP, ou FreeRADIUS) reste une **cible future, à discuter avant validation**.
