@@ -97,7 +97,7 @@ Le compte initial reste refusé quel que soit le transport (groupe `cloison-admi
 | `POST /v0/session` | `/api/v0/session` | ouvre une session : `{user, password, code, transport?}` (§ 6.1, A33) | `201` `{token, expires_at, second_factor, recovery_codes_left?}` ; `401` indistinct ; `429` ; `503` si `cloison-authd` est indisponible. Transport `cookie` (A33) : `Set-Cookie`, et `csrf_token` à la place de `token` |
 | `DELETE /v0/session` | `/api/v0/session` | ferme la session | `204`. Par cookie (A33) : `X-CSRF-Token` exigé (`403` sinon), cookie effacé |
 | `GET /v0/whoami` | `/api/v0/whoami` | identité de la session | `200` `{user, second_factor, recovery_codes_left?, expires_at}`  ; par cookie (A33) : `csrf_token` en plus |
-| `GET /v0/status` | `/api/v0/status` | état de l'appliance | `200` `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}}` |
+| `GET /v0/status` | `/api/v0/status` | état de l'appliance ; **revu par A38.2** (ci-dessous) | `200` `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}}` |
 | `GET /v0/automatic` | `/api/v0/enclaves/automatic` | tous les objets automatiques (ADR-0034) | `200` `{parents: [...]}` |
 | `GET /v0/enclaves/{enclave}/automatic` | `/api/v0/enclaves/{enclave}/automatic` | ceux d'une Enclave | `200`, `404` |
 | `GET /v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel | `200`, `404` |
@@ -110,6 +110,25 @@ Le compte initial reste refusé quel que soit le transport (groupe `cloison-admi
 Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id, uuid, name}, any, peers: [{name, addresses, resolved_at, next_resolution_at, failures, stale}], objects: [{kind: "alias"|"rule", name, description, anchor, managed_by, managed_by_id, read_only, entries?}]}`. Désignation actuelle : identifiant numérique ou UUID ; le nom et l'UUID court sont à ajouter.
 
 **Clients actuels** : CLI (cloisonos#34), interface web minimale (cloisonos#22 : connexion et page d'état, par le transport `cookie`), tests de bout en bout (cloisonos#35).
+
+**Route d'état revue (A38.2, DÉCIDÉ 2026-12-27, porteur)**
+- **Sans authentification** : état de santé minimal, l'« état global », pour les sondes des passerelles et des répartiteurs de charge et pour l'observabilité : `{"status": "healthy", "name": "<nom court>", "components": {"dns": "healthy", "ntp": "healthy", …}}`. Le nom court seulement, jamais le FQDN ni le port : il dit sur quel nœud une requête est arrivée.
+- **Codes** :
+  - `200` si l'état global est `healthy` ou `degraded` ;
+  - `503` si un composant clé est `unhealthy`, **toujours avec le corps JSON** : il distingue ce `503` de celui d'une passerelle ou d'un répartiteur amont, qui n'en a pas (RFC 9110 § 15.6.4) ;
+  - **réglable par l'exploitant** : `200` au lieu de `503` pour l'état `unhealthy`, quand une passerelle remplace les `503` par sa propre page, ou pour ne pas sortir du pool un nœud qui répond mais signale un service clé en défaut ;
+  - **état minimal désactivable** : la route répond alors `204` sans corps aux requêtes non authentifiées, simple sonde TCP et TLS pour les passerelles et répartiteurs.
+- **En-têtes** : `Content-Type: application/json` (sauf `204`), `Cache-Control: no-store` sur toutes les réponses d'état, `Retry-After` avec le `503`.
+- **Avec authentification** (session, mTLS), et seulement dans ce cas : en plus, le détail (produit, version, flavor, FreeBSD, heure, DNS, NTP), l'**identifiant de machine** et l'**UUID de la machine virtuelle**.
+- Avant l'initialisation : `503 not_initialized` inchangé (A37).
+- PROPOSÉ : `Retry-After: 30` par défaut ; noms des réglages (`status.unhealthy_code`, `status.public`) à fixer dans la spécification OpenAPI.
+
+| Client | Impact (ADR-0038) |
+|---|---|
+| Interface web | barre d'état : nom court ; page d'état : détail authentifié |
+| CLI | `cloison status` : détail authentifié ; option d'état minimal sans session à étudier |
+| Terraform/OpenTofu | source de données `cloisonos_status` : détail (mTLS) |
+| Ansible | module `info` : détail (mTLS) |
 
 ## 8. Routes du MVP Flex (A32.24, DÉCIDÉ)
 Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI, à écrire.
