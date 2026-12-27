@@ -75,7 +75,7 @@ Constat du porteur en démonstration sur le banc : après `cloison login`, chaqu
 2. **Création automatique** : au premier `cloison login` réussi avec `-api` et `-fingerprint` (ou `-ca`), la CLI crée le profil, nommé d'après l'appliance (nom vérifié dans le certificat de l'API), en fait le profil courant, et le dit.
 3. **Compte par défaut** gardé dans le profil (ce n'est pas un secret) : `login` ne le redemande plus.
 
-**Mise en œuvre**, **PROPOSÉ** (choix de cloisonos#64, à valider) :
+**Mise en œuvre**, **DÉCIDÉ** (2026-12-27, porteur, choix de cloisonos#64) :
 1. **Contenu** : adresse de l'API (`hôte:port`), nom vérifié, empreinte SHA-256 de la racine (forme de la console), compte par défaut. **Aucun secret**, ni jeton.
 2. **Fichier** : `profiles.json` dans le répertoire des sessions (emplacements de la révision du 2026-12-26, point 1), en 0600, écriture atomique, bibliothèque standard seule. Format versionné (`version: 1`), lecture stricte (champ inconnu, version, nom invalide, profil courant inconnu : refus). Un fichier illisible, invalide ou aux droits trop larges est refusé, **jamais remplacé d'office** (c'est la configuration de l'utilisateur), et aucune connexion n'est tentée. Exemple :
    ```json
