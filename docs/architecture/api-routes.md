@@ -111,10 +111,17 @@ Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id
 
 **Clients actuels** : CLI (cloisonos#34), interface web minimale (cloisonos#22 : connexion et page d'état, par le transport `cookie`), tests de bout en bout (cloisonos#35).
 
-**Route d'état revue (A38.2, 2026-12-27)** : principe DÉCIDÉ par le porteur, forme PROPOSÉ.
-- **Sans authentification** : état de santé minimal, servant d'« état global », pour les sondes des répartiteurs de charge et l'observabilité : `{"status": "healthy", "components": {"dns": "healthy", "ntp": "healthy", …}}`, plus le **nom court** de l'appliance (jamais le FQDN ni le port), pour savoir sur quel nœud une requête est arrivée. Code `200` (PROPOSÉ : `200` pour `healthy` et `degraded`, `503` pour `unhealthy`, pour que les sondes des répartiteurs, qui ne lisent que le code, retirent un nœud en panne).
-- **Avec authentification** (session, mTLS) : en plus, le détail actuel (produit, version, flavor, FreeBSD, heure, DNS, NTP), l'**identifiant de machine** et l'**UUID de la machine virtuelle** (PROPOSÉ : seulement en mode authentifié, voir A38.2 dans `open-questions.md`).
+**Route d'état revue (A38.2, DÉCIDÉ 2026-12-27, porteur)**
+- **Sans authentification** : état de santé minimal, l'« état global », pour les sondes des passerelles et des répartiteurs de charge et pour l'observabilité : `{"status": "healthy", "name": "<nom court>", "components": {"dns": "healthy", "ntp": "healthy", …}}`. Le nom court seulement, jamais le FQDN ni le port : il dit sur quel nœud une requête est arrivée.
+- **Codes** :
+  - `200` si l'état global est `healthy` ou `degraded` ;
+  - `503` si un composant clé est `unhealthy`, **toujours avec le corps JSON** : il distingue ce `503` de celui d'une passerelle ou d'un répartiteur amont, qui n'en a pas (RFC 9110 § 15.6.4) ;
+  - **réglable par l'exploitant** : `200` au lieu de `503` pour l'état `unhealthy`, quand une passerelle remplace les `503` par sa propre page, ou pour ne pas sortir du pool un nœud qui répond mais signale un service clé en défaut ;
+  - **état minimal désactivable** : la route répond alors `204` sans corps aux requêtes non authentifiées, simple sonde TCP et TLS pour les passerelles et répartiteurs.
+- **En-têtes** : `Content-Type: application/json` (sauf `204`), `Cache-Control: no-store` sur toutes les réponses d'état, `Retry-After` avec le `503`.
+- **Avec authentification** (session, mTLS), et seulement dans ce cas : en plus, le détail (produit, version, flavor, FreeBSD, heure, DNS, NTP), l'**identifiant de machine** et l'**UUID de la machine virtuelle**.
 - Avant l'initialisation : `503 not_initialized` inchangé (A37).
+- PROPOSÉ : `Retry-After: 30` par défaut ; noms des réglages (`status.unhealthy_code`, `status.public`) à fixer dans la spécification OpenAPI.
 
 | Client | Impact (ADR-0038) |
 |---|---|
