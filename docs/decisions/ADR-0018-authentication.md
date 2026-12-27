@@ -22,6 +22,7 @@
 | Comptes admis à l'API : membres du groupe **`cloison-admin`** seulement ; le compte initial n'en est jamais membre (console seulement). Les autres comptes sont refusés **avant** PAM : des essais par le réseau ne font pas monter leur compteur d'échecs TOTP et ne peuvent pas verrouiller l'accès de secours à la console | DÉCIDÉ (2026-12-21, porteur, cloisonos#19) |
 | Échecs de connexion indistincts (même réponse, délai plancher de 1,5 s, motif réel à l'audit seulement) ; limitation à 10 échecs par 5 min, par origine et par compte saisi ; seule l'empreinte SHA-256 des jetons est gardée | PROPOSÉ (mise en œuvre, cloisonos#19) |
 | Pas de SSH en Locked | REMPLACÉ par ADR-0027 (2026-12-13), lui-même REMPLACÉ par ADR-0029 : **aucun SSH**, ni livré ni activable, Flex comme Locked (DÉCIDÉ 2026-12-13) |
+| Session de l'interface web : même route que la CLI, transport `cookie` (`__Host-cloison-session`, `Secure`, `HttpOnly`, `SameSite=Strict`, durée de la session), jeton anti-CSRF dérivé du jeton de session ; jeton Bearer inchangé ([référentiel des routes](../architecture/api-routes.md), § 6.1) | DÉCIDÉ (2026-12-27, porteur, A33) |
 | Voies d'administration : API (comptes locaux et fédérés) et console des fournisseurs/hyperviseurs (série, noVNC/KVM, Proxmox), **console réservée aux comptes locaux + TOTP** (brise-glace) | DÉCIDÉ (2026-12-13, ADR-0029) |
 
 ## Révision 2026-12-12
