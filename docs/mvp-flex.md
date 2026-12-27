@@ -13,7 +13,7 @@ Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42)
 6. **Jalon intermédiaire** : qcow2 de banc à la fin de J0, sans Enclaves ni VPN, non publié, pour éprouver la construction et le premier démarrage.
 
 ## Révision du 2026-12-27 : interface web minimale dans le MVP (porteur)
-DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows** ; le provider Terraform/OpenTofu et la collection Ansible y restent en v0.x expérimentale (J4b). Périmètre de l'interface : jalon J4c, **DÉCIDÉ** le même jour.
+DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows** ; le provider Terraform/OpenTofu et la collection Ansible y restent en v0.x expérimentale (J4b). Le compte initial étant refusé à l'API (A13), la création d'un compte d'administration à la console (cloisonos#23) entre en J0. Périmètre de l'interface : jalon J4c, **DÉCIDÉ** le même jour.
 
 ## J0 — Image qcow2 générique
 | Tâche | Taille | Ticket |
@@ -22,6 +22,7 @@ DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l
 | Généralisation avant export : état d'initialisation, baux DHCP, journaux, `hostid`, entropie, PKI et certificat de l'API, enrôlements TOTP | M | [build#25](https://github.com/Cloison-OS/build/issues/25) |
 | `cloison-init` minimal : NoCloud et ConfigDrive, `#cloud-config` sans secret, réseau, sélecteurs d'interfaces, `cloison:` validé | M | [cloisonos#8](https://github.com/Cloison-OS/cloisonos/issues/8) |
 | Compte initial à la console : phrase de passe B29, TOTP, codes de secours | M | [cloisonos#17](https://github.com/Cloison-OS/cloisonos/issues/17) |
+| Création d'un compte d'administration (`cloison-admin`) depuis le menu de la console, sur le modèle du compte initial : seul accès à l'API, à l'interface web et à la CLI (ajouté le 2026-12-27) | M | [cloisonos#23](https://github.com/Cloison-OS/cloisonos/issues/23) |
 | Retrait de `flua`, nuageinit et de l'installateur de l'image finale | P | [build#13](https://github.com/Cloison-OS/build/issues/13) |
 | Export : qcow2 compressé, `SHA256SUMS` signé, vhdx en option | P | [build#26](https://github.com/Cloison-OS/build/issues/26) |
 | Essai d'un qcow2 neuf, piloté de l'extérieur | P | [lab#10](https://github.com/Cloison-OS/lab/issues/10) |
