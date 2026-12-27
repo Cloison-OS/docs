@@ -60,6 +60,7 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | A32.20 | Taille des corps | 4 Kio pour la session, 64 Kio pour un objet, 1 Mio pour une opération groupée |
 | — | Décodage strict : JSON seulement, champ inconnu ou second objet refusés | implémentée |
 | — | En-têtes de sécurité : HSTS, `nosniff`, `no-referrer`, COOP et CORP `same-origin` ; sous l'API : CSP fermée | implémentée |
+| — | Interface web : CSP sans `unsafe-inline` ni `unsafe-eval` (`default-src 'none'` ; scripts, styles, images et appels de l'origine seulement ; `form-action 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, `require-trusted-types-for 'script'`), `X-Frame-Options: DENY`, `Permissions-Policy` ; fichiers en `no-cache` avec `ETag` | DÉCIDÉ (A33, 2026-12-27, porteur ; code : cloisonos#48) |
 | — | `405` avec `Allow` sur une route connue, `404` sinon | implémentée |
 | — | Audit de chaque écriture, validations à blanc et refus compris, sans secret | DÉCIDÉ (implémentée pour les sessions) |
 
@@ -71,27 +72,44 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | Mode | Statut |
 |---|---|
 | **Session humaine** : `POST /api/v0/session` (compte local + TOTP ou code de secours), jeton `Bearer` de 15 min (60 min au plus), seule son empreinte SHA-256 est gardée ; groupe `cloison-admin` seulement, compte initial refusé (ADR-0018). Échecs indistincts, délai plancher de 1,5 s, 10 échecs par 5 min par origine et par compte, `429` avec `Retry-After` | implémentée (préfixe à adapter) |
+| **Session de l'interface web** : même route, transport `cookie` (§ 6.1) | DÉCIDÉ (A33, 2026-12-27, porteur ; code : cloisonos#48) |
 | **Automates** (Terraform, Ansible) : certificat client mTLS de 24 h au plus, émis à un compte de service par l'intermédiaire « identités » | DÉCIDÉ |
 | **`cloison-init`** : par le socket local, avec une identité valable jusqu'à la fin de l'initialisation ; mêmes routes et mêmes validations que les autres clients | DÉCIDÉ |
 | **RBAC par Enclave** : après le MVP ; dans le MVP, `cloison-admin` a tous les droits | DÉCIDÉ |
 
+### 6.1 Transport de la session humaine : jeton ou cookie (DÉCIDÉ 2026-12-27, porteur, A33)
+L'interface web a besoin d'une session que ses scripts ne peuvent pas lire. Elle n'a pas de route à elle (ADR-0038) : le client choisit le **transport** de la session à l'ouverture, sur la route commune.
+
+1. **Champ `transport` de `POST /api/v0/session`** : `bearer` (défaut, comportement inchangé : la CLI n'envoie rien de plus) ou `cookie`. Toute autre valeur : `400`, sans interroger `cloison-authd`.
+2. **Transport `cookie`** : la réponse ne contient **pas** le jeton de session. Il est posé dans le cookie **`__Host-cloison-session`** : `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, sans `Domain`, `Max-Age` égal à la durée restante de la session (15 min par défaut, 60 au plus, non renouvelable). Le corps rend `csrf_token` à la place de `token`.
+3. **Jeton anti-CSRF** : dérivé du jeton de session (HMAC-SHA-256), sans rien conserver de plus côté serveur ; le connaître ne donne pas le jeton de session. `GET /api/v0/whoami` le rend aussi quand la session est portée par le cookie, pour une page rechargée ; une autre origine ne peut pas lire cette réponse (aucun en-tête CORS).
+4. **Écritures authentifiées par cookie** : toute méthode qui n'est pas sûre (autre que `GET`, `HEAD`, `OPTIONS`) exige l'en-tête **`X-CSRF-Token`** ; absent ou faux : `403`, code `csrf_failed`, événement d'audit `session.csrf_refused`. Le jeton Bearer n'y est pas soumis : le navigateur ne le joint pas de lui-même.
+5. **Priorité** : si l'en-tête `Authorization` est présent, lui seul compte et le cookie est ignoré.
+6. **Fermeture** : `DELETE /api/v0/session` efface le cookie (`Max-Age=0`) ; une requête portant un cookie inconnu ou expiré reçoit `401` et l'effacement du cookie.
+7. **Ouverture de session forgée** depuis une autre origine : écartée par le type `application/json` exigé, qui impose une requête préliminaire CORS, à laquelle l'API ne répond jamais favorablement.
+8. **Audit** : `session.opened` porte le transport (`transport=bearer` ou `cookie`).
+
+Le compte initial reste refusé quel que soit le transport (groupe `cloison-admin` seulement). Hors de cet arbitrage : un contrôle supplémentaire de `Sec-Fetch-Site` (non retenu à ce stade) et le sort de ce transport quand SSO et passkeys arriveront (cloisonos#11).
+
 ## 7. Routes implémentées (à adapter : préfixe, erreurs)
 | Méthode et chemin actuels | Cible | Rôle | Réponse |
 |---|---|---|---|
-| `POST /v0/session` | `/api/v0/session` | ouvre une session : `{user, password, code}` | `201` `{token, expires_at, second_factor, recovery_codes_left?}` ; `401` indistinct ; `429` ; `503` si `cloison-authd` est indisponible |
-| `DELETE /v0/session` | `/api/v0/session` | ferme la session | `204` |
-| `GET /v0/whoami` | `/api/v0/whoami` | identité de la session | `200` `{user, second_factor, recovery_codes_left?, expires_at}` |
+| `POST /v0/session` | `/api/v0/session` | ouvre une session : `{user, password, code, transport?}` (§ 6.1, A33) | `201` `{token, expires_at, second_factor, recovery_codes_left?}` ; `401` indistinct ; `429` ; `503` si `cloison-authd` est indisponible. Transport `cookie` (A33) : `Set-Cookie`, et `csrf_token` à la place de `token` |
+| `DELETE /v0/session` | `/api/v0/session` | ferme la session | `204`. Par cookie (A33) : `X-CSRF-Token` exigé (`403` sinon), cookie effacé |
+| `GET /v0/whoami` | `/api/v0/whoami` | identité de la session | `200` `{user, second_factor, recovery_codes_left?, expires_at}`  ; par cookie (A33) : `csrf_token` en plus |
 | `GET /v0/status` | `/api/v0/status` | état de l'appliance | `200` `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}}` |
 | `GET /v0/automatic` | `/api/v0/enclaves/automatic` | tous les objets automatiques (ADR-0034) | `200` `{parents: [...]}` |
 | `GET /v0/enclaves/{enclave}/automatic` | `/api/v0/enclaves/{enclave}/automatic` | ceux d'une Enclave | `200`, `404` |
 | `GET /v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel | `200`, `404` |
-| `GET /` | inchangé | interface web, CSP stricte | — |
+| `GET /` | inchangé | interface web, CSP stricte. PROPOSÉ (cloisonos#22) : fichiers embarqués dans `cloison-apid` ; `/` rend la page, les autres chemins (`/css/…`, `/js/…`, `/img/…`) sont ceux des fichiers, à l'octet près ; ni liste de répertoire ni redirection | `200`, `304` (`ETag`) ; `404` ; `405` hors `GET` et `HEAD` |
 
 **Appliance non initialisée** (B29, cloisonos#17, DÉCIDÉ le 2026-12-27) : tant que le compte initial n'est pas créé sur la console (marqueur `/var/db/cloison-console/initialized` absent ou douteux), **toute requête**, route inconnue et `GET /` compris, reçoit `503` `{error: "not_initialized", message}` avec `Retry-After: 30`, avant tout traitement : `cloison-authd` n'est jamais interrogé, aucune session ne s'ouvre. L'API s'ouvre d'elle-même dès que la console pose le marqueur, sans redémarrage. Cible : erreur RFC 9457, `code: not_initialized`. Les clients (CLI, provider, collection, essai lab#10) doivent distinguer ce `503` de celui de `POST /v0/session` (`cloison-authd` indisponible) par ce code.
 
+**Amendement DÉCIDÉ (A37, 2026-12-27, porteur, cloisonos#48)** : les fichiers statiques de l'interface web (`GET /` et ses fichiers) restent servis quand l'appliance n'est pas initialisée ; toutes les routes de l'API gardent le `503`. Ces fichiers sont publics, identiques pour tous et sans donnée ; les servir n'atteint ni `cloison-authd` ni aucune route. L'interface peut ainsi afficher « Appliance non initialisée : créez le compte initial sur la console », distinct de l'API indisponible, ce qu'elle ne peut pas faire si sa propre page reçoit le `503`.
+
 Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id, uuid, name}, any, peers: [{name, addresses, resolved_at, next_resolution_at, failures, stale}], objects: [{kind: "alias"|"rule", name, description, anchor, managed_by, managed_by_id, read_only, entries?}]}`. Désignation actuelle : identifiant numérique ou UUID ; le nom et l'UUID court sont à ajouter.
 
-**Clients actuels** : CLI (cloisonos#34), interface web minimale (cloisonos#22), tests de bout en bout (cloisonos#35).
+**Clients actuels** : CLI (cloisonos#34), interface web minimale (cloisonos#22 : connexion et page d'état, par le transport `cookie`), tests de bout en bout (cloisonos#35).
 
 ## 8. Routes du MVP Flex (A32.24, DÉCIDÉ)
 Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI, à écrire.
@@ -130,6 +148,8 @@ Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point
 | Ressource | CLI | Web | `cloison-init` (`cloison:`) | Terraform/OpenTofu | Ansible |
 |---|---|---|---|---|---|
 | session | `login`, `logout`, `whoami` | connexion | — | — (mTLS) | — (mTLS) |
+| session : transport `cookie`, `X-CSRF-Token` (§ 6.1, A33) | aucun impact : `bearer` reste le défaut, la CLI n'envoie ni champ ni en-tête de plus, et `Authorization` l'emporte sur le cookie | connexion, déconnexion, rechargement (`whoami` rend `csrf_token`) ; seul client de ce transport | non concerné : socket local | non concerné : authentification mTLS, sans session | non concerné : authentification mTLS, sans session |
+| `GET /` et fichiers de l'interface (§ 7) | aucun impact : la CLI n'appelle que les routes de l'API | l'interface elle-même ; affiche « appliance non initialisée » sur `503 not_initialized` (A37, DÉCIDÉ) | non concerné | non concerné : fichiers statiques, pas une ressource de l'API | non concerné : fichiers statiques, pas une ressource de l'API |
 | status | `status` | page d'état | — | source de données `cloisonos_status` | module `info` |
 | enclaves | `enclave list` | liste | `enclaves` | source de données | module `info` |
 | interfaces | `interface list` | vue dédiée et interfaces de chaque Enclave (ADR-0039) | sélecteurs | source de données | module `info` |

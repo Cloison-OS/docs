@@ -1,6 +1,6 @@
 # ADR-0039 — Interface web : mise en page, vues et principes d'usage
 
-- **Statut** : arbitrage A34 **DÉCIDÉ** (2026-12-27, porteur) ; pile technique et session par cookie (A33) **PROPOSÉ** (cloisonos#48, docs#85)
+- **Statut** : arbitrage A34 **DÉCIDÉ** (2026-12-27, porteur) ; session par cookie (A33) **DÉCIDÉ** (2026-12-27, porteur, voir la révision) ; pile technique **PROPOSÉ** (cloisonos#48)
 - **Liens** : [ADR-0038](ADR-0038-api-reference-contract-first.md) (l'API, référentiel parent), [référentiel des routes](../architecture/api-routes.md), [ADR-0018](ADR-0018-authentication.md) (authentification), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) § 5 (interface servie par l'API), [ADR-0026](ADR-0026-secret-generation-mini-pki.md) (mini-PKI), [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (règles automatiques), [ADR-0040](ADR-0040-metrics-alloy.md) (métriques), [ADR-0033](ADR-0033-windows-nomad-client.md) (client nomade Windows)
 
 ## Contexte
@@ -27,3 +27,9 @@ Le premier jet de l'interface web (cloisonos#48, ticket cloisonos#22) couvre la 
 - La PR cloisonos#48 est reprise selon la mise en page hybride, la densité réglable et l'usage mobile ; deux défauts relevés sur mobile (bandeau trop haut, défilement à la prise de focus) sont corrigés à cette occasion.
 - Clients nomades pour **Android** et **Linux**, avec IKEv2 sur TCP (RFC 9329) comme le client Windows : ajoutés au backlog.
 - Prototypes de référence : galerie locale du porteur du 2026-12-27 (données fictives), non versionnée.
+
+## Révision du 2026-12-27 : session par cookie (A33, porteur)
+1. **Session de l'interface web par cookie** (DÉCIDÉ) : champ `transport` (`bearer` par défaut, `cookie`) sur la route de session commune, cookie `__Host-cloison-session` (`Secure`, `HttpOnly`, `SameSite=Strict`, durée de la session), jeton anti-CSRF dérivé du jeton de session et exigé par `X-CSRF-Token` pour toute écriture par cookie ; le jeton Bearer de la CLI ne change pas. Le détail fait foi dans le [référentiel des routes](../architecture/api-routes.md), § 6.1.
+2. **Pile technique** : toujours PROPOSÉ (HTML, CSS et modules ES natifs, sans framework ni étape de construction ; cloisonos#48).
+3. **Appliance non initialisée** (DÉCIDÉ, A37) : les fichiers statiques de l'interface restent servis pour qu'elle l'affiche ; les routes de l'API gardent le `503 not_initialized` (référentiel, § 7).
+4. **Prototype v2 validé** par le porteur (2026-12-27) : mise en page hybride, barre d'état, densité réglable, tiroir mobile, écran « appliance non initialisée », tels que livrés par cloisonos#48.
