@@ -1,6 +1,6 @@
 # ADR-0041 — Validation stricte du JSON reçu par l'API
 
-- **Statut** : principes et règles **DÉCIDÉ** (2026-12-27, porteur) ; valeurs numériques et détails de mise en œuvre **PROPOSÉ** (A40)
+- **Statut** : principes, règles, valeurs et mise en œuvre **DÉCIDÉ** (2026-12-27, porteur, A40)
 - **Liens** : [ADR-0038](ADR-0038-api-reference-contract-first.md) (l'API, référentiel parent), [référentiel des routes](../architecture/api-routes.md) (A32.17, A32.20), [ADR-0013](ADR-0013-api-language.md) (Go, dépendances au cas par cas), [ADR-0039](ADR-0039-web-interface.md) (interface web, CSP), RFC 8259 (JSON), RFC 7493 (I-JSON), RFC 9457 (erreurs)
 
 ## Contexte
@@ -33,9 +33,15 @@ Tout passe par l'API (ADR-0038) : chaque corps JSON reçu est une surface d'atta
    5. transmission de cette seule valeur au gestionnaire.
 
    Un seul point d'entrée dans le code ; aucun gestionnaire ne lit le corps lui-même.
-6. **Refus** : erreur RFC 9457 avec un `code` stable par cause et le champ fautif, sans jamais renvoyer la valeur reçue ; événement d'audit pour les refus de structure (clé en double, octet nul, profondeur, champ inconnu, prototype).
+6. **Représentation des données**, recommandations de la RFC 7493 :
+   - **données binaires** encodées en chaîne **base64url** (RFC 4648 § 5, RFC 7493 § 4.4), sans remplissage `=` (PROPOSÉ) : certificats, demandes de signature (CSR), listes de révocation et empreintes binaires circulent en DER encodé ainsi, jamais en PEM dans le JSON. L'interface web et la CLI acceptent un PEM collé par l'utilisateur et le convertissent avant l'envoi ;
+   - **dates** au format RFC 3339 (profil d'ISO 8601), en UTC ; **durées** au format de durée ISO 8601 (`PT15M`, `P1Y`, RFC 3339 annexe A ; RFC 7493 § 4.3) ; remplace « durées en secondes » du référentiel (A32.17) ;
+   - **nombres hors de l'intervalle des entiers sûrs** (identifiants de 64 bits, compteurs d'octets) : en chaîne décimale, validée par motif (RFC 7493 § 2.2) ;
+   - **valeur racine** : toujours un objet (RFC 7493 § 4.1) ;
+   - **toute autre recommandation de la RFC 7493 s'applique**, sauf écart mentionné explicitement dans cet ADR (seul écart à ce jour : le « Must-Ignore », point 4).
+7. **Refus** : erreur RFC 9457 avec un `code` stable par cause et le champ fautif, sans jamais renvoyer la valeur reçue ; événement d'audit pour les refus de structure (clé en double, octet nul, profondeur, champ inconnu, prototype).
 
-## Mise en œuvre (PROPOSÉ, A40)
+## Mise en œuvre (DÉCIDÉ 2026-12-27, porteur, A40)
 1. **Valeurs** : profondeur 16 au plus ; 64 clés au plus par objet ; tableau de 1 000 éléments au plus, sauf opération groupée (taille du corps) ; chaîne de 4 Kio au plus par défaut, moins selon le champ ; clé de 63 caractères au plus, motif `^[a-z][a-z0-9_]{0,62}$`.
 2. **Nombres** : motif `^-?(0|[1-9][0-9]*)$` pour un entier ; décimal seulement si le schéma du champ le prévoit (`^-?(0|[1-9][0-9]*)(\.[0-9]+)?$`, sans exposant) ; `-0` refusé.
 3. **`Content-Type`** : `application/json` exact, paramètre `charset=utf-8` toléré seul ; sinon `415`.
