@@ -20,6 +20,7 @@
 | **`exposures`** | Ressources locales exposées par un Perimeter, avec `binat` optionnel (identité vue par le pair). Les TS locaux sont calculés post-NAT. |
 | **`require_mode`** | Attribut proposé de Perimeter (`dedicated`) exigeant la séparation cryptographique ; refuse les tunnels cloud. |
 | **Peer profile** | Profil de pair au niveau tunnel décrivant ses capacités (TS, CHILD_SA, routage, BFD, suite crypto). |
+| **Profil (CLI)** | Profil d'appliance de la CLI `cloison` (ADR-0018, révision du 2026-12-27) : adresse de l'API, nom vérifié, empreinte de la racine et compte par défaut, sans secret ; créé au premier login réussi. À distinguer du *peer profile*. |
 | **`on_delete: rebind_default`** | Option explicite de suppression d'un Perimeter ayant des bindings. |
 | **`cloison`** | CLI d'administration (humains). |
 | **`cloison-init`** | Agent Go d'initialisation, compatible avec un sous-ensemble de `#cloud-config`, avec namespace `cloison:`. |
