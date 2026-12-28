@@ -52,6 +52,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A44 | `cloison-secretd` minimal (cloisonos#9) : séparation d'avec l'API, protocole, politique fermée, Capsicum, dataset de la clé locale, rotation de la KEK à chaque version de l'OS ; `mac_bsdextended`, `securelevel` 2 et `schg` évalués, non activés | **Validé** le 2026-12-28 : `mac_bsdextended` (avec les jails de J2) et `securelevel` 2 reportés après essais sur le banc ; `schg` réservé aux binaires et aux scripts rc ; cache scellé déplacé avec A4, après le MVP ; composant `secretd` de la route d'état : cloisonos#81 | 0015 |
 | A45 | Clé TLS de l'API en mémoire de l'API, certificat sur demande PKCS #10 ; durée de ce certificat | **Validé** le 2026-12-28 : certificat de l'API de **7 jours**, les autres certificats serveurs restent à 90 jours ; changement de noms pris en compte dans l'heure | 0026 |
 | A46 | Mise en œuvre des Enclaves par défaut (J2) : création, racine des jails, lien, DHCP, socket de `devd`, pf minimal, DNS pour `system`, une seule interface, périmètre de l'API | **Validé** le 2026-12-28, neuf points | 0025, 0030, 0031 |
+| A47 | Signature des images : clé propre aux images, support matériel, images concernées | **Validé** le 2026-12-28 : deux YubiKey 5 au format NFC, une clé privée distincte dans chacune ; procédure à valider lors de la répétition sur J1 | 0042 |
 
 ## B. Questions sans réponse
 
