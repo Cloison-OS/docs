@@ -292,7 +292,7 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | Méthode et chemin | Rôle |
 |---|---|
 | `GET /enclaves`, `GET /enclaves/{enclave}` | Enclaves en lecture seule dans le MVP : `system` (0), `mgmt` (1), `edge` (2), jamais supprimables (ADR-0025) ; Enclaves supplémentaires après le MVP |
-| `GET /interfaces`, `GET /interfaces/{interface}` | interfaces : `uuid`, `name`, `enclave` (`id`, `name`), `status` (`up`, `link`, `mac`, `addresses`, `selector`, `source`, `observed_at`) ; classes d'adresses (ADR-0037) en J3 |
+| `GET /interfaces`, `GET /interfaces/{interface}` | interfaces : `uuid`, `name`, `enclave` (`id`, `name`), `status` (`up`, `enclave_link`, `mac`, `addresses`, `selector`, `source`, `observed_at`) ; classes d'adresses (ADR-0037) en J3 |
 | `PUT`, `PATCH /interfaces/{interface}` | adresses et classes d'adresses ; changer d'Enclave exige un redémarrage dans le MVP. Après J2, qui livre la lecture seule (A46) |
 | `GET`, `POST /enclaves/{enclave}/tunnels` | liste et déclaration ; la déclaration génère et applique les règles automatiques (ADR-0034) et la configuration de `cloison-ikev2d` |
 | `GET`, `PUT`, `PATCH`, `DELETE /enclaves/{enclave}/tunnels/{tunnel}` | `spec`, `status` (IKE_SA, CHILD_SA, pairs résolus), remplacement, modification, suppression |
@@ -308,7 +308,8 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 
 **Lecture des Enclaves et des interfaces** (cloisonos#38, DÉCIDÉ 2026-12-28, porteur) :
 - **Enclave** : `id`, `uuid`, `name`, `status` (`state` : `up`, `failed` ou `unknown` ; `error`, `interfaces`, `observed_at`).
-- **`selector`** : sélecteur appliqué, un seul champ parmi `by_order`, `by_name`, `by_mac`, `by_address` (`byOrder`, `byName`, `byMAC`, `byAddress` de `cloison:`). **`source`** : `default`, `declared` ou nom de l'outil ; liste ouverte. Les deux sont absents d'un lien entre Enclaves (`link: true`).
+- **`selector`** : sélecteur appliqué, un seul champ parmi `by_order`, `by_name`, `by_mac`, `by_address` (`byOrder`, `byName`, `byMAC`, `byAddress` de `cloison:`). **`source`** : `default`, `declared` ou nom de l'outil ; liste ouverte. Les deux sont absents d'un lien entre Enclaves (`enclave_link: true`).
+- **`enclave_link`** : vrai pour un lien entre Enclaves, créé par la plateforme. Il ne dit rien du câble.
 - Une valeur inconnue de l'API est absente de la réponse, jamais inventée.
 - **Désignation** (§ 1) : Enclave par nom, UUID ou identifiant ; interface par nom ou UUID. Une interface n'a pas encore d'identifiant numérique : `404`.
 - **Collections** : paramètres `limit` et `cursor` (§ 4) ; filtres et tri à venir.

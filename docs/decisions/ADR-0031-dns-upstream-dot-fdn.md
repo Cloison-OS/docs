@@ -50,3 +50,4 @@ DÉCIDÉ (A46, 2026-12-28, porteur), avec la révision du même jour de l'[ADR-0
 1. `local-unbound` quitte l'hôte pour `mgmt` et sort par le lien vers `edge`. Essayé en IPv4 : résolution en DoT par le lien, autre port vers le même serveur bloqué.
 2. `system` interroge le résolveur par un relais d'octets dans `mgmt`, sur un socket Unix. Il n'a pas d'autre accès au DNS.
 3. Avec une seule interface, DoT sort par la passerelle de `mgmt`, vers les destinations de la décision 3 seulement.
+4. **Canal de contrôle d'unbound désactivé** (build#27) : `local-unbound-control` ne fonctionne plus, et la surface d'attaque est réduite.

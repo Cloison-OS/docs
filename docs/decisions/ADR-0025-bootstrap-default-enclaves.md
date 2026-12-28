@@ -105,3 +105,8 @@ DÉCIDÉ (A46, 2026-12-28, porteur). Les faits marqués « essayé » viennent d
 - **Changement d'adresse de `mgmt`** : l'API, `cloison-secretd` et le relais redémarrent, pour que le certificat porte la bonne adresse. Brève coupure de l'API.
 - **Appliances initialisées avant J2 en adresse statique** : refusées, à réinitialiser ; leur attribution ne contient pas l'adressage.
 - **IPv6 statique seulement** : SLAAC et DHCPv6 après le MVP (cloisonos#86).
+
+**Racines des jails** (build#27, DÉCIDÉ 2026-12-28, porteur) :
+- **Mise à jour** : les racines sont des copies des fichiers de paquets. Après chaque mise à jour de paquets, `cloison-enclave-roots build` les reconstruit et `cloison-enclave-roots check` signale un écart ; sinon, une jail garde d'anciennes versions, failles comprises. Commande manuelle en J2, à intégrer au mécanisme de mise à jour (build#46).
+- **Pas de `schg`** dans les racines : il empêcherait de les reconstruire. Le montage en lecture seule les protège côté jail ; côté hôte, root peut les modifier.
+- **VM de développement** : elle reste sans Enclaves, donc sans DNS ni NTP de la plateforme. Les Enclaves s'essaient sur l'image.
