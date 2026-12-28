@@ -101,7 +101,7 @@ Pistes étudiées :
 - **Licences** :
   - strongSwan est sous GPLv2 : le client qui l'embarque est distribué sous GPLv2, ou sous licence commerciale de l'éditeur ;
   - l'interface, processus séparé qui communique par VICI, peut rester sous BSD-2-Clause, sous réserve d'une vérification juridique ;
-  - Wintun est redistribuable selon sa propre licence, à vérifier.
+  - Wintun est redistribuable selon sa propre licence, à condition de n'utiliser que l'API de `wintun.h` ; sa DLL, chargée dans le processus de strongSwan, demande aussi l'accord des titulaires de strongSwan ([ADR-0024](ADR-0024-licence-bsd-2-clause.md), révision du 2026-12-28).
 - **Postes gérés** : contrôle d'application, SmartScreen et antivirus, d'où une signature de code et une réputation à établir.
 
 ## Révision du 2026-12-23 : CloisonOS VPN, interface, profils, DNS (DÉCIDÉ, porteur)
