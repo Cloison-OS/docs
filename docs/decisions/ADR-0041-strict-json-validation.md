@@ -50,7 +50,30 @@ Tout passe par l'API (ADR-0038) : chaque corps JSON reçu est une surface d'atta
 6. **Sortie** : l'API ne renvoie que du JSON qu'elle a produit elle-même ; l'interface web n'insère jamais de valeur reçue autrement que comme texte (`textContent`, Trusted Types, ADR-0039).
 7. **Tests** : corpus d'attaques (chaque point ci-dessus), fuzzing du parseur en CI, comme celui de `cloison-init`.
 
+## Implémentation (cloisonos#66, 2026-12-28)
+**Implémentés** : points 1 à 5 et 7 de la décision, points 1 à 5 et 7 de la mise en œuvre (`internal/ijson`, `internal/schema`, `internal/api/body.go`). Point 6 de la décision : le validateur contrôle base64url et les dates RFC 3339 en UTC dès qu'un champ les déclare ; aucun corps reçu n'en porte encore. Le point 6 de la mise en œuvre (sortie) relève de l'interface web (ADR-0039).
+
+- **`encoding/json/v2` écarté** : actif d'office dans Go 1.27 (`go127`), mais derrière une option expérimentale dans Go 1.26, version de la CI et de `go.mod`. Analyseur écrit pour le projet, en une passe, de coût linéaire.
+- **Ordre** : l'analyse écrit directement la forme canonique (RFC 8785) ; c'est elle qui est validée contre le schéma, puis décodée. Ce qui est validé est donc, à l'octet près, ce qui est transmis ; le corps d'origine n'est jamais relu.
+- **Non-caractères Unicode** (`U+FFFE`, `U+FDD0`…) refusés : la RFC 7493 § 2.1 les exclut avec les substituts, et toute règle de la RFC s'applique sauf écart mentionné.
+- **Codes** : aucun nouveau code. `invalid_body` pour l'analyse et le champ inconnu, `invalid_field` pour une valeur refusée par le schéma ; la cause précise est dans `detail` pour un humain, et stable à l'audit.
+- **Audit** : `request.refused` avec `cause` (`duplicate_key`, `nul_byte`, `too_deep`, `too_many_keys`, `too_many_items`, `invalid_key`, `prototype_key`, `unknown_field`), `route`, `origin` et `user` s'il y a une session ; ni nom de champ ni valeur. Utile à cloisonos#67.
+
+**DÉCIDÉ (2026-12-28, porteur)**, choix faits en écrivant le code :
+1. **« Un `code` stable par cause »** (décision, point 7) lu comme : deux codes pour les clients, une cause stable par règle à l'audit. Un client ne se corrige pas autrement selon la règle enfreinte ; un code par règle ferait une dizaine de pages de plus dans la base de connaissances.
+2. **Longueur des chaînes en octets UTF-8**, comme `cloison-authd` et les helpers, publiée en `x-cloison-max-bytes` à côté de `maxLength` (en caractères). Un texte compte toujours au moins autant d'octets que de caractères : ce que l'API admet tient dans les deux bornes, et n'est jamais tronqué ni refusé plus loin pour sa longueur.
+3. **Motifs de `POST /session`** : compte `^[A-Za-z0-9_][A-Za-z0-9_.-]*$` (plus large que les noms créés à la console), code `^[0-9A-Za-z ]*$`, phrase de passe sans caractère de contrôle (`cloison-authd` les refuse déjà). Un champ vide, absent ou trop long reçoit `400` au lieu du `401`, sans entrer au compteur d'échecs : le verdict ne dépend que de la forme, jamais du compte.
+4. **Opération groupée** : seul un tableau placé directement dans l'objet racine dépasse 1 000 éléments ; un tableau imbriqué garde la borne.
+5. **Aucun nombre décimal** pour l'instant : aucun champ ne peut en déclarer dans `internal/schema`. À ajouter à l'analyse et au schéma avec le premier champ qui en a besoin. De même pour `null` : aucun champ ne sait encore le permettre, il est refusé partout.
+
+6. **Corps d'une création groupée** : `{"items": [...]}`, le tableau placé dans un objet racine, puisque la racine est toujours un objet (point 6 de la décision). Repris dans le [référentiel](../architecture/api-routes.md) (§ 3).
+
+**À arbitrer avant les routes concernées** :
+- **`PATCH` en JSON Merge Patch** (RFC 7396) : `null` y supprime un champ. Il faudra une déclaration explicite par champ dans `internal/schema`.
+
+**`cloison-init`** (déclaration `cloison:`) : elle n'envoie aujourd'hui aucun corps à l'API, et sa source est du YAML, déjà strict (clés en double, clés inconnues, ancres et étiquettes refusées, profondeur 24). Quand elle passera par les routes (ADR-0014), il suffira que `cloison-init` produise un objet JSON aux types de la route : l'API le validera comme tout autre corps. Restera à lever un écart : l'analyse YAML accepte un nombre ou un booléen non cité là où une chaîne est attendue ; il faudra le refuser ou le citer à la conversion. Rien de plus n'est nécessaire.
+
 ## Conséquences
-- Point d'accroche préparé par cloisonos#46 (décodage centralisé) ; validateur dans un ticket dédié.
+- Point d'accroche préparé par cloisonos#46 (décodage centralisé) ; validateur : cloisonos#66.
 - Le référentiel des routes (A32.20) porte les nouvelles tailles et renvoie à cet ADR.
 - `cloison-init` (déclaration `cloison:`, ADR-0014) suit les mêmes règles, puisqu'il passe par les mêmes routes.
