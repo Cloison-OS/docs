@@ -4,7 +4,7 @@
 
 - liens relatifs et ancres des fichiers Markdown ;
 - ADR : nom, numérotation continue, titre, ligne de statut, présence dans l'index ;
-- AGENTS.md : plage d'ADR à jour ; open-questions.md : ADR cités existants ;
+- principes : plage d'ADR à jour ; open-questions.md : ADR cités existants ;
 - hygiène : UTF-8, fins de ligne LF, fin de fichier, pas d'espace en fin de ligne ;
 - aucune mention d'assistant d'IA ni de fichier de configuration d'assistant versionné.
 
@@ -130,10 +130,10 @@ def check_adrs():
             error((DECISIONS / "README.md").relative_to(ROOT), 0, f"{f.name} absent de l'index")
 
     last = max(numbers, default=0)
-    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    m = re.search(r"ADR-0001 … ADR-(\d{4})", agents)
+    principes = ROOT / "docs" / "architecture" / "principes.md"
+    m = re.search(r"ADR-0001 … ADR-(\d{4})", principes.read_text(encoding="utf-8"))
     if not m or int(m.group(1)) != last:
-        error("AGENTS.md", 0, f"plage d'ADR à mettre à jour (dernier : ADR-{last:04d})")
+        error(principes.relative_to(ROOT), 0, f"plage d'ADR à mettre à jour (dernier : ADR-{last:04d})")
 
     oq = ROOT / "docs" / "open-questions.md"
     for i, line in enumerate(oq.read_text(encoding="utf-8").splitlines(), 1):

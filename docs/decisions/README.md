@@ -1,6 +1,6 @@
 # Index des décisions (ADR)
 
-Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut). Date des entrées : 2026-12-11, sauf mention contraire.
+Conventions de statut : voir [principes](../architecture/principes.md#conventions-de-statut). Date des entrées : 2026-12-11, sauf mention contraire.
 
 | ADR | Sujet | Statut |
 |---|---|---|
@@ -27,7 +27,7 @@ Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut).
 | [0021](ADR-0021-deployment-target-scaleway.md) | Scaleway 2 AZ, Flexible IP | HYPOTHÈSE |
 | [0022](ADR-0022-tooling-names.md) | CLI `cloison`, démons `cloison-*` ; composants recompilés renommés `cloison-*` (ntpd-rs → `cloison-ntpd`) | DÉCIDÉ ; révisé le 2026-12-12 et le 2026-12-21 |
 | [0023](ADR-0023-branding-cloisonos.md) | Nom CloisonOS, slogan (2026-12-12) | DÉCIDÉ ; antériorité CPI OUVERT |
-| [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO/CLA OUVERT |
+| [0024](ADR-0024-licence-bsd-2-clause.md) | Licence BSD-2-Clause (2026-12-12) | DÉCIDÉ ; DCO sans CLA, marque et logos exclus, correctifs tiers sous leur licence d'origine (2026-12-28) |
 | [0025](ADR-0025-bootstrap-default-enclaves.md) | Image Flex, Enclaves `system`/`mgmt`/`edge`, sélecteurs d'interfaces (2026-12-12) | Enclaves, sélecteurs, chaîne de préparation, placement de l'API (relais L4, TLS dans `system`) DÉCIDÉ |
 | [0026](ADR-0026-secret-generation-mini-pki.md) | Secrets générés, contrôle de robustesse, mini-PKI, rôles secrets (2026-12-12) | Principes et mini-PKI DÉCIDÉ (A23, 2026-12-25 ; premier lot 2026-12-26) ; 2026-12-27 : appliance toujours autorité émettrice (Tier 3), émission déléguée abandonnée, connecteurs externes modulaires, OpenBao seule cible officielle DÉCIDÉ ; chaîne à trois niveaux DÉCIDÉ (A36), répartition des autorités émettrices PROPOSÉ ; paramètres PROPOSÉ ; certificats des comptes de service obtenus et renouvelés par l'API DÉCIDÉ (2026-12-28) ; mini-PKI dans `cloison-secretd`, clé TLS de l'API en mémoire, certificat de l'API de 7 jours DÉCIDÉ (A45, 2026-12-28) |
 | [0027](ADR-0027-ssh-policy.md) | SSH : clés par population, pas d'Ed25519, sshd non activé par défaut (2026-12-13) | **REMPLACÉ** par 0029 (§ 7, module TOTP, conservé pour la console) |
