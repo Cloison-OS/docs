@@ -192,7 +192,9 @@ Critères : la CSP de l'interface web (A33 : `script-src 'self'`, `style-src 'se
 |---|---|
 | **Session humaine** : `POST /api/v0/session` (compte local + TOTP ou code de secours), jeton `Bearer` de 15 min (60 min au plus), seule son empreinte SHA-256 est gardée ; groupe `cloison-admin` seulement, compte initial refusé (ADR-0018). Échecs indistincts, délai plancher de 1,5 s, 10 échecs par 5 min par origine et par compte, `429` avec `Retry-After`. **Compter, puis vérifier** : chaque essai est réservé (compté d'avance comme un échec) avant sa vérification, si bien qu'aucun essai au-delà de la limite n'atteint `cloison-authd`, même en rafale simultanée ; un succès rend la réservation de l'origine et efface le compteur du compte, `cloison-authd` indisponible ne compte rien. Aucune exclusion par adresse source (DÉCIDÉ le 2026-12-27, porteur : on bloque, la console reste le recours) | implémentée ; réservation : cloisonos#70 |
 | **Session de l'interface web** : même route, transport `cookie` (§ 6.1) | DÉCIDÉ (A33, 2026-12-27, porteur ; code : cloisonos#48) |
-| **Automates** (Terraform, Ansible) : certificat client mTLS de 24 h au plus, émis à un compte de service par l'intermédiaire « identités » | DÉCIDÉ |
+| **Automates** (Terraform, Ansible, collecteurs) : certificat client mTLS de 24 h au plus, émis à un compte de service par l'intermédiaire « identités » | DÉCIDÉ |
+| **Terraform et Ansible lancés par un opérateur** : sa session humaine, ouverte par la CLI, 60 min au plus, durée demandée à la connexion (ADR-0018, révision du 2026-12-28 ; cloisonos#78) | DÉCIDÉ |
+| **Pipelines CI** : jeton OIDC de la plateforme, sans secret stocké | DÉCIDÉ, après le MVP |
 | **`cloison-init`** : par le socket local, avec une identité valable jusqu'à la fin de l'initialisation ; mêmes routes et mêmes validations que les autres clients | DÉCIDÉ |
 | **RBAC par Enclave** : après le MVP ; dans le MVP, `cloison-admin` a tous les droits | DÉCIDÉ |
 
@@ -250,8 +252,8 @@ Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id
 |---|---|
 | Interface web | barre d'état : nom court ; page d'état : détail authentifié |
 | CLI | `cloison status` : détail authentifié ; option d'état minimal sans session à étudier |
-| Terraform/OpenTofu | source de données `cloisonos_status` : détail (mTLS) |
-| Ansible | module `info` : détail (mTLS) |
+| Terraform/OpenTofu | source de données `cloisonos_status` : détail (session ou mTLS) |
+| Ansible | module `info` : détail (session ou mTLS) |
 
 ## 8. Routes du MVP Flex (A32.24, DÉCIDÉ)
 Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5), à compléter route par route : chaque route ajoutée y entre par sa déclaration en Go (table des routes, schémas des types), sans quoi le test de conformité échoue.
@@ -268,7 +270,7 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | `GET /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}/profile` | profil importable par le client Windows |
 | `GET /pki/crl` | liste de révocation de l'intermédiaire « identités », publique et cachable. La racine n'a pas de route : la CLI l'obtient par la poignée de main (ADR-0018, révision du 2026-12-26) |
 | `GET`, `POST /service-accounts`, `DELETE /service-accounts/{account}` | comptes de service des automates |
-| `POST /service-accounts/{account}/certificates` | certificat mTLS de 24 h sur CSR |
+| `POST /service-accounts/{account}/certificates` | certificat mTLS de 24 h au plus, sur CSR : première demande par un administrateur, puis **renouvellement par le compte lui-même**, avec son certificat encore valable et une nouvelle clé (DÉCIDÉ le 2026-12-28, ADR-0026) |
 | `POST /enclaves/{enclave}/tunnels` et suivantes, appelées par `cloison-init` | application de la déclaration `cloison:` : mêmes routes, aucune route propre |
 
 `spec` d'un tunnel : `role` (`site-to-site` ou `nomad`), `transport` (`udp` ou `tcp`, sans repli), `local` (adresse), `remote` (adresses, préfixes ou noms DNS ; `["*"]` pour le mode ANY, nomade seulement), `port_forward` (port TCP supplémentaire, 0 par défaut), `authentication` (`certificate` par défaut ; `psk`, secret en écriture seule, **refusé pour un nomade et pour un `remote` ANY**, `400 invalid_field`, ADR-0019 et ADR-0034, 2026-12-27), `traffic_selectors` (`local` et `remote`), et pour un nomade `pool` (plage d'adresses virtuelles), `dns` (serveurs poussés au client), `limits` (mode ANY, ADR-0034). Profils de pairs (ADR-0008) : après le MVP.
@@ -277,7 +279,7 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | Méthode et chemin | Rôle | Statut |
 |---|---|---|
 | `GET /audit` | journal d'audit : filtres par période, niveau, événement, compte, origine ; pagination par curseur (A32.19) ; réponse et **export en JSON uniquement** (ADR-0039) ; niveaux alignés sur les priorités syslog : à confirmer | PROPOSÉ |
-| `GET /metrics/…` | métriques relayées par l'API vers l'agent Alloy local (`127.0.0.1:12345`), liste blanche de requêtes, mêmes authentification et audit que l'API ; jamais d'accès direct à Alloy (ADR-0040) | principe DÉCIDÉ, forme PROPOSÉ |
+| `GET /metrics` | métriques du collecteur du socle, formats d'exposition Prometheus texte 0.0.4 et OpenMetrics 1.0.0 (exception au JSON et au `406`), toujours authentifiée ; valeurs instantanées, ni requête ni réception (ADR-0040, révision du 2026-12-28 ; cloisonos#76) | principe DÉCIDÉ, forme PROPOSÉ |
 | règles de filtrage (après le MVP) | les règles automatiques (ADR-0034) sont rendues dans les mêmes collections que les règles de l'utilisateur, avec `read_only: true`, `managed_by` et une **catégorie** ; filtre et tri par type et par catégorie sur toutes les règles (`?category=`, `?sort=`) | DÉCIDÉ (principe), forme PROPOSÉ |
 
 Opérations groupées dans l'interface web : confirmation par case à cocher, si l'utilisateur en a les droits ; suppression unitaire : saisie du nom (ADR-0039). Côté API, rien ne change : `CloisonOS-API-Force-Delete` et `CloisonOS-API-Force-Create` (A32.13).
@@ -289,7 +291,7 @@ Perimeters et bindings (ADR-0005, ADR-0006), profils de pairs (ADR-0008), Enclav
 Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point 2 et 3) ; une case vide se lit « non évalué », un tiret « non concerné ».
 | Ressource | CLI | Web | `cloison-init` (`cloison:`) | Terraform/OpenTofu | Ansible |
 |---|---|---|---|---|---|
-| session | `login`, `logout`, `whoami` | connexion | — | — (mTLS) | — (mTLS) |
+| session | `login`, `logout`, `whoami` | connexion | — | session de la CLI, ou mTLS | session de la CLI, ou mTLS |
 | session : transport `cookie`, `CloisonOS-API-CSRF-Token` (§ 6.1, A33) | aucun impact : `bearer` reste le défaut, la CLI n'envoie ni champ ni en-tête de plus, et `Authorization` l'emporte sur le cookie | connexion, déconnexion, rechargement (`whoami` rend `csrf_token`) ; seul client de ce transport | non concerné : socket local | non concerné : authentification mTLS, sans session | non concerné : authentification mTLS, sans session |
 | révision A32 : préfixe `/api/v0/`, erreurs RFC 9457, tailles, désignation (cloisonos#46) | adaptée (`internal/apiclient` : chemins de `internal/apiv0`, erreurs lues par `code`, `not_initialized` distinct) ; désignation par nom et UUID court à reprendre dans les commandes à venir (`tunnel …`) | adaptée (`js/api.js` : `BASE = '/api/v0'`, lecture RFC 9457, `not_initialized`) | n'appelle pas encore l'API (déclaration en attente, aucune route de déclaration) ; noms de `cloison:` alignés sur § 1 | non concerné aujourd'hui : dépôt pas encore créé ; contrat à suivre à sa création (préfixe, `code` des erreurs, désignation par UUID) | non concerné aujourd'hui : dépôt pas encore créé ; même contrat (désignation par nom ou par UUID) |
 | objets automatiques : `enclaves/automatic`, par Enclave, par tunnel (§ 7) | aucune commande encore : vue à ajouter avec `tunnel …` | aucune vue encore : règles automatiques en lecture seule dans le détail d'un tunnel (ADR-0039) | non concerné : vue en lecture seule, dérivée des tunnels | non concerné : vue dérivée de la ressource `cloisonos_tunnel`, rien à gérer | non concerné dans le MVP : lecture possible plus tard par le module `info` |

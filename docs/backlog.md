@@ -49,7 +49,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
 - [ ] Interface web minimale du MVP (jalon J4c, 2026-12-27), puis interface complète selon ADR-0039 : mise en page hybride, mobile, densité réglable, vues Enclaves, interfaces, tunnels, nomades, journaux (cloisonos#48, cloisonos#22).
 - [ ] Route d'audit `GET /api/v0/audit` dans le référentiel puis l'API (ADR-0039, A34.11).
-- [ ] Métriques par l'agent Alloy, API en mandataire (ADR-0040) ; validation d'Alloy comme dépendance.
+- [ ] Métriques (ADR-0040) : collecteur du socle et route de collecte (cloisonos#76) ; module optionnel Alloy réduit, envoi des métriques, journaux et traces, archivage S3 (build#41).
 - [ ] Connecteurs modulaires des PKI et coffres externes dans `cloison-secretd`, OpenBao seule cible officielle (ADR-0015, ADR-0026, révisions du 2026-12-27).
 - [ ] Provider OpenTofu ; intégration AWX/Squest.
 - [ ] Référentiel d'audit BP-028 + Lynis, rapports.
