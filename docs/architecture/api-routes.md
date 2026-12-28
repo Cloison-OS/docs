@@ -267,7 +267,7 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | `GET /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}/profile` | profil importable par le client Windows |
 | `GET /pki/crl` | liste de révocation de l'intermédiaire « identités », publique et cachable. La racine n'a pas de route : la CLI l'obtient par la poignée de main (ADR-0018, révision du 2026-12-26) |
 | `GET`, `POST /service-accounts`, `DELETE /service-accounts/{account}` | comptes de service des automates |
-| `POST /service-accounts/{account}/certificates` | certificat mTLS de 24 h sur CSR |
+| `POST /service-accounts/{account}/certificates` | certificat mTLS de 24 h au plus, sur CSR : première demande par un administrateur, puis **renouvellement par le compte lui-même**, avec son certificat encore valable et une nouvelle clé (DÉCIDÉ le 2026-12-28, ADR-0026) |
 | `POST /enclaves/{enclave}/tunnels` et suivantes, appelées par `cloison-init` | application de la déclaration `cloison:` : mêmes routes, aucune route propre |
 
 `spec` d'un tunnel : `role` (`site-to-site` ou `nomad`), `transport` (`udp` ou `tcp`, sans repli), `local` (adresse), `remote` (adresses, préfixes ou noms DNS ; `["*"]` pour le mode ANY, nomade seulement), `port_forward` (port TCP supplémentaire, 0 par défaut), `authentication` (`certificate` par défaut ; `psk`, secret en écriture seule, **refusé pour un nomade et pour un `remote` ANY**, `400 invalid_field`, ADR-0019 et ADR-0034, 2026-12-27), `traffic_selectors` (`local` et `remote`), et pour un nomade `pool` (plage d'adresses virtuelles), `dns` (serveurs poussés au client), `limits` (mode ANY, ADR-0034). Profils de pairs (ADR-0008) : après le MVP.
