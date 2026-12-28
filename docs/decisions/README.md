@@ -1,6 +1,6 @@
 # Index des décisions (ADR)
 
-Conventions de statut : voir [AGENTS.md](../../AGENTS.md#conventions-de-statut). Date des entrées : 2026-12-11, sauf mention contraire.
+Conventions de statut : voir [principes](../architecture/principes.md#conventions-de-statut). Date des entrées : 2026-12-11, sauf mention contraire.
 
 | ADR | Sujet | Statut |
 |---|---|---|

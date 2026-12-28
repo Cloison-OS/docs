@@ -16,5 +16,5 @@ L'organisation GitHub `Cloison-OS` est sur le plan Free. Seuls les dépôts publ
 
 ## Conséquences
 - Fichier `LICENSE` dans chaque dépôt public ; mention dans le README.
-- [OUVERT] Politique de contribution (DCO ou CLA) à définir avant d'accepter des contributions externes.
+- [DÉCIDÉ] (2026-12-28, porteur) Politique de contribution : **DCO, sans CLA**. Les demandes de fusion externes sont acceptées, avec un ticket préalable pour les changements importants. Chaque commit d'une contribution externe porte une ligne `Signed-off-by:` ([Developer Certificate of Origin 1.1](https://developercertificate.org/)), vérifiée à la relecture ; l'auteur garde ses droits et place sa contribution sous la licence du dépôt. Règles : [CONTRIBUTING](https://github.com/Cloison-OS/.github/blob/main/CONTRIBUTING.md).
 - [OUVERT] La marque CloisonOS reste protégée par le droit des marques, indépendamment de la licence du code (ADR-0023).

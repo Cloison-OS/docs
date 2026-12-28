@@ -19,7 +19,7 @@ Tout passe par l'API : la CLI, l'interface web et `cloison-init` en sont des cli
 3. **Versions** : `v0` reste instable jusqu'au MVP ; à partir de `v1`, une route publiée ne change plus de façon incompatible, et une route retirée est annoncée une version à l'avance.
 
 ## Conséquences
-- AGENTS.md : règle de travail ajoutée pour toutes les intégrations.
+- [Principes](../architecture/principes.md) : règle de travail ajoutée pour toutes les intégrations.
 - Tâche : spécification OpenAPI de l'existant et test de conformité en CI (dépôt `cloisonos`).
 - Les ADR qui décrivent des routes renvoient désormais au référentiel ; c'est lui qui les recense.
 
