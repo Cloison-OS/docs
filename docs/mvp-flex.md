@@ -62,6 +62,7 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 | Tâche | Taille | Ticket |
 |---|---|---|
 | Comptes de service et certificats mTLS de 24 h des automates | M | [cloisonos#47](https://github.com/Cloison-OS/cloisonos/issues/47) |
+| Session d'opérateur pour Terraform et Ansible : durée demandée à la connexion, identifiants fournis par la CLI | P | [cloisonos#78](https://github.com/Cloison-OS/cloisonos/issues/78) |
 | Provider Terraform/OpenTofu minimal : `cloisonos_status`, `cloisonos_tunnel`, `cloisonos_nomad_client`, import par UUID | M | [terraform-provider-cloisonos#1](https://github.com/Cloison-OS/terraform-provider-cloisonos/issues/1) |
 | Collection Ansible `cloisonos.appliance` minimale : `info`, `tunnel`, `nomad_client`, modes `check` et `diff` | M | [ansible-collection-cloisonos#1](https://github.com/Cloison-OS/ansible-collection-cloisonos/issues/1) |
 

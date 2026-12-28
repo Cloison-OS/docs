@@ -92,3 +92,18 @@ Constat du porteur en démonstration sur le banc : après `cloison login`, chaqu
 10. **`profile rm`** : révoque la session si l'appliance est joignable, puis efface le jeton dans tous les cas, la racine et le profil ; une révocation impossible est signalée (code de sortie 1), comme pour `logout`. Supprimer le profil courant laisse sans profil courant.
 11. **Reprise de l'existant** : racine et session rangées par adresse avant les profils sont reprises dans le profil au premier usage (la commande suivante avec `-api` crée le profil sans redemander l'empreinte ni rouvrir de session), ou par `profile add` ; jamais une racine qui diffère de l'empreinte donnée.
 12. **Écritures concurrentes** : le fichier est relu avant chaque modification ; deux CLI lancées au même instant peuvent perdre une modification (la dernière écrite l'emporte), sans fichier abîmé (écriture atomique).
+
+## Révision du 2026-12-28 : authentification de Terraform/OpenTofu et d'Ansible (porteur)
+DÉCIDÉ (2026-12-28, porteur). Le certificat n'est pas le seul mode : il identifie une machine, alors qu'une exécution depuis le poste d'un opérateur doit être faite, et auditée, à son nom.
+
+| Usage | Authentification | Calendrier |
+|---|---|---|
+| Opérateur sur son poste | **session de la CLI** (`cloison login`, compte et TOTP) | MVP (J4b) |
+| Automatisation permanente | compte de service, certificat mTLS de 24 h renouvelé (ADR-0026) | MVP (J4b) |
+| Pipeline CI éphémère | jeton OIDC de la plateforme, sans secret stocké | après le MVP (A15) |
+| Opérateur avec le SSO de l'entreprise | OIDC à la place du compte local et du TOTP | avec le SSO |
+
+1. Le provider et la collection utilisent le **profil courant** de la CLI, ou celui qu'on leur désigne : adresse, racine épinglée, jeton. Sans la CLI : variables d'environnement.
+2. **60 min au plus**, sans renouvellement ; l'opérateur demande la durée à la connexion. Le provider et la collection **vérifient le temps restant avant de commencer** et préviennent s'il est court. Au-delà, c'est l'affaire d'un compte de service.
+3. **Écartés** : phrase de passe ou code TOTP dans la configuration de Terraform ou d'Ansible, jeton permanent. Aucun secret dans les fichiers, l'état ou les playbooks.
+4. PROPOSÉ : la CLI fournit les identifiants par une commande, plutôt que chaque outil lise ses fichiers (cloisonos#78).
