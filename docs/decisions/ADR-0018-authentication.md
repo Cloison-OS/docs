@@ -104,6 +104,6 @@ DÉCIDÉ (2026-12-28, porteur). Le certificat n'est pas le seul mode : il identi
 | Opérateur avec le SSO de l'entreprise | OIDC à la place du compte local et du TOTP | avec le SSO |
 
 1. Le provider et la collection utilisent le **profil courant** de la CLI, ou celui qu'on leur désigne : adresse, racine épinglée, jeton. Sans la CLI : variables d'environnement.
-2. **60 min au plus**, sans renouvellement ; l'opérateur demande la durée à la connexion. Le provider et la collection **vérifient le temps restant avant de commencer** et préviennent s'il est court. Au-delà, c'est l'affaire d'un compte de service.
+2. **60 min au plus**, sans renouvellement ; l'opérateur demande la durée à la connexion. **Deux réglages de l'exploitant** : la durée par défaut (15 min) et le maximum accordé (60 min), qu'il peut abaisser mais jamais relever au-delà de 60 min. Une demande au-dessus du maximum est refusée, jamais raccourcie en silence (PROPOSÉ). Le provider et la collection **vérifient le temps restant avant de commencer** et préviennent s'il est court. Au-delà, c'est l'affaire d'un compte de service.
 3. **Écartés** : phrase de passe ou code TOTP dans la configuration de Terraform ou d'Ansible, jeton permanent. Aucun secret dans les fichiers, l'état ou les playbooks.
 4. PROPOSÉ : la CLI fournit les identifiants par une commande, plutôt que chaque outil lise ses fichiers (cloisonos#78).
