@@ -221,7 +221,7 @@ Erreurs au format RFC 9457 (§ 4) sur toutes ces routes. L'ancien chemin est **r
 | `POST /api/v0/session` | `/v0/session` | ouvre une session : `{user, password, code, transport?}` (§ 6.1, A33) | `201` `{token, expires_at, second_factor, recovery_codes_left?}` ; `401` indistinct ; `429` ; `503 auth_unavailable` si `cloison-authd` est indisponible ; `400`, `413` (4 Kio), `415`. Transport `cookie` (A33) : `Set-Cookie`, et `csrf_token` à la place de `token` |
 | `DELETE /api/v0/session` | `/v0/session` | ferme la session | `204`. Par cookie (A33) : `CloisonOS-API-CSRF-Token` exigé (`403` sinon), cookie effacé |
 | `GET /api/v0/whoami` | `/v0/whoami` | identité de la session | `200` `{user, second_factor, recovery_codes_left?, expires_at}`  ; par cookie (A33) : `csrf_token` en plus |
-| `GET /api/v0/status` | `/v0/status` | état de l'appliance ; **revu par A38.2** (ci-dessous) | `200` `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}}` |
+| `GET /api/v0/status` | `/v0/status` | état de l'appliance (A38.2, ci-dessous) : **publique**, état minimal ; détail avec une session | sans session : `200` ou `503` `{status, name, components: {dns, ntp}}`, ou `204` ; avec une session, en plus : `{product, version, flavor, freebsd, time, time_sync, dns: {state, probe}, machine_id?, vm_uuid?}` ; `401` si la session présentée n'est pas valable |
 | `GET /api/v0/enclaves/automatic` | `/v0/automatic` | tous les objets automatiques (ADR-0034) | `200` `{parents: [...]}` |
 | `GET /api/v0/enclaves/{enclave}/automatic` | `/v0/enclaves/{enclave}/automatic` | ceux d'une Enclave, désignée par nom, UUID ou identifiant (§ 1) | `200`, `400` (`invalid_reference`, `reserved_name`), `404` |
 | `GET /api/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | `/v0/enclaves/{enclave}/tunnels/{tunnel}/automatic` | ceux d'un tunnel, même désignation | `200`, `400`, `404` |
@@ -236,24 +236,53 @@ Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id
 
 **Clients actuels**, adaptés par cloisonos#46 : CLI (cloisonos#34, `internal/apiclient` : chemins de `internal/apiv0`, lecture RFC 9457 par `code`), interface web minimale (cloisonos#22 : `js/api.js`, chemin de base `/api/v0` en un seul endroit, lecture RFC 9457, `not_initialized`), tests de bout en bout (cloisonos#35), essai du banc (`bin/essai-image`, lab).
 
-**Route d'état revue (A38.2, DÉCIDÉ 2026-12-27, porteur)**
+**Route d'état revue (A38.2, DÉCIDÉ 2026-12-27, porteur ; implémentée, cloisonos#57)**
 - **Sans authentification** : état de santé minimal, l'« état global », pour les sondes des passerelles et des répartiteurs de charge et pour l'observabilité : `{"status": "healthy", "name": "<nom court>", "components": {"dns": "healthy", "ntp": "healthy", …}}`. Le nom court seulement, jamais le FQDN ni le port : il dit sur quel nœud une requête est arrivée.
 - **Codes** :
   - `200` si l'état global est `healthy` ou `degraded` ;
-  - `503` si un composant clé est `unhealthy`, **toujours avec le corps JSON** : il distingue ce `503` de celui d'une passerelle ou d'un répartiteur amont, qui n'en a pas (RFC 9110 § 15.6.4) ;
+  - `503` si un composant clé est `unhealthy`, donc seulement pour un défaut du nœud lui-même (critères ci-dessous), **toujours avec le corps JSON** : il distingue ce `503` de celui d'une passerelle ou d'un répartiteur amont, qui n'en a pas (RFC 9110 § 15.6.4) ;
   - **réglable par l'exploitant** : `200` au lieu de `503` pour l'état `unhealthy`, quand une passerelle remplace les `503` par sa propre page, ou pour ne pas sortir du pool un nœud qui répond mais signale un service clé en défaut ;
   - **état minimal désactivable** : la route répond alors `204` sans corps aux requêtes non authentifiées, simple sonde TCP et TLS pour les passerelles et répartiteurs.
 - **En-têtes** : `Content-Type: application/json` (sauf `204`), `Cache-Control: no-store` sur toutes les réponses d'état, `Retry-After` avec le `503`.
 - **Avec authentification** (session, mTLS), et seulement dans ce cas : en plus, le détail (produit, version, flavor, FreeBSD, heure, DNS, NTP), l'**identifiant de machine** et l'**UUID de la machine virtuelle**.
 - Avant l'initialisation : `503 not_initialized` inchangé (A37).
-- PROPOSÉ : `Retry-After: 30` par défaut ; noms des réglages (`status.unhealthy_code`, `status.public`) à fixer dans la spécification OpenAPI.
+- `Retry-After: 30` avec le `503` (**DÉCIDÉ** 2026-12-28, porteur ; implémenté).
+
+*Précisions de mise en œuvre* (**DÉCIDÉ** 2026-12-28, porteur ; implémentées, cloisonos#57) :
+- **Les deux `503`** se distinguent par leur type et leur corps : `application/json` et `components` pour un état `unhealthy` ; `application/problem+json` et `code: not_initialized` avant l'initialisation. Le `503` d'une passerelle n'a ni l'un ni l'autre.
+- **Session présentée mais non valable** (jeton ou cookie inconnu, expiré ou fermé ; en-tête `Authorization` vide ou d'un autre schéma) : `401`, comme sur toute autre route, jamais l'état minimal, même quand il est désactivé. Un client qui se croit authentifié ne doit pas prendre l'état minimal pour le détail (« rien n'est ignoré en silence », ADR-0041), et le § 6.1, point 6, l'exige déjà du cookie.
+- **Les codes valent aussi avec une session** : `503` avec le détail si l'état est `unhealthy`. L'état minimal désactivé ne change rien aux requêtes authentifiées.
+- **Champs du détail** : `machine_id` (`/etc/machine-id`, 32 chiffres hexadécimaux) et `vm_uuid` (UUID SMBIOS), absents s'ils sont inconnus. FreeBSD tire son identifiant de machine de l'UUID SMBIOS quand l'hyperviseur en donne un : les deux ont alors la même valeur, et sont gardés tous les deux.
+- **Un `503` désigne le nœud lui-même.** `unhealthy` est réservé à un défaut local. Une panne extérieure (résolveurs DoT, serveurs NTS, réseau amont) donne au pire `degraded`, donc `200`, quelle que soit sa durée : tous les nœuds la voient en même temps, et un `503` les sortirait tous du pool pour une panne qu'aucun d'eux ne peut corriger.
+- **Composants**, tous deux **clés**. Aucun composant n'est déclaré sans mesure réelle :
+
+  | Composant | Mesure | `healthy` | `degraded` | `unhealthy` |
+  |---|---|---|---|---|
+  | `dns` (ADR-0031) | nom sondé, par le résolveur local ; sans réponse, `localhost` sans récursion, que le résolveur sert lui-même | réponse validée par DNSSEC | réponse non validée ; `SERVFAIL`, refus ou silence sur le nom sondé, le résolveur local répondant ; résolveur local muet depuis moins de 2 min | résolveur local muet (arrêté, port fermé, bloqué) depuis 2 min |
+  | `ntp` (ADR-0030) | synchronisation tenue par le noyau ; connexion au socket d'observation du démon de temps (ntpd-rs) | horloge synchronisée, démon en marche | horloge non synchronisée, même longtemps, ou état inconnu ; démon arrêté depuis moins de 2 min | démon de temps local arrêté depuis 2 min |
+
+  **État global** : `unhealthy` si un composant clé l'est, `healthy` si tous le sont, `degraded` sinon.
+- **Pourquoi deux requêtes DNS** : quand l'amont est mort, une requête récursive peut elle aussi rester sans réponse ; ce silence ne dit pas où est la panne. `localhost` est une zone locale d'unbound, servie sans récursion ni amont, même amont coupé. Dans le détail, `dns.state` vaut `failing` si le résolveur local répond encore, `unreachable` sinon.
+- **Démon de temps** : ntpd-rs ouvre lui-même ce socket à tout utilisateur, en lecture ; `cloison-apid` n'a besoin d'aucun privilège. Le démon est arrêté si le socket n'existe pas ou refuse la connexion. Tout autre échec (accès refusé, délai) ne prouve rien et ne rend jamais `unhealthy`.
+- **Un seul délai, 2 min**, sans interruption : il couvre le redémarrage d'un service et l'ordre de démarrage des démons. Une appliance qui démarre est `degraded`, donc `200`, jusqu'à ce que l'heure et le DNS soient établis, quel que soit le temps qu'il y faut.
+- **Limites des mesures** :
+  - la sonde DNS peut être servie par le cache du résolveur : une panne des résolveurs DoT ne se voit qu'à l'expiration du nom sondé ;
+  - un démon de temps figé, dont le socket existe encore, ou qui plante en boucle, relancé aussitôt par `daemon(8)`, n'est pas vu comme arrêté : seule la perte de synchronisation du noyau le signale (`degraded`) ;
+  - la perte des serveurs de temps ne se voit que quand le noyau se déclare désynchronisé.
+- **Coût borné** : relevés en arrière-plan toutes les 10 s ; une requête lit le dernier, sans sonde. Elle n'atteint pas `cloison-authd`, ne consomme pas la limite des échecs de connexion et ne la révèle pas. Seuls les changements d'état sont audités (`status.changed`).
+- **Réglages de l'exploitant**, valeurs fermées, contrôlées au démarrage (toute autre valeur l'empêche). En attendant un magasin de configuration, options de `cloison-apid` posées par `rc.conf` :
+
+  | Réglage | Valeurs | Option de `cloison-apid` | `rc.conf` |
+  |---|---|---|---|
+  | `status.unhealthy_code` | `503` (défaut), `200` | `-status-unhealthy-code` | `cloison_apid_status_unhealthy_code` |
+  | `status.public` | `true` (défaut), `false` (`204`) | `-status-public` | `cloison_apid_status_public` |
 
 | Client | Impact (ADR-0038) |
 |---|---|
-| Interface web | barre d'état : nom court ; page d'état : détail authentifié |
-| CLI | `cloison status` : détail authentifié ; option d'état minimal sans session à étudier |
-| Terraform/OpenTofu | source de données `cloisonos_status` : détail (session ou mTLS) |
-| Ansible | module `info` : détail (session ou mTLS) |
+| Interface web | implémentée : barre d'état, nom court ; page d'état, santé et détail ; un `503` qui porte l'état est affiché, pas traité en erreur |
+| CLI | implémentée : `cloison status`, détail authentifié ; `cloison -public status`, état minimal sans session |
+| Terraform/OpenTofu | source de données `cloisonos_status` : détail (session ou mTLS) ; un `503` en `application/json` est une réponse (Cloison-OS/terraform-provider-cloisonos#1) |
+| Ansible | module `info` : détail (session ou mTLS), même règle (Cloison-OS/ansible-collection-cloisonos#1) |
 
 ## 8. Routes du MVP Flex (A32.24, DÉCIDÉ)
 Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5), à compléter route par route : chaque route ajoutée y entre par sa déclaration en Go (table des routes, schémas des types), sans quoi le test de conformité échoue.
@@ -299,7 +328,7 @@ Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point
 | en-têtes (§ 2 ter, A43 ; cloisonos#74) : renommage, liste blanche, `400 invalid_header` | aucun impact : la CLI n'envoie aucun en-tête `CloisonOS-*` (jeton Bearer, aucune opération groupée encore) | renommée : `js/api.js` envoie `CloisonOS-API-CSRF-Token` | non concerné : socket local, n'envoie aucun en-tête propre | nouveaux noms à employer (`CloisonOS-API-Force-*`, et `CloisonOS-API-Version` avec #72) : Cloison-OS/terraform-provider-cloisonos#1 | mêmes noms : Cloison-OS/ansible-collection-cloisonos#1 |
 | corps JSON stricts (ADR-0041 ; cloisonos#66) : toute route à corps, aujourd'hui `POST /api/v0/session` | conforme : corps produits par `encoding/json` ; une saisie hors UTF-8 est refusée par la CLI, au lieu d'être altérée en silence | conforme : corps produits par `JSON.stringify` ; aucun changement | non concerné aujourd'hui : n'envoie aucun corps ; `cloison:` est analysé en YAML (ADR-0041, « Implémentation ») | n'envoyer aucun champ inconnu de la version visée, ni `null` ; longueurs en octets UTF-8 (`x-cloison-max-bytes`) : Cloison-OS/terraform-provider-cloisonos#1 | idem : Cloison-OS/ansible-collection-cloisonos#1 |
 | `GET /` et fichiers de l'interface (§ 7) | aucun impact : la CLI n'appelle que les routes de l'API | l'interface elle-même ; affiche « appliance non initialisée » sur `503 not_initialized` (A37, DÉCIDÉ) | non concerné | non concerné : fichiers statiques, pas une ressource de l'API | non concerné : fichiers statiques, pas une ressource de l'API |
-| status | `status` | page d'état | — | source de données `cloisonos_status` | module `info` |
+| status : état minimal public, détail authentifié (A38.2, § 7 ; cloisonos#57) | `status` : détail ; `-public status` : état minimal sans session | barre d'état (nom court) et page d'état (santé, détail) | non concerné : lecture seule | source de données `cloisonos_status` (détail, session ou mTLS) : Cloison-OS/terraform-provider-cloisonos#1 | module `info` (détail, session ou mTLS) : Cloison-OS/ansible-collection-cloisonos#1 |
 | enclaves | `enclave list` | liste | `enclaves` | source de données | module `info` |
 | interfaces | `interface list` | vue dédiée et interfaces de chaque Enclave (ADR-0039) | sélecteurs | source de données | module `info` |
 | tunnels | `tunnel …` | liste, détail, règles automatiques en lecture seule | `tunnels` | ressource `cloisonos_tunnel`, import par UUID | module `tunnel` |
