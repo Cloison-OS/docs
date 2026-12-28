@@ -59,7 +59,7 @@ Elle prime sur le § 4 là où il diffère. Tous les points sont DÉCIDÉ.
    La compromission de l'un ne permet pas d'émettre pour l'autre.
 4. **Contraintes de noms critiques** (`nameConstraints`) : l'intermédiaire « services » est limité aux noms DNS et aux adresses de l'appliance (son domaine, `cloison.internal`, plages déclarées) ; l'intermédiaire « identités » exclut tout nom DNS et ne peut donc pas produire de certificat serveur utilisable.
 5. **Durées de vie** (remplace « certificats courts plutôt que CRL/OCSP ») :
-   - serveurs : 90 jours, renouvellement automatique ;
+   - serveurs : 90 jours, renouvellement automatique (certificat de l'API : 7 jours, révision du 2026-12-28, A45) ;
    - automatisation mTLS : 24 heures au plus ;
    - nomades : 1 an, avec une **liste de révocation obligatoire** pour l'intermédiaire « identités », lue localement par charon, pour révoquer sans délai un poste perdu.
 6. **Algorithme** : ECDSA P-384 avec SHA-384 seulement, comme pour les dépôts (ADR-0036, révision du 2026-12-24). P-256 seulement si un équipement tiers l'impose.
@@ -127,3 +127,16 @@ DÉCIDÉ (2026-12-28, porteur) ; vaut pour tous les comptes de service : collect
 5. **Aucun délai de grâce** : un certificat expiré ne renouvelle rien ; un client arrêté plus de 24 h est réinscrit par un administrateur.
 6. **Outil** : une commande de la CLI (nom PROPOSÉ : `cloison cert renew`), lancée par une tâche planifiée aux deux tiers de la vie du certificat, soit vers 16 h. Clé et certificat remplacés ensemble, de façon atomique ; clé en `0600`.
 7. **Protocoles écartés** : ACME (RFC 8555) prouve le contrôle d'un nom de domaine, pas l'identité d'un compte ; EST (RFC 7030) a le bon principe, le renouvellement par le certificat en cours, mais impose des formats hors du JSON strict (ADR-0041) et peu d'outils le parlent. L'appliance reste **cliente** ACME pour ses propres certificats publics.
+
+## Révision du 2026-12-28 : mini-PKI dans `cloison-secretd`, clé TLS de l'API (cloisonos#9)
+DÉCIDÉ (A45, 2026-12-28, porteur). Met en œuvre A23 § 10 ; le détail du démon est dans l'[ADR-0015](ADR-0015-secrets-management.md), révision du même jour.
+
+1. **Clé TLS de l'API** : tirée en mémoire par `cloison-apid`, à chaque démarrage et à chaque renouvellement, jamais écrite ni connue de `cloison-secretd`, qui n'en reçoit qu'une demande PKCS #10 et rend la chaîne.
+2. **Écarté : la signature déléguée** (clé gardée par `cloison-secretd`, une signature par poignée de main, par le socket). La clé ne serait plus dans l'API, mais l'arrêt de `cloison-secretd` couperait aussitôt l'API, chaque connexion venue du réseau l'atteindrait, et une API compromise s'en servirait comme d'un oracle de signature.
+3. **Contrepartie** : une clé volée dans la mémoire de l'API sert jusqu'à l'échéance du certificat, et aucune révocation n'est contrôlée par la CLI pour ce certificat. Il vaut donc **7 jours** au lieu de 90, son renouvellement étant automatique et sans coupure. Cela ne vaut que pour l'API : les autres certificats serveurs (IKEv2, portail) restent à **90 jours**.
+4. **Noms** : donnés à `cloison-secretd`, non à l'API. Une API compromise ne peut ni se faire certifier sous un autre nom, ni élargir les contraintes de noms.
+5. **Renouvellement** : au dernier tiers de la vie du certificat, ou quand la chaîne change (contrôle chaque heure). Un changement de noms de l'appliance est donc pris en compte dans l'heure, ou aussitôt si l'API est relancée. `cloison-secretd` absent : le certificat courant sert toujours, nouvel essai avec recul (30 s au plus).
+   - **Limite** : une panne de `cloison-secretd` plus longue que la vie restante du certificat, soit de 2,3 à 7 jours selon son âge, le laisse expirer. Les clients refusent alors l'API ; il n'y a pas de repli, la console reste accessible.
+   - **Alerte** à l'audit (`tls.certificate.unavailable`, avec l'échéance) dès le premier échec, puis chaque heure et à l'expiration : une cinquantaine de rappels au moins avant l'échéance. Hors renouvellement, l'API n'interroge `cloison-secretd` que chaque heure : la panne peut n'être vue qu'après ce délai.
+   - **Reprise** : au retour du démon, l'API obtient seule un nouveau certificat, en 30 s environ, sans relance et sous la même racine (`tls.certificate.recovered`).
+6. **Racine** : stable ; elle ne change que si le cache scellé est perdu. La console lit son empreinte dans le répertoire de `cloison-secretd`, que l'API ne peut pas modifier. L'API en garde une copie pour sa distribution (point 9 de la révision du 2026-12-26).

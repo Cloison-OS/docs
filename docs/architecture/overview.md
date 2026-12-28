@@ -42,7 +42,7 @@ Statuts entre crochets : [DÉCIDÉ], [PROPOSÉ], [HYPOTHÈSE], [OUVERT]. Détail
 | API Go | Control plane dans `system`, socket Unix, TLS terminé dans l'API ; relais L4 Go dans `mgmt` | DÉCIDÉ (ADR-0013, ADR-0025 § 5) |
 | `cloison` | CLI | DÉCIDÉ (nom) |
 | `cloison-init` | Init cloud-init compatible + namespace `cloison:` | DÉCIDÉ |
-| `cloison-secretd` | Light vault | DÉCIDÉ (cible) |
+| `cloison-secretd` | Light vault ; version minimale : cache scellé, KEK et mini-PKI, séparés de l'API (ADR-0015) | DÉCIDÉ (cible et version minimale) |
 | Lynis + contrôles BP-028 maison | Audit natif continu | PROPOSÉ |
 | poudriere | Builder (seul endroit avec interpréteurs) | DÉCIDÉ |
 

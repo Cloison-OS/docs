@@ -1,6 +1,6 @@
 # ADR-0015 — Gestion des secrets : cloison-secretd, cache scellé, KEK
 
-- **Statut** : cible `cloison-secretd` + cache local scellé obligatoire **DÉCIDÉ** ; schéma de clés et appliance autonome **DÉCIDÉ** le 2026-12-26 (A3, A4, voir la révision)
+- **Statut** : cible `cloison-secretd` + cache local scellé obligatoire **DÉCIDÉ** ; schéma de clés et appliance autonome **DÉCIDÉ** le 2026-12-26 (A3, A4, voir la révision) ; mise en œuvre de `cloison-secretd` minimal **DÉCIDÉ** le 2026-12-28 (A44)
 - **Liens** : [security-model.md §1](../architecture/security-model.md)
 
 ## Décidé
@@ -60,6 +60,25 @@ DÉCIDÉ (2026-12-27, porteur).
 1. Le support des coffres externes (source de secrets, Transit pour le scellement) passe par des **connecteurs modulaires** derrière une interface stable de `cloison-secretd`. Une nouvelle solution externe s'ajoute par un connecteur, sans modifier le socle (cache scellé, KEK, facteurs de scellement, API).
 2. **Seule cible externe officiellement supportée pour l'instant : OpenBao** (secrets et Transit). HashiCorp Vault et les autres restent possibles par connecteur, sans support officiel.
 3. Même règle pour la PKI externe (ADR-0026, révision du 2026-12-27).
+
+## Révision du 2026-12-28 : mise en œuvre de `cloison-secretd` minimal (cloisonos#9)
+DÉCIDÉ (A44, 2026-12-28, porteur). Reprend les points reportés le 2026-12-26 (mise en œuvre du premier lot, point 5).
+
+1. **Séparation** : le cache scellé, la clé locale, la KEK, la DEK et les clés de la mini-PKI quittent `cloison-apid`, exposée au réseau, pour `cloison-secretd`. L'API n'a plus qu'une clé TLS, en mémoire (ADR-0026, révision du 2026-12-28 sur `cloison-secretd`).
+2. **Privilèges** : utilisateur `cloisonsecret` (uid 603). Le démon démarre en root, seulement pour verrouiller la mémoire des clés (`mlock`, réservé à root par le durcissement) et poser son socket ; il passe ensuite sans retour sous son utilisateur, puis en mode capacité (Capsicum), **avant de lire le premier secret** : ni réseau, ni fichier hors de ses deux répertoires. Ni traçage ni vidage mémoire.
+3. **Socket** `/var/run/cloison/secretd.sock`, `root:cloisonapi`, `0660`. Identité de l'appelant établie par le noyau (`LOCAL_PEERCRED`). Protocole `CLOISON-SECRETD/1` : une requête par connexion, une seule écriture admise, tailles, délais, connexions et débit bornés, opérations et motifs en listes fermées.
+4. **Politique** : tout refusé par défaut, root compris. Seul l'uid de l'API a droit à deux opérations, toutes deux publiques dans leur résultat : lire la chaîne, faire émettre son certificat sur une demande PKCS #10. **Aucune opération ne rend une KEK, une DEK ni une clé privée.**
+5. **Politique par Enclave** (jalon J2) : l'Enclave fait déjà partie de l'identité. `LOCAL_PEERCRED` ne dit pas de quelle jail vient l'appelant : chaque Enclave aura **son propre socket**, seul monté chez elle.
+6. **Mémoire verrouillée** (A4.6) : KEK, DEK et clé locale hors du tas de Go, dans des pages verrouillées, exclues des vidages, effacées dès qu'elles ne servent plus. **Limite** : les clés dérivées, l'état d'AES et les clés privées de la PKI passent par le tas, que la bibliothèque standard impose. La swap chiffrée à clé éphémère et l'absence de vidage en réduisent la portée.
+7. **Dataset de la clé locale** : `<pool>/cloison-secretd-key`, hors de l'environnement de démarrage ; le démon refuse de démarrer s'il n'est pas monté. Il reste monté : le démonter après lecture n'apporte rien contre root, qui le remonte, et empêcherait la rotation.
+8. **Rotation de la KEK** (A3.4) : au premier démarrage sous une autre version de l'OS (`VERSION_ID`), sur les deux emplacements. La version est notée dans chaque emplacement, sans être authentifiée : la modifier ne fait qu'avancer ou retarder une rotation. Un échec n'arrête pas le service : alerte, puis nouvel essai chaque heure. La clé locale, elle, ne change pas.
+9. **Jamais recréé** : si aucun facteur n'ouvre un cache existant, le démon s'arrête sans y toucher.
+10. **Locked** : `cloison-secretd` refuse la KEK locale seule et ne démarre pas ; l'API, sans certificat, n'ouvre pas son socket (remplace, à l'identique dans ses effets, le point 4 de la mise en œuvre du premier lot).
+11. **Couches d'A4.6 reportées**, évaluées et non activées dans le MVP :
+    - **`mac_bsdextended`** : utile contre un autre démon compromis tournant en root sous Capsicum ou en jail, pas contre root lui-même, qui peut changer les règles ou prendre l'uid. Activé avec les jails de J2, après essai sur le banc avec sauvegarde, `zfs send` et généralisation.
+    - **`securelevel` 2** : d'après security(7), interdit l'écriture directe sur les disques et les changements d'heure de plus d'une seconde. Il ne fige pas les règles de pf : c'est le niveau 3. Activé après essai sur le banc de ntpd-rs (premier calage de l'heure) et des opérations sur le pool (mise à jour, `growfs`).
+    - **`schg`** : réservé aux binaires et aux scripts rc ; écarté pour le cache scellé et la clé locale, que la rotation réécrit.
+12. **Reste à faire** : graines TOTP, clé du dataset de données (A4), facteurs TPM, pair, Transit et opérateur, connecteurs externes (l'interface des facteurs est en place). Le cache scellé est encore dans l'environnement de démarrage : un retour à une version précédente de l'OS ramène un ancien état de la PKI, toujours lisible par la clé locale ; il passera dans `cloison/data` avec A4, après le MVP. État de `cloison-secretd` dans la route d'état : cloisonos#81.
 
 ## Références
 FortiGate CVE-2019-6693, `private-data-encryption` (FortiOS 6.4+), TPM physique uniquement, fuite ~15k configs (janv. 2025).
