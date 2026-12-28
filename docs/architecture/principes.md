@@ -1,6 +1,6 @@
-# AGENTS.md — CloisonOS
+# Principes de CloisonOS
 
-Instructions pour tout agent de développement ou de rédaction (outil-agnostique). Lire ce fichier en entier, puis [docs/decisions/README.md](docs/decisions/README.md) et [docs/open-questions.md](docs/open-questions.md) avant toute proposition. En cas d'écart, les ADR de [docs/decisions/](docs/decisions/README.md) font foi.
+Doctrine, invariants et conventions du projet, à lire avant de proposer un changement, puis l'[index des décisions](../decisions/README.md) et les [questions ouvertes](../open-questions.md). En cas d'écart, les ADR de [docs/decisions/](../decisions/README.md) font foi. Tickets, demandes de fusion et licence des contributions : [CONTRIBUTING](https://github.com/Cloison-OS/.github/blob/main/CONTRIBUTING.md).
 
 ## Projet
 
@@ -8,8 +8,8 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - Stack : FreeBSD RELEASE/STABLE, ZFS, pf, BIRD2, strongSwan (IKEv2 seul). Pas de VPN SSL. Modules : WAF (HAProxy + Coraza + CrowdSec), DNS, DHCP, NTP.
 - Isolation : **Enclave** (VNET jail) → **Perimeter** (FIB, portée de routage/NAT/filtrage) ← **binding** (mode `shared` | `dedicated`) → **Tunnel**.
 - Releases : **CloisonOS Flex** (durcissement par configuration) / **CloisonOS Locked** (durcissement compilé).
-- Outils : CLI `cloison`, démons `cloison-*` (`cloison-init`, `cloison-secretd`), API en Go (proposé).
-- Phase : **conception**, pas encore de code.
+- Outils : CLI `cloison`, démons `cloison-*` (`cloison-init`, `cloison-secretd`), API en Go (ADR-0013).
+- Phase : **développement**. Jalon en cours : [MVP Flex](../mvp-flex.md), premier qcow2 testable de bout en bout ; aucune image publiée.
 
 ## Doctrine « zéro improvisation »
 
@@ -46,7 +46,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 - **GéoIP et réputation** (ADR-0035) : « CloisonOS Geo.IP » et « CloisonOS Rep.IP », alias natifs `geoip` et `iprep`, centraux ; listes distribuées comme les paquets de l'OS (**paquets signés et versionnés**, sources communautaires redistribuables recompilées par nos soins, aucune source directe) ; corrections locales éditables ; trois derniers deltas conservés, delta de plus de 20 % refusé, `0.0.0.0/0` interdit ; filtre de source des tunnels en mode ANY porté par le tunnel, règles automatiques toujours en lecture seule ; réduction du bruit, jamais une authentification.
 - **Dépôts** (ADR-0036) : accès par **certificat mTLS** seulement, après une inscription qui ne demande qu'un CSR (interface, CLI, API, ou site pour l'air gap) ; niveau **gratuit** limité à la mise à jour d'une appliance, **synchronisation de dépôt** (miroirs Pulp, Foreman) réservée au niveau **souscrit** ; correctifs de sécurité jamais bloqués ; sel embarqué et preuve de travail **rejetés** ; statistiques anonymes, aucune donnée de l'intégration ; à terme exposés seulement par CloisonOS devant des buckets Scaleway privés (accès privé du VPC). Clés P-384 seulement ; inscription gratuite limitée à une par jour et trois par an par adresse ; autorités et frontal intégrés au service API, CLI et web de l'appliance.
 - **Classes d'adresses par interface** (ADR-0037) : premier niveau de filtrage, avant tout autre ; groupes de RFC activables (RFC une par une en paramètres avancés) ; macro-groupes Private Networks, Public Networks, Bogon Networks, Extended considered public addresses, Extended considered private addresses.
-- **L'API est le référentiel parent** (ADR-0038) : CLI, web, console, `cloison-init`, provider Terraform/OpenTofu et collection Ansible n'utilisent que ses routes. **Toute évolution d'une intégration met d'abord à jour le [référentiel des routes](docs/architecture/api-routes.md)**, puis l'API, puis les clients ; une PR qui touche une route sans le référentiel est incomplète. Pour chaque route : impact sur l'interface web et la CLI évalué, prise en charge par le provider Terraform/OpenTofu et la collection Ansible prévue (ticket lié) ou « non concerné », le tout noté dans la table de correspondance du référentiel (ADR-0038, révision du 2026-12-27). Chaque livraison de l'API ajoute ses cas au jeu d'attaques du banc (`bin/attaque-api`, lab#19) : sécurité, limites de débit, robustesse.
+- **L'API est le référentiel parent** (ADR-0038) : CLI, web, console, `cloison-init`, provider Terraform/OpenTofu et collection Ansible n'utilisent que ses routes. **Toute évolution d'une intégration met d'abord à jour le [référentiel des routes](api-routes.md)**, puis l'API, puis les clients ; une PR qui touche une route sans le référentiel est incomplète. Pour chaque route : impact sur l'interface web et la CLI évalué, prise en charge par le provider Terraform/OpenTofu et la collection Ansible prévue (ticket lié) ou « non concerné », le tout noté dans la table de correspondance du référentiel (ADR-0038, révision du 2026-12-27). Chaque livraison de l'API ajoute ses cas au jeu d'attaques du banc (`bin/attaque-api`, lab#19) : sécurité, limites de débit, robustesse.
 - **Client nomade Windows, « CloisonOS VPN »** (ADR-0033) : cœur **strongSwan** (service Windows), ESP en espace utilisateur avec **Wintun**, **interface légère** ; TCP par `cloison-ikev2-tcpd` en mode client ; authentification par **certificat** pour démarrer, méthode cible à arbitrer ; interface de phase zéro en **PowerShell avec WPF**, installée sous `Program Files`, distribuée depuis les versions GitHub en **`.msi`** et **`.zip`** dès la v0.0.1 (CI GitHub), signature vérifiée avant toute installation, clé hors CI (jamais `irm | iex`, `TEMP` ni SFX 7-Zip) ; v1 compilée, MSI complet ; révision du 2026-12-23 : interface refondue (thèmes, étapes, Paramètres), profils fournis par la passerelle, importés ou supprimés par l'interface avec élévation, seul le nom affiché (`label`) libre ; DNS du tunnel appliqué par le service (interface Wintun + NRPT, DNS partagé) ; zone par défaut `cloison.internal` (`.local` rejeté) ; cible 20 à 100 Mbit/s, 1 Gbit/s au plus, limite native : charon sous Windows.
 - **Authentification des nomades** (ADR-0019, ADR-0033, révisions du 2026-12-27) : certificat à clé non exportable puis TOTP en **EAP-GTC vérifié par la pile PAM locale** (RFC 4739), sans RADIUS ; **anti-Evil Twin** : racine et identité de la passerelle épinglées dans le profil, aucune PSK pour un nomade, jamais d'EAP seul ; vérification du second facteur par **connecteurs modulaires** (RADIUS, NPS : cible future à discuter).
 - **Interface web** (ADR-0039) : navigation latérale et cartes de détail, mobile cible réelle, densité réglable ; règles automatiques en lecture seule parmi les règles de l'utilisateur ; clients nomades sur CSR seulement ; export JSON seulement.
@@ -61,7 +61,7 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 
 | Statut | Sens |
 |---|---|
-| **DÉCIDÉ** | Validé explicitement par le porteur du projet (GuismoJames). |
+| **DÉCIDÉ** | Validé explicitement par le porteur du projet. |
 | **PROPOSÉ** | Proposition non encore validée par le porteur. Ne jamais la présenter comme une décision. |
 | **HYPOTHÈSE** | Hypothèse de travail retenue pour avancer, sans validation formelle. |
 | **REJETÉ** | Écarté, avec la raison. Ne pas re-proposer sans élément nouveau. |
@@ -70,20 +70,20 @@ Instructions pour tout agent de développement ou de rédaction (outil-agnostiqu
 
 Règles :
 - Ne jamais transformer un PROPOSÉ en DÉCIDÉ sans validation explicite du porteur ; consigner la date et la source.
-- Respecter les remplacements : en cas de doute, l'ADR le plus récent fait foi, et les journaux de [docs/history/](docs/history/2026-12-11-design-session.md) donnent l'ordre chronologique.
+- Respecter les remplacements : en cas de doute, l'ADR le plus récent fait foi, et les journaux de [docs/history/](../history/2026-12-11-design-session.md) donnent l'ordre chronologique.
 - Une décision modifiée donne un **nouvel ADR** ou une section « Révision » datée ; on ne réécrit pas l'historique. Mettre à jour l'index et `open-questions.md` dans le même changement.
 
-## Reprendre le travail
+## Proposer une évolution
 
-1. Lire [docs/decisions/README.md](docs/decisions/README.md) (index et statuts), [docs/open-questions.md](docs/open-questions.md) et [docs/glossary.md](docs/glossary.md).
+1. Lire l'[index des décisions](../decisions/README.md) (statuts), les [questions ouvertes](../open-questions.md) et le [glossaire](../glossary.md).
 2. Les questions ouvertes sont les arbitrages attendus du porteur : les présenter avec **une recommandation**, pas une liste d'options neutres.
-3. Choisir dans [docs/backlog.md](docs/backlog.md) ; jalon en cours : [MVP Flex](docs/mvp-flex.md) (2026-12-26), premier qcow2 testable de bout en bout.
+3. Les travaux identifiés sont dans le [backlog](../backlog.md) ; jalon en cours : [MVP Flex](../mvp-flex.md) (2026-12-26).
 4. **Vérifier** toute affirmation dépendant de l'état du monde (versions, support RFC 8229, état HardenedBSD, offres cloud) avant de l'écrire : les notes datent du 2026-12-11.
 
-## Style
+## Rédaction
 
 - Rédaction en **français**, identifiants techniques en **anglais** (`Enclave`, `Perimeter`, `binding`, `shared`, `remote_prefixes`, `exposures`…).
-- Interlocuteur : lead solution architect senior, souveraineté cloud. Être **concis, précis, argumenté**, donner une recommandation tranchée.
+- Texte **concis, précis, argumenté**, avec une recommandation tranchée.
 - Relier chaque proposition aux exigences : BP-028 niveau E, SecNumCloud, délai de patch CVE, PRA, intégration OpenTofu / Ansible-AWX / Squest / Kubernetes / OpenBao.
 - Les configurations sont décrites par **intention** (YAML déclaratif) ; l'API dérive les mécanismes.
 
@@ -99,10 +99,9 @@ Règles :
 
 ```
 README.md            vision, plan du corpus
-AGENTS.md            ce fichier
 docs/glossary.md
 docs/brand/          kit de logo, couleurs, typographie
-docs/architecture/   overview, object-model, routing, ipsec-interop, security-model, api-routes
+docs/architecture/   principes (ce fichier), overview, object-model, routing, ipsec-interop, security-model, api-routes
 docs/decisions/      ADR-0001 … ADR-0041 + index
 docs/open-questions.md
 docs/backlog.md
