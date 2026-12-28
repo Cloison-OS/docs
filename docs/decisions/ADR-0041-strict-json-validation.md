@@ -65,7 +65,6 @@ Tout passe par l'API (ADR-0038) : chaque corps JSON reçu est une surface d'atta
 3. **Motifs de `POST /session`** : compte `^[A-Za-z0-9_][A-Za-z0-9_.-]*$` (plus large que les noms créés à la console), code `^[0-9A-Za-z ]*$`, phrase de passe sans caractère de contrôle (`cloison-authd` les refuse déjà). Un champ vide, absent ou trop long reçoit `400` au lieu du `401`, sans entrer au compteur d'échecs : le verdict ne dépend que de la forme, jamais du compte.
 4. **Opération groupée** : seul un tableau placé directement dans l'objet racine dépasse 1 000 éléments ; un tableau imbriqué garde la borne.
 5. **Aucun nombre décimal** pour l'instant : aucun champ ne peut en déclarer dans `internal/schema`. À ajouter à l'analyse et au schéma avec le premier champ qui en a besoin. De même pour `null` : aucun champ ne sait encore le permettre, il est refusé partout.
-
 6. **Corps d'une création groupée** : `{"items": [...]}`, le tableau placé dans un objet racine, puisque la racine est toujours un objet (point 6 de la décision). Repris dans le [référentiel](../architecture/api-routes.md) (§ 3).
 
 **À arbitrer avant les routes concernées** :
