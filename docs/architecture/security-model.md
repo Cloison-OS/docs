@@ -18,11 +18,11 @@ Aucun secret au repos en clair ; chaque démon reçoit ses secrets **en mémoire
 - Démon Go ; secrets en mémoire (`mlock`, pas de core dump) ; distribution par **socket Unix** avec **politique par Enclave** (un jail ne voit que ses secrets), Capsicum.
 - Source de vérité : **OpenBAO** ; `secretd` = cache avec leases, rafraîchi, révocable à distance. Pas d'OpenBAO complet embarqué.
 - **Cache local scellé toujours requis** (DÉCIDÉ) : OpenBAO peut être injoignable au boot, l'appliance portant elle-même le réseau.
-- **Version minimale** (cloisonos#9, 2026-12-28) [PROPOSÉ] : séparée de l'API, utilisateur dédié, Capsicum avant toute lecture de secret, deux opérations réservées à l'uid de l'API, tout le reste refusé ([ADR-0015, révision du 2026-12-28](../decisions/ADR-0015-secrets-management.md)).
+- **Version minimale** (cloisonos#9, A44, 2026-12-28) [DÉCIDÉ] : séparée de l'API, utilisateur dédié, Capsicum avant toute lecture de secret, deux opérations réservées à l'uid de l'API, tout le reste refusé ([ADR-0015, révision du 2026-12-28](../decisions/ADR-0015-secrets-management.md)).
 
   | Processus | Détient | Compromis, il donne |
   |---|---|---|
-  | `cloison-apid` (exposée au réseau) | sa clé TLS en mémoire, les sessions ouvertes | l'usurpation de l'API jusqu'à l'échéance de son certificat, les sessions ; ni racine, ni intermédiaire, ni cache |
+  | `cloison-apid` (exposée au réseau) | sa clé TLS en mémoire, les sessions ouvertes | l'usurpation de l'API jusqu'à l'échéance de son certificat (7 jours au plus), les sessions ; ni racine, ni intermédiaire, ni cache |
   | `cloison-secretd` (sans réseau) | cache scellé, clé locale, KEK, DEK, clés de la mini-PKI | tout ; joignable seulement par le socket |
   | root | tout, par définition | tout |
 
@@ -47,8 +47,8 @@ Référence FortiGate : clé statique commune (CVE-2019-6693) ; `private-data-en
 > Données chiffrées (ZFS natif) avec la KEK, déverrouillage après le démarrage, KEK locale seule refusée en Locked ; pas de vTPM sur les instances cloud Scaleway et OVHcloud. Voir [ADR-0015, révision du 2026-12-26](../decisions/ADR-0015-secrets-management.md#révision-du-2026-12-26--arbitrages-a3-et-a4-porteur).
 
 1. **vTPM/TPM** auto-détecté et activé.
-2. Sinon KEK locale verrouillée par couches : lisible **uniquement par l'uid dédié de `cloison-secretd`** (MAC `mac_bsdextended`/ugidfw) ; **securelevel ≥ 2** (pas d'écriture disque brute, pas de chargement de module, pf/MAC figés, fichiers `schg`) ; dataset ZFS dédié démonté après chargement. Limite : protège d'un compromis logiciel à chaud, **pas d'un snapshot disque**.
-   > **État au 2026-12-28** [PROPOSÉ] : uid dédié, dataset dédié et mémoire verrouillée en place. `mac_bsdextended`, `securelevel` 2 et `schg` évalués, non activés ; `securelevel` 2 ne fige pas pf, c'est le niveau 3 ; le dataset reste monté (ADR-0015, révision du 2026-12-28, points 7 et 11).
+2. Sinon KEK locale verrouillée par couches : lisible **uniquement par l'uid dédié de `cloison-secretd`** (MAC `mac_bsdextended`/ugidfw) ; **securelevel ≥ 2** (pas d'écriture disque brute, pas de chargement de module, drapeau `schg` inamovible ; les règles de pf ne sont figées qu'au niveau 3) ; dataset ZFS dédié démonté après chargement. Limite : protège d'un compromis logiciel à chaud, **pas d'un snapshot disque**.
+   > **État au 2026-12-28** [DÉCIDÉ, A44] : uid dédié, dataset dédié et mémoire verrouillée en place. `mac_bsdextended` (avec les jails de J2) et `securelevel` 2 reportés après essais sur le banc ; `schg` réservé aux binaires et aux scripts rc ; le dataset reste monté (ADR-0015, révision du 2026-12-28, points 7 et 11).
 3. Option : **unseal opérateur** à la console (passphrase ou clé PIV/FIDO), incompatible avec un reboot sans intervention.
 
 ## 2. Modèle de privilèges

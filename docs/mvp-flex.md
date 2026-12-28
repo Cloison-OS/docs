@@ -32,7 +32,7 @@ DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l
 |---|---|---|
 | Mini-PKI (A23) et cache scellé (A3), premier lot ; certificat de l'API émis par l'intermédiaire « services » | M | [cloisonos#37](https://github.com/Cloison-OS/cloisonos/issues/37) |
 | La CLI épingle la racine de l'appliance (reprise des PR cloisonos#34 et #35) | P | [cloisonos#21](https://github.com/Cloison-OS/cloisonos/issues/21) |
-| `cloison-secretd` minimal : cache scellé, KEK et mini-PKI hors de l'API, socket, KEK locale permise en Flex (réalisé, en revue le 2026-12-28 ; choix de mise en œuvre PROPOSÉ, ADR-0015 et ADR-0026) | M | [cloisonos#9](https://github.com/Cloison-OS/cloisonos/issues/9) |
+| `cloison-secretd` minimal : cache scellé, KEK et mini-PKI hors de l'API, socket, KEK locale permise en Flex (réalisé, en revue le 2026-12-28 ; choix de mise en œuvre DÉCIDÉ, A44 et A45, ADR-0015 et ADR-0026) | M | [cloisonos#9](https://github.com/Cloison-OS/cloisonos/issues/9) |
 | Spécification OpenAPI 3.1 et test de conformité des routes ([ADR-0038](decisions/ADR-0038-api-reference-contract-first.md)) | M | [cloisonos#45](https://github.com/Cloison-OS/cloisonos/issues/45) |
 | Mise en conformité de l'API existante avec la révision A32 | M | [cloisonos#46](https://github.com/Cloison-OS/cloisonos/issues/46) |
 
