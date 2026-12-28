@@ -97,7 +97,7 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | Méthode | Sur | Effet |
 |---|---|---|
 | `GET` | collection ou objet | lecture |
-| `POST` | collection | création d'un objet ; ou de **plusieurs** (corps en tableau), de façon **atomique** (tout ou rien), avec l'en-tête **`CloisonOS-API-Force-Create: true`** et une ACL dédiée |
+| `POST` | collection | création d'un objet ; ou de **plusieurs** (corps `{"items": [...]}`, ADR-0041), de façon **atomique** (tout ou rien), avec l'en-tête **`CloisonOS-API-Force-Create: true`** et une ACL dédiée |
 | `PUT` | objet | remplacement entier de l'objet, idempotent (voie de Terraform) |
 | `PATCH` | objet | modification partielle (renommage, description), **JSON Merge Patch** (RFC 7396) |
 | `DELETE` | objet | suppression |

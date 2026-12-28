@@ -59,15 +59,16 @@ Tout passe par l'API (ADR-0038) : chaque corps JSON reçu est une surface d'atta
 - **Codes** : aucun nouveau code. `invalid_body` pour l'analyse et le champ inconnu, `invalid_field` pour une valeur refusée par le schéma ; la cause précise est dans `detail` pour un humain, et stable à l'audit.
 - **Audit** : `request.refused` avec `cause` (`duplicate_key`, `nul_byte`, `too_deep`, `too_many_keys`, `too_many_items`, `invalid_key`, `prototype_key`, `unknown_field`), `route`, `origin` et `user` s'il y a une session ; ni nom de champ ni valeur. Utile à cloisonos#67.
 
-**PROPOSÉ** (choix faits en écrivant le code, à arbitrer) :
+**DÉCIDÉ (2026-12-28, porteur)**, choix faits en écrivant le code :
 1. **« Un `code` stable par cause »** (décision, point 7) lu comme : deux codes pour les clients, une cause stable par règle à l'audit. Un client ne se corrige pas autrement selon la règle enfreinte ; un code par règle ferait une dizaine de pages de plus dans la base de connaissances.
 2. **Longueur des chaînes en octets UTF-8**, comme `cloison-authd` et les helpers, publiée en `x-cloison-max-bytes` à côté de `maxLength` (en caractères). Un texte compte toujours au moins autant d'octets que de caractères : ce que l'API admet tient dans les deux bornes, et n'est jamais tronqué ni refusé plus loin pour sa longueur.
 3. **Motifs de `POST /session`** : compte `^[A-Za-z0-9_][A-Za-z0-9_.-]*$` (plus large que les noms créés à la console), code `^[0-9A-Za-z ]*$`, phrase de passe sans caractère de contrôle (`cloison-authd` les refuse déjà). Un champ vide, absent ou trop long reçoit `400` au lieu du `401`, sans entrer au compteur d'échecs : le verdict ne dépend que de la forme, jamais du compte.
 4. **Opération groupée** : seul un tableau placé directement dans l'objet racine dépasse 1 000 éléments ; un tableau imbriqué garde la borne.
 5. **Aucun nombre décimal** pour l'instant : aucun champ ne peut en déclarer dans `internal/schema`. À ajouter à l'analyse et au schéma avec le premier champ qui en a besoin. De même pour `null` : aucun champ ne sait encore le permettre, il est refusé partout.
 
+6. **Corps d'une création groupée** : `{"items": [...]}`, le tableau placé dans un objet racine, puisque la racine est toujours un objet (point 6 de la décision). Repris dans le [référentiel](../architecture/api-routes.md) (§ 3).
+
 **À arbitrer avant les routes concernées** :
-- **Corps d'une création groupée** : le [référentiel](../architecture/api-routes.md) (§ 3) prévoit un « corps en tableau », alors que la racine est toujours un objet (point 6). Recommandation : `{"items": [...]}`.
 - **`PATCH` en JSON Merge Patch** (RFC 7396) : `null` y supprime un champ. Il faudra une déclaration explicite par champ dans `internal/schema`.
 
 **`cloison-init`** (déclaration `cloison:`) : elle n'envoie aujourd'hui aucun corps à l'API, et sa source est du YAML, déjà strict (clés en double, clés inconnues, ancres et étiquettes refusées, profondeur 24). Quand elle passera par les routes (ADR-0014), il suffira que `cloison-init` produise un objet JSON aux types de la route : l'API le validera comme tout autre corps. Restera à lever un écart : l'analyse YAML accepte un nombre ou un booléen non cité là où une chaîne est attendue ; il faudra le refuser ou le citer à la conversion. Rien de plus n'est nécessaire.
