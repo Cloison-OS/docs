@@ -28,8 +28,9 @@ L'interface web a besoin de métriques (débit des tunnels, état des services),
 1. **Socle** : un collecteur écrit pour le projet produit toutes les métriques, une seule fois, au format d'exposition Prometheus ; l'API le sert avec son authentification (Cloison-OS/cloisonos#76).
 2. **Module optionnel** : un Alloy réduit et durci, sous un nom propre au projet, distribué par notre dépôt (ADR-0036), lit ce collecteur et exporte (Cloison-OS/build#41). Il n'est jamais joint de l'extérieur.
 3. **Envois exigés du module** : **métriques** (Prometheus `remote_write`), **journaux** (destination compatible Loki) et **traces** (OTLP), plus l'**archivage vers S3**. Ce sont des envois sortants : ni Loki, ni Prometheus, ni stockage de traces ne sont intégrés à l'appliance. **Pull**, à l'image de `node_exporter`, par le socle seul.
-4. Les raisons du 2026-12-27 restent valables : un seul travail, compatibilité avec le marché, authentification gardée.
-5. Après le MVP.
+4. **`GET /api/v0/metrics` toujours authentifiée** : elle révèle des noms de tunnels et des adresses. Un collecteur externe (Prometheus, Alloy) utilise un **compte de service dédié**, par **certificat mTLS de 24 h au plus, renouvelé automatiquement** (ADR-0026) ; pas de certificat long. Vérifié dans les sources : Prometheus et Alloy présentent un certificat client (`tls_config`) et le relisent sur disque, sans redémarrage.
+5. Les raisons du 2026-12-27 restent valables : un seul travail, compatibilité avec le marché, authentification gardée.
+6. Après le MVP.
 
 **PROPOSÉ** :
 1. `GET /api/v0/metrics` : formats texte Prometheus 0.0.4 et OpenMetrics 1.0.0, toujours authentifié. Pas de `/metrics` à la racine : le chemin se règle côté Prometheus (`metrics_path`).
@@ -37,4 +38,7 @@ L'interface web a besoin de métriques (débit des tunnels, état des services),
 3. **Jamais relayés** : interface, `/-/reload`, `/-/support`, `/debug/pprof` d'Alloy.
 4. **Journaux envoyés** : liste fermée de sources, choisie par l'exploitant ; aucun secret ; le journal d'audit local reste la référence.
 5. **S3** : archivage de la télémétrie (journaux, métriques, traces). Le composant d'Alloy est expérimental en amont : l'étude du module dit s'il est assez fiable, ou s'il faut une autre voie. À distinguer de la **sauvegarde de la configuration et des secrets** vers S3 avec Object Lock, fonction du socle (ADR-0017), qui ne dépend pas de ce module optionnel.
-6. **Traces** : aucun service de CloisonOS n'en émet aujourd'hui ; ce qu'ils doivent émettre est à définir, sans secret ni contenu de requête.
+6. **Droit du compte de collecte** : lecture des métriques seulement, aucune autre route ; un compte par collecteur, révocable seul. Avec les politiques d'accès (ADR-0028).
+7. **Renouvellement** : par la CLI ou un outil de l'exploitant, avec le certificat encore valable, bien avant l'échéance ; un certificat expiré demande une nouvelle inscription. À concevoir avec les comptes de service (cloisonos#47).
+8. **Mode allégé sans authentification** (à l'étude, demande du porteur) : désactivé par défaut ; rien de plus que l'état minimal de `/api/v0/status` (nœud joignable, état de chaque composant clé), au format Prometheus. Ni charge, ni trafic, ni version, ni nom de tunnel : la charge en direct dirait à un attaquant si son attaque porte. Un certificat ou un jeton invalide donne `401`, jamais ce mode.
+9. **Traces** : aucun service de CloisonOS n'en émet aujourd'hui ; ce qu'ils doivent émettre est à définir, sans secret ni contenu de requête.
