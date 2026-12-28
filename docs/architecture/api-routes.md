@@ -276,7 +276,7 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | Méthode et chemin | Rôle | Statut |
 |---|---|---|
 | `GET /audit` | journal d'audit : filtres par période, niveau, événement, compte, origine ; pagination par curseur (A32.19) ; réponse et **export en JSON uniquement** (ADR-0039) ; niveaux alignés sur les priorités syslog : à confirmer | PROPOSÉ |
-| `GET /metrics/…` | métriques relayées par l'API vers l'agent Alloy local (`127.0.0.1:12345`), liste blanche de requêtes, mêmes authentification et audit que l'API ; jamais d'accès direct à Alloy (ADR-0040) | principe DÉCIDÉ, forme PROPOSÉ |
+| `GET /metrics` | métriques du collecteur du socle, formats d'exposition Prometheus texte 0.0.4 et OpenMetrics 1.0.0 (exception au JSON et au `406`), toujours authentifiée ; valeurs instantanées, ni requête ni réception (ADR-0040, révision du 2026-12-28 ; cloisonos#76) | principe DÉCIDÉ, forme PROPOSÉ |
 | règles de filtrage (après le MVP) | les règles automatiques (ADR-0034) sont rendues dans les mêmes collections que les règles de l'utilisateur, avec `read_only: true`, `managed_by` et une **catégorie** ; filtre et tri par type et par catégorie sur toutes les règles (`?category=`, `?sort=`) | DÉCIDÉ (principe), forme PROPOSÉ |
 
 Opérations groupées dans l'interface web : confirmation par case à cocher, si l'utilisateur en a les droits ; suppression unitaire : saisie du nom (ADR-0039). Côté API, rien ne change : `CloisonOS-API-Force-Delete` et `CloisonOS-API-Force-Create` (A32.13).
