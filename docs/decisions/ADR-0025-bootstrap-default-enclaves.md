@@ -1,6 +1,6 @@
 # ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
 
-- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20)
+- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20) ; mise en œuvre des Enclaves par défaut **DÉCIDÉ** (2026-12-28, porteur, A46)
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
 
 ## Contexte
@@ -83,3 +83,18 @@ L'API pilote jails, pf et FIB : elle s'exécute dans `system` mais **n'écoute q
 ## Révision du 2026-12-26 : routes par défaut par Enclave (porteur)
 1. **Route par défaut propre à chaque Enclave** (DÉCIDÉ) : `mgmt` a sa route par défaut vers le réseau de management, par la passerelle de son interface ; les Enclaves autres que `system` et `mgmt` (`edge` et les suivantes) routent par `edge` ; `system` n'a aucune route, puisqu'il n'a pas de réseau.
 2. **Étape intermédiaire** : tant que les Enclaves n'existent pas dans l'image, l'hôte porte le réseau et prend la route de `edge`, sinon celle de `mgmt`. `cloison-init` inscrit la passerelle de chaque Enclave dans l'attribution des interfaces, que le jalon Enclaves appliquera.
+
+## Révision du 2026-12-28 : mise en œuvre des Enclaves par défaut (jalon J2)
+DÉCIDÉ (A46, 2026-12-28, porteur). Les faits marqués « essayé » viennent d'une VM FreeBSD 15.2 jetable, le même jour.
+
+1. **Création** : un outil lancé une fois au démarrage, dans `system`, avant le réseau. Il lit l'attribution écrite par `cloison-init`, crée les jails VNET `mgmt` et `edge` et y déplace les interfaces. Pas de démon root permanent : dans le MVP, changer une interface d'Enclave exige déjà un redémarrage. Si une Enclave ne se crée pas, l'administration reste fermée et la console affiche la cause.
+2. **Racine des jails** : minimale, en lecture seule, construite avec l'image à partir d'une liste fermée de fichiers ; jamais la racine de l'hôte. Essayé : environ 19 Mo pour `mgmt`, 6 Mo pour `edge`.
+3. **Lien `mgmt` → `edge`** : epair numéroté dans `192.0.0.0/29` (RFC 7335), plage réservée qui ne recouvre aucun réseau privé. `169.254.0.0/16` est exclu : FreeBSD ne relaie pas les adresses de lien local (essayé, RFC 3927). En IPv6 : plage ULA avec traduction d'adresse dans `edge`. [À vérifier : IPv6 sur le lien.]
+4. **DHCP** : `dhclient` tourne dans l'Enclave de l'interface, seulement si elle est en DHCP. Il y garde des processus root ; dans `mgmt`, ce root dispose des privilèges horaires (ADR-0030). L'adresse statique est conseillée pour `mgmt`. L'accès à `bpf` n'est ouvert qu'aux Enclaves en DHCP.
+5. **pf** : dès J2, un jeu minimal par jail, tout refusé par défaut, avec les seuls flux nécessaires (administration, lien, DHCP). La politique complète, les classes d'adresses et `cloison-pfd` restent en J3.
+6. **DNS pour `system`** : `system` n'a plus de réseau. Un relais d'octets dans `mgmt`, par socket Unix, lui donne accès au résolveur local ([ADR-0031](ADR-0031-dns-upstream-dot-fdn.md)) : contrôle d'état en J2, résolution des pairs des tunnels en J4.
+7. **Une seule interface** : `edge` n'a pas d'interface ; DNS et NTP de la plateforme sortent par la passerelle de `mgmt`, vers les mêmes destinations et les mêmes ports que par le lien, et rien d'autre. Sans cela, l'appliance n'aurait ni DNS ni heure sans serveur interne.
+8. **Durcissement réseau** : les réglages `sysctl` du réseau ne sont pas hérités par les jails (essayé) ; ils sont posés dans chacune. Les modules du noyau nécessaires sont chargés au démarrage, avant `securelevel` 1.
+9. **API et interface web** : J2 livre les routes `/enclaves` et `/interfaces` en lecture seule et la CLI ; les écrans viennent en J4c.
+
+À l'arrêt d'une jail, son interface revient à l'hôte, désactivée et sans adresse, et la jail se recrée sans redémarrage à `securelevel` 1 (essayé). L'image doit garantir que l'hôte ne la réactive pas.

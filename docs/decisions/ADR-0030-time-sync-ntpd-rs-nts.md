@@ -1,6 +1,6 @@
 # ADR-0030 — Synchronisation de l'heure : ntpd-rs, NTS obligatoire, démon dans `mgmt`
 
-- **Statut** : implémentation, NTS obligatoire et placement **DÉCIDÉ** (2026-12-20, porteur, B6) ; serveurs par défaut et règle de sortie **DÉCIDÉ** (2026-12-21, porteur) ; reste de la mise en œuvre (privilèges, filtrage du lien inter-Enclave) **PROPOSÉ**
+- **Statut** : implémentation, NTS obligatoire et placement **DÉCIDÉ** (2026-12-20, porteur, B6) ; serveurs par défaut et règle de sortie **DÉCIDÉ** (2026-12-21, porteur) ; reste de la mise en œuvre (privilèges, filtrage du lien inter-Enclave) **PROPOSÉ**, complété par la révision du 2026-12-28 (**DÉCIDÉ**, A46)
 - **Liens** : [ADR-0029](ADR-0029-admin-access-no-ssh.md) (TOTP console, état NTP affiché), [ADR-0025](ADR-0025-bootstrap-default-enclaves.md) (Enclaves `system`/`mgmt`/`edge`), [ADR-0004](ADR-0004-isolation-enclaves.md) (inter-Enclave par epair filtrés), [ADR-0012](ADR-0012-attack-surface-reduction.md) (surface), [ADR-0009](ADR-0009-crypto-policy.md) (politique cryptographique)
 
 ## Contexte
@@ -53,3 +53,14 @@ Implémentations disponibles en paquets pour FreeBSD 15.2 (vérifié le 2026-12-
 - Première dépendance réseau de `mgmt` vers `edge` : le lien inter-Enclave devient un objet du modèle de configuration (schéma déclaratif, API, audit).
 - Le paquet `ntpd-rs` entre dans l'inventaire de la base minimale (ADR-0012).
 - Les six sources par défaut relèvent d'un seul opérateur : la concordance de trois sources protège d'un serveur défaillant, pas d'une défaillance de l'opérateur. Ajouter des sources internes ou d'un autre opérateur reste possible par configuration, avec extension de la règle de sortie.
+
+## Révision du 2026-12-28 : démon dans la jail `mgmt` (jalon J2)
+DÉCIDÉ (A46, 2026-12-28, porteur), avec la révision du même jour de l'[ADR-0025](ADR-0025-bootstrap-default-enclaves.md).
+
+1. **Sans root** : le démon tourne sous l'utilisateur `ntpd` (uid 123) grâce à `mac_ntpd`, avec `allow.adjtime` et `allow.settime` accordés à `mgmt` seule. Essayé dans une jail VNET, à `securelevel` 1 : synchronisation NTS par le lien et saut initial de 151 s. L'état du noyau (`ntp_adjtime`) se lit depuis l'hôte.
+2. **Processus root dans `mgmt`** : la règle « le démon NTP, seul processus root » est remplacée par « aucun service root permanent, sauf `dhclient` quand l'interface est en DHCP ».
+3. **Socket de `devd`** : ntpd-rs s'arrête s'il ne peut pas ouvrir `/var/run/devd.seqpacket.pipe` (essayé). Ce socket est exposé à `mgmt` seule. Contrepartie acceptée : `mgmt` voit les événements matériels de l'hôte.
+4. **Socket d'observation** : dans un répertoire de l'hôte monté dans `mgmt`, pour que `system` n'ait jamais à suivre un chemin contrôlé par la jail.
+5. **Routage** : des routes vers les seules destinations autorisées, sans route générale par le lien ni FIB dédiée.
+6. **Une seule interface** : les sources par défaut restent utilisables, par la passerelle de `mgmt`, vers les destinations de la décision 5 seulement. Remplace la restriction aux sources internes.
+7. **Script rc** : celui du paquet porte `nojail` ; l'hôte lance donc le démon dans la jail par son propre script.

@@ -43,3 +43,10 @@ La validation TLS de DoT comme celle de NTS-KE suppose une horloge à peu près 
 - B6 : résolution de la plateforme tranchée ; module DNS pour les usagers et DHCP restent ouverts.
 - Les deux résolveurs relèvent d'un seul opérateur : une panne de FDN coupe la résolution, sauf résolveur interne configuré.
 - Le lien inter-Enclave `mgmt` → `edge` porte un second flux : DoT, en plus de NTS.
+
+## Révision du 2026-12-28 : résolveur dans la jail `mgmt` (jalon J2)
+DÉCIDÉ (A46, 2026-12-28, porteur), avec la révision du même jour de l'[ADR-0025](ADR-0025-bootstrap-default-enclaves.md).
+
+1. `local-unbound` quitte l'hôte pour `mgmt` et sort par le lien vers `edge`. Essayé en IPv4 : résolution en DoT par le lien, autre port vers le même serveur bloqué.
+2. `system` interroge le résolveur par un relais d'octets dans `mgmt`, sur un socket Unix. Il n'a pas d'autre accès au DNS.
+3. Avec une seule interface, DoT sort par la passerelle de `mgmt`, vers les destinations de la décision 3 seulement.
