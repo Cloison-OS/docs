@@ -128,7 +128,7 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 |---|---|---|---|---|---|
 | `invalid_body` | 400 | `…/problemes/invalid_body` | corps refusé par l'analyse stricte (ADR-0041) : JSON mal formé ou vide, UTF-8 invalide, octet nul, clé en double, champ inconnu ou interdit, nombre hors des entiers sûrs, racine qui n'est pas un objet, donnée après elle, profondeur, clés ou éléments en trop | `detail` ; `errors[].pointer` : champ fautif, s'il est connu (`#/admin`) ; nom échappé, omis au-delà de 63 octets | corriger le corps selon le schéma de la route ; ne jamais ajouter de champ non prévu (aucun champ inconnu n'est ignoré, ADR-0041) |
 | `invalid_field` | 400 | `…/problemes/invalid_field` | valeur refusée par le schéma de la route : type, `null`, longueur, motif, énumération, borne, ou champ obligatoire absent | `errors[].pointer` et `errors[].detail` (règle enfreinte, valeurs admises), pour chaque champ (64 au plus) | corriger la valeur du champ désigné |
-| `invalid_parameter` | 400 | `…/problemes/invalid_parameter` | paramètre de requête non admis par la route | `errors[].parameter` pour chaque paramètre | retirer le paramètre, ou employer ceux que la route documente |
+| `invalid_parameter` | 400 | `…/problemes/invalid_parameter` | paramètre de requête non admis par la route, mal formé, répété ou de valeur invalide, sur toute route y compris `automatic` | `errors[].parameter` pour chaque paramètre | retirer le paramètre, ou employer ceux que la route documente |
 | `invalid_header` | 400 | `…/problemes/invalid_header` | en-tête `CloisonOS-*` qu'un client n'a pas à envoyer (`CloisonOS-HTTP-*`, `CloisonOS-ALLOY-*` réservés ; `CloisonOS-API-Version` tant que #72 n'est pas livré), ou en-tête admis répété (§ 2 ter, A43 ; cloisonos#74) | `errors[].parameter` : nom de chaque en-tête fautif, jamais sa valeur | retirer l'en-tête, ou employer son nom documenté ; aucun intermédiaire ne doit poser d'en-tête `CloisonOS-*` |
 | `invalid_reference` | 400 | `…/problemes/invalid_reference` | désignation illisible : ni nom valide, ni UUID, ni identifiant dans ses bornes (§ 1) | `errors[].parameter` (`enclave`, `tunnel`…) et la règle enfreinte | désigner l'objet par son nom, son UUID (forme longue ou courte) ou son identifiant numérique |
 | `reserved_name` | 400 | `…/problemes/reserved_name` | mot réservé employé comme nom ou désignation (§ 1) | `errors[].parameter` | choisir un autre nom ; un mot réservé ne désigne jamais un objet |
@@ -142,6 +142,7 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | `unsupported_media_type` | 415 | `…/problemes/unsupported_media_type` | corps d'un autre type que `application/json`, ou autre paramètre que `charset=utf-8` | `detail` | envoyer `Content-Type: application/json` |
 | `too_many_attempts` | 429 | `…/problemes/too_many_attempts` | trop d'échecs de connexion, par origine ou par compte | en-tête `Retry-After` (secondes) | attendre le délai ; si les échecs ne viennent pas de vous, alerter l'exploitant (audit `session.limited`) |
 | `auth_unavailable` | 503 | `…/problemes/auth_unavailable` | vérification des identifiants indisponible (`cloison-authd`) | `detail` | réessayer plus tard ; l'exploitant vérifie `cloison-authd` à la console |
+| `enclaves_unavailable` | 503 | `…/problemes/enclaves_unavailable` | état des Enclaves absent, d'un autre démarrage, illisible ou invalide (§ 8) | `detail` | vérifier à la console la création des Enclaves ; la cause est au journal (`status.changed`) |
 | `not_initialized` | 503 | `…/problemes/not_initialized` | appliance non initialisée : compte initial pas encore créé (B29) | en-tête `Retry-After: 30` | créer le compte initial sur la console de l'appliance ; l'API s'ouvre d'elle-même, sans redémarrage |
 
 Exemple :
@@ -254,14 +255,15 @@ Un parent d'objets automatiques : `{id, uuid, kind: "tunnel", name, enclave: {id
 - **Les codes valent aussi avec une session** : `503` avec le détail si l'état est `unhealthy`. L'état minimal désactivé ne change rien aux requêtes authentifiées.
 - **Champs du détail** : `machine_id` (`/etc/machine-id`, 32 chiffres hexadécimaux) et `vm_uuid` (UUID SMBIOS), absents s'ils sont inconnus. FreeBSD tire son identifiant de machine de l'UUID SMBIOS quand l'hyperviseur en donne un : les deux ont alors la même valeur, et sont gardés tous les deux.
 - **Un `503` désigne le nœud lui-même.** `unhealthy` est réservé à un défaut local. Une panne extérieure (résolveurs DoT, serveurs NTS, réseau amont) donne au pire `degraded`, donc `200`, quelle que soit sa durée : tous les nœuds la voient en même temps, et un `503` les sortirait tous du pool pour une panne qu'aucun d'eux ne peut corriger.
-- **Composants**, tous deux **clés**. Aucun composant n'est déclaré sans mesure réelle :
+- **Composants**, tous **clés**. Aucun composant n'est déclaré sans mesure réelle :
 
   | Composant | Mesure | `healthy` | `degraded` | `unhealthy` |
   |---|---|---|---|---|
   | `dns` (ADR-0031) | nom sondé, par le résolveur local ; sans réponse, `localhost` sans récursion, que le résolveur sert lui-même | réponse validée par DNSSEC | réponse non validée ; `SERVFAIL`, refus ou silence sur le nom sondé, le résolveur local répondant ; résolveur local muet depuis moins de 2 min | résolveur local muet (arrêté, port fermé, bloqué) depuis 2 min |
   | `ntp` (ADR-0030) | synchronisation tenue par le noyau ; connexion au socket d'observation du démon de temps (ntpd-rs) | horloge synchronisée, démon en marche | horloge non synchronisée, même longtemps, ou état inconnu ; démon arrêté depuis moins de 2 min | démon de temps local arrêté depuis 2 min |
+  | `enclaves` (ADR-0025, cloisonos#38 ; avec une session seulement, absent d'une image sans Enclaves) | état écrit par l'outil de création | toutes en place | échec depuis moins de 2 min ; état périmé, invalide, incomplet ou disparu | au moins une Enclave en échec depuis 2 min |
 
-  **État global** : `unhealthy` si un composant clé l'est, `healthy` si tous le sont, `degraded` sinon.
+  **État global** : `unhealthy` si un composant clé l'est, `healthy` si tous le sont, `degraded` sinon. `enclaves` compte aussi sans session, sans y être nommé : un état `unhealthy` avec `dns` et `ntp` sains laisse deviner une autre panne du nœud (accepté, DÉCIDÉ 2026-12-28).
 - **Pourquoi deux requêtes DNS** : quand l'amont est mort, une requête récursive peut elle aussi rester sans réponse ; ce silence ne dit pas où est la panne. `localhost` est une zone locale d'unbound, servie sans récursion ni amont, même amont coupé. Dans le détail, `dns.state` vaut `failing` si le résolveur local répond encore, `unreachable` sinon.
 - **Démon de temps** : ntpd-rs ouvre lui-même ce socket à tout utilisateur, en lecture ; `cloison-apid` n'a besoin d'aucun privilège. Le démon est arrêté si le socket n'existe pas ou refuse la connexion. Tout autre échec (accès refusé, délai) ne prouve rien et ne rend jamais `unhealthy`.
 - **Un seul délai, 2 min**, sans interruption : il couvre le redémarrage d'un service et l'ordre de démarrage des démons. Une appliance qui démarre est `degraded`, donc `200`, jusqu'à ce que l'heure et le DNS soient établis, quel que soit le temps qu'il y faut.
@@ -290,8 +292,8 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | Méthode et chemin | Rôle |
 |---|---|
 | `GET /enclaves`, `GET /enclaves/{enclave}` | Enclaves en lecture seule dans le MVP : `system` (0), `mgmt` (1), `edge` (2), jamais supprimables (ADR-0025) ; Enclaves supplémentaires après le MVP |
-| `GET /interfaces`, `GET /interfaces/{interface}` | interfaces, sélecteur appliqué, Enclave d'attribution, adresses, classes d'adresses (ADR-0037) |
-| `PUT`, `PATCH /interfaces/{interface}` | adresses et classes d'adresses ; changer d'Enclave exige un redémarrage dans le MVP |
+| `GET /interfaces`, `GET /interfaces/{interface}` | interfaces : `uuid`, `name`, `enclave` (`id`, `name`), `status` (`up`, `enclave_link`, `mac`, `addresses`, `selector`, `source`, `observed_at`) ; classes d'adresses (ADR-0037) en J3 |
+| `PUT`, `PATCH /interfaces/{interface}` | adresses et classes d'adresses ; changer d'Enclave exige un redémarrage dans le MVP. Après J2, qui livre la lecture seule (A46) |
 | `GET`, `POST /enclaves/{enclave}/tunnels` | liste et déclaration ; la déclaration génère et applique les règles automatiques (ADR-0034) et la configuration de `cloison-ikev2d` |
 | `GET`, `PUT`, `PATCH`, `DELETE /enclaves/{enclave}/tunnels/{tunnel}` | `spec`, `status` (IKE_SA, CHILD_SA, pairs résolus), remplacement, modification, suppression |
 | `GET`, `POST /enclaves/{enclave}/tunnels/{tunnel}/clients` | clients nomades : liste ; émission **sur CSR uniquement** (P-384), certificat d'un an signé par l'autorité émettrice de l'appliance (DÉCIDÉ le 2026-12-27 : pas de génération de clé sur l'appliance, ADR-0026 et ADR-0039) |
@@ -303,6 +305,16 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | `POST /enclaves/{enclave}/tunnels` et suivantes, appelées par `cloison-init` | application de la déclaration `cloison:` : mêmes routes, aucune route propre |
 
 `spec` d'un tunnel : `role` (`site-to-site` ou `nomad`), `transport` (`udp` ou `tcp`, sans repli), `local` (adresse), `remote` (adresses, préfixes ou noms DNS ; `["*"]` pour le mode ANY, nomade seulement), `port_forward` (port TCP supplémentaire, 0 par défaut), `authentication` (`certificate` par défaut ; `psk`, secret en écriture seule, **refusé pour un nomade et pour un `remote` ANY**, `400 invalid_field`, ADR-0019 et ADR-0034, 2026-12-27), `traffic_selectors` (`local` et `remote`), et pour un nomade `pool` (plage d'adresses virtuelles), `dns` (serveurs poussés au client), `limits` (mode ANY, ADR-0034). Profils de pairs (ADR-0008) : après le MVP.
+
+**Lecture des Enclaves et des interfaces** (cloisonos#38, DÉCIDÉ 2026-12-28, porteur) :
+- **Enclave** : `id`, `uuid`, `name`, `status` (`state` : `up`, `failed` ou `unknown` ; `error`, `interfaces`, `observed_at`).
+- **`selector`** : sélecteur appliqué, un seul champ parmi `by_order`, `by_name`, `by_mac`, `by_address` (`byOrder`, `byName`, `byMAC`, `byAddress` de `cloison:`). **`source`** : `default`, `declared` ou nom de l'outil ; liste ouverte. Les deux sont absents d'un lien entre Enclaves (`enclave_link: true`).
+- **`enclave_link`** : vrai pour un lien entre Enclaves, créé par la plateforme. Il ne dit rien du câble.
+- Une valeur inconnue de l'API est absente de la réponse, jamais inventée.
+- **Désignation** (§ 1) : Enclave par nom, UUID ou identifiant ; interface par nom ou UUID. Une interface n'a pas encore d'identifiant numérique : `404`.
+- **Collections** : paramètres `limit` et `cursor` (§ 4) ; filtres et tri à venir.
+- **Aucun constat pour ce démarrage** (pas de fichier d'état, ou fichier d'un démarrage précédent) : `system`, `mgmt` et `edge` à l'état `unknown` ; interfaces : `503 enclaves_unavailable`, jamais une liste vide. Fichier illisible ou invalide : refusé en entier, `503 enclaves_unavailable` partout, car une partie des données vient des jails.
+- **UUID sans correspondance** : `404` seulement si l'API connaît les UUID de tous les objets de la collection et, pour une interface, si toutes les Enclaves sont en place ; sinon `503 enclaves_unavailable`. Un client qui a l'UUID pour clé (Terraform) ne doit pas conclure à une suppression.
 
 ## 8 bis. Évolutions proposées par l'interface web (A34, A35, 2026-12-27)
 | Méthode et chemin | Rôle | Statut |
@@ -329,8 +341,8 @@ Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point
 | corps JSON stricts (ADR-0041 ; cloisonos#66) : toute route à corps, aujourd'hui `POST /api/v0/session` | conforme : corps produits par `encoding/json` ; une saisie hors UTF-8 est refusée par la CLI, au lieu d'être altérée en silence | conforme : corps produits par `JSON.stringify` ; aucun changement | non concerné aujourd'hui : n'envoie aucun corps ; `cloison:` est analysé en YAML (ADR-0041, « Implémentation ») | n'envoyer aucun champ inconnu de la version visée, ni `null` ; longueurs en octets UTF-8 (`x-cloison-max-bytes`) : Cloison-OS/terraform-provider-cloisonos#1 | idem : Cloison-OS/ansible-collection-cloisonos#1 |
 | `GET /` et fichiers de l'interface (§ 7) | aucun impact : la CLI n'appelle que les routes de l'API | l'interface elle-même ; affiche « appliance non initialisée » sur `503 not_initialized` (A37, DÉCIDÉ) | non concerné | non concerné : fichiers statiques, pas une ressource de l'API | non concerné : fichiers statiques, pas une ressource de l'API |
 | status : état minimal public, détail authentifié (A38.2, § 7 ; cloisonos#57) | `status` : détail ; `-public status` : état minimal sans session | barre d'état (nom court) et page d'état (santé, détail) | non concerné : lecture seule | source de données `cloisonos_status` (détail, session ou mTLS) : Cloison-OS/terraform-provider-cloisonos#1 | module `info` (détail, session ou mTLS) : Cloison-OS/ansible-collection-cloisonos#1 |
-| enclaves | `enclave list` | liste | `enclaves` | source de données | module `info` |
-| interfaces | `interface list` | vue dédiée et interfaces de chaque Enclave (ADR-0039) | sélecteurs | source de données | module `info` |
+| enclaves | `enclave list`, `enclave show` | liste | `enclaves` | source de données | module `info` |
+| interfaces | `interface list`, `interface show` | vue dédiée et interfaces de chaque Enclave (ADR-0039) | sélecteurs | source de données | module `info` |
 | tunnels | `tunnel …` | liste, détail, règles automatiques en lecture seule | `tunnels` | ressource `cloisonos_tunnel`, import par UUID | module `tunnel` |
 | clients nomades | `nomad …` | liste, émission sur CSR, révocation avec motif facultatif | — | ressource `cloisonos_nomad_client` | module `nomad_client` |
 
