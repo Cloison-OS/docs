@@ -116,3 +116,14 @@ Principe **DÉCIDÉ** (2026-12-27, porteur) ; répartition des autorités émett
 5. **Durées** (PROPOSÉ) : racine 10 ans (inchangé) ; intermédiaires 5 ans ; autorités émettrices 2 ans, renouvelées au dernier tiers avec la même clé (révision du 2026-12-26, point 1). Un certificat nomade d'un an reste ainsi toujours dans la validité de son autorité émettrice (révision du 2026-12-26, point 6).
 6. **Autorité externe** : elle signe l'intermédiaire ; l'appliance garde ses autorités émettrices (révision précédente, points 1 et 2). La chaîne a la même forme avec ou sans autorité externe.
 7. **Mise en œuvre** : reprise de `internal/pki` (cloisonos) et de la confiance de `cloison-ikev2d` et de l'API ; ticket à ouvrir après confirmation.
+
+## Révision du 2026-12-28 : obtention et renouvellement des certificats des comptes de service (porteur)
+DÉCIDÉ (2026-12-28, porteur) ; vaut pour tous les comptes de service : collecteurs de métriques (ADR-0040), Terraform/OpenTofu, Ansible.
+
+1. **Par l'API de l'appliance**, qui s'appuie sur la mini-PKI (autorité émettrice « automates », A36) : `POST /api/v0/service-accounts/{account}/certificates`, sur CSR, certificat de 24 h au plus. Une autorité externe (OpenBao) peut signer l'intermédiaire, jamais émettre ces certificats (révision du 2026-12-27).
+2. **Première obtention** : un administrateur crée le compte et soumet la première CSR. La clé privée ne quitte jamais le client.
+3. **Renouvellement** : le client rappelle la même route, authentifié par son certificat **encore valable**, avec une **nouvelle clé**. Il ne renouvelle que son propre compte, sans élargir ses droits.
+4. **Révocation** : l'API vérifie à chaque requête que le compte est actif ; un compte désactivé perd l'accès aussitôt, renouvellement compris, sans attendre l'échéance.
+5. **Aucun délai de grâce** : un certificat expiré ne renouvelle rien ; un client arrêté plus de 24 h est réinscrit par un administrateur.
+6. **Outil** : une commande de la CLI (nom PROPOSÉ : `cloison cert renew`), lancée par une tâche planifiée aux deux tiers de la vie du certificat, soit vers 16 h. Clé et certificat remplacés ensemble, de façon atomique ; clé en `0600`.
+7. **Protocoles écartés** : ACME (RFC 8555) prouve le contrôle d'un nom de domaine, pas l'identité d'un compte ; EST (RFC 7030) a le bon principe, le renouvellement par le certificat en cours, mais impose des formats hors du JSON strict (ADR-0041) et peu d'outils le parlent. L'appliance reste **cliente** ACME pour ses propres certificats publics.
