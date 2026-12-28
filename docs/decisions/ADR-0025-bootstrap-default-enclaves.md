@@ -98,3 +98,10 @@ DÉCIDÉ (A46, 2026-12-28, porteur). Les faits marqués « essayé » viennent d
 9. **API et interface web** : J2 livre les routes `/enclaves` et `/interfaces` en lecture seule et la CLI ; les écrans viennent en J4c.
 
 À l'arrêt d'une jail, son interface revient à l'hôte, désactivée et sans adresse, et la jail se recrée sans redémarrage à `securelevel` 1 (essayé). L'image doit garantir que l'hôte ne la réactive pas.
+
+**Comportements validés à la réalisation** (cloisonos#38, DÉCIDÉ 2026-12-28, porteur) :
+- **DHCP sans bail** : l'Enclave est en place, sans adresse ; ce n'est pas un échec, le bail peut arriver plus tard.
+- **Adresse MAC différente** de celle relevée à l'initialisation (carte remplacée) : alerte seulement, sauf interface choisie par `byMAC` : refus. L'UUID suit le nom de l'interface.
+- **Changement d'adresse de `mgmt`** : l'API, `cloison-secretd` et le relais redémarrent, pour que le certificat porte la bonne adresse. Brève coupure de l'API.
+- **Appliances initialisées avant J2 en adresse statique** : refusées, à réinitialiser ; leur attribution ne contient pas l'adressage.
+- **IPv6 statique seulement** : SLAAC et DHCPv6 après le MVP (cloisonos#86).
