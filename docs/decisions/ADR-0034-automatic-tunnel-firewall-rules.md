@@ -72,3 +72,9 @@ Issus de l'application des règles sur un pf réel (cloisonos#36, helpers#12). E
 
 ## Révision du 2026-12-26 : alerte de panne DNS (porteur)
 L'alerte du point 4 de la révision du 2026-12-24 est émise au **troisième échec consécutif** de résolution d'un pair, au niveau syslog **`LOG_ALERT`** (DÉCIDÉ, cloisonos#36).
+
+## Révision du 2026-12-29 : `cloison-pfd` et Enclaves (jalon J3, porteur)
+1. **Un seul `cloison-pfd`** (DÉCIDÉ), dans `system`. Chaque Enclave a son propre pf : le démon agit sur celui de l'Enclave que désigne le chemin de l'ancre. Il est limité à `edge` dans le MVP.
+2. **Ordre** (DÉCIDÉ) : règles indispensables, classes d'adresses, puis ancres des tunnels et règles saisies ([ADR-0037](ADR-0037-interface-address-classes.md), révision du même jour). Un tunnel reste soumis aux classes de l'interface.
+3. **Marque des règles de tunnel** (PROPOSÉ, essayé) : le filtrage Ethernet ne laisse sortir que les paquets marqués par le filtrage IP. Chaque règle `pass` d'un tunnel porte donc cette marque ; `cloison-pfd` refuse une règle qui ne l'a pas.
+4. **Limites de pf** (PROPOSÉ, essayé) : un rechargement du jeu principal conserve ancres, tables et états, mais pas la limite des ancres. Toutes les limites sont donc écrites dans le jeu principal.

@@ -47,7 +47,9 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 ## J3 — Pare-feu de base
 | Tâche | Taille | Ticket |
 |---|---|---|
-| Politique pf par défaut (tout refusé, administration par `mgmt`, arbre d'ancres), classes d'adresses par interface (ADR-0037) | M | [cloisonos#39](https://github.com/Cloison-OS/cloisonos/issues/39) |
+| Politique pf par défaut (tout refusé, administration par `mgmt`, arbre d'ancres), alias et classes d'adresses par interface (ADR-0037) | M | [cloisonos#39](https://github.com/Cloison-OS/cloisonos/issues/39) |
+| Magasin de configuration (avancé de J4 le 2026-12-29), routes et commandes des alias, des cases d'interface et des règles automatiques | G | [cloisonos#39](https://github.com/Cloison-OS/cloisonos/issues/39) |
+| `cloison-pfd` : action dans le pf de l'Enclave, modification des alias à chaud | M | [cloisonos#39](https://github.com/Cloison-OS/cloisonos/issues/39) |
 | `cloison-pfd` dans l'image | P | [build#28](https://github.com/Cloison-OS/build/issues/28) |
 
 ## J4 — VPN IPsec
@@ -76,7 +78,7 @@ Servie par l'API, sans ressource externe, sous CSP stricte, selon [ADR-0039](dec
 | Tâche | Taille | Ticket |
 |---|---|---|
 | Socle : connexion (session par cookie, A33), appliance non initialisée, page d'état, navigation latérale, barre d'état, mobile, densité | M | [cloisonos#22](https://github.com/Cloison-OS/cloisonos/issues/22) (cloisonos#48) |
-| Enclaves et interfaces en lecture : interfaces de chaque Enclave, vue dédiée de toutes les interfaces, route par défaut | P | [cloisonos#54](https://github.com/Cloison-OS/cloisonos/issues/54) |
+| Enclaves et interfaces : interfaces de chaque Enclave, vue dédiée de toutes les interfaces, route par défaut, en lecture ; cases des classes d'adresses, modifiables (ADR-0037, 2026-12-29) | M | [cloisonos#54](https://github.com/Cloison-OS/cloisonos/issues/54) |
 | Tunnels : liste, détail (état IKE_SA et CHILD_SA, pairs résolus), règles automatiques en lecture seule ; déclaration et suppression avec validation à blanc (`dry_run`) et confirmation par le nom | M | [cloisonos#55](https://github.com/Cloison-OS/cloisonos/issues/55) |
 | Clients nomades : liste, émission sur CSR, téléchargement du profil Windows, révocation avec motif facultatif | M | [cloisonos#56](https://github.com/Cloison-OS/cloisonos/issues/56) |
 

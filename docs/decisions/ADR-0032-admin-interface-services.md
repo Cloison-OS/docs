@@ -50,3 +50,6 @@ L'adresse d'administration est portée par l'Enclave `mgmt`. Les services qu'on 
 - Le relais L4 (cloisonos#20) écoute sur TCP 443 et filtre lui aussi les sources.
 - En mode mono-interface (ADR-0025 § 2), l'adresse d'administration est déjà forcément dans ces plages. Les sources admises le sont aussi.
 - Ajouter une plage exige une nouvelle version de CloisonOS, et non un changement de configuration.
+
+## Révision du 2026-12-29 : écho ICMP (jalon J3, porteur)
+DÉCIDÉ : l'écho ICMP et ICMPv6 vers `mgmt` est ouvert en J3, limité en débit et aux plages d'administration compilées. PROPOSÉ (essayé) : 20 demandes par seconde et par famille d'adresses, toutes sources confondues ; pendant une inondation, l'écho d'un autre poste peut donc rester sans réponse. L'administration n'est pas concernée par cette limite.
