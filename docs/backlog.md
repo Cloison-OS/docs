@@ -21,7 +21,9 @@ Priorités indicatives (P1 = prochain).
 - [ ] Contrôle CI « aucun interpréteur dans l'image ».
 - [ ] Liste des protocoles/algorithmes « jamais compilés » (livrable de conformité) ; options de build strongSwan, OpenSSL ; OpenSSH absent de l'image, serveur comme client (paquet `FreeBSD-ssh` supprimé et contrôlé à la finalisation, ADR-0029).
 - [ ] Pipeline poudriere + deux flavors (Flex/Locked) ; image immuable ; BEs ZFS.
-- [ ] Étude du patchset CloisonOS Locked (sélection des durcissements HardenedBSD).
+- [ ] Noyau de test du banc : `INVARIANTS`, `WITNESS`, `KASAN` (J3, ADR-0011).
+- [ ] Noyau allégé de la première version Locked : configuration justifiée, mise à zéro mesurée, reconstruction automatisée à chaque avis de sécurité (ADR-0011).
+- [ ] Étude du patchset CloisonOS Locked, après sa première version (sélection des durcissements HardenedBSD).
 - [ ] Schéma des datasets ZFS et propriétés.
 
 ## P3 — Réseau

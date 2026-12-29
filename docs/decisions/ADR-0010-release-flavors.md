@@ -23,4 +23,5 @@
 | Break-glass | console fermée (compte local + TOTP), plus le shell `doas` | aucun accès root (DÉCIDÉ) ; la console fermée reste ouverte au compte local + TOTP, menu sans shell (DÉCIDÉ 2026-12-20, B27) |
 | Jetons API statiques | autorisés avec expiration (PROPOSÉ) | interdits |
 | SSH | **aucun**, ni livré ni activable (DÉCIDÉ 2026-12-13, ADR-0029, remplace ADR-0027) | **aucun** (DÉCIDÉ 2026-12-13, ADR-0029) |
-| Patchset CloisonOS (durcissements HBSD) | — | appliqué (PROPOSÉ) |
+| Noyau | `GENERIC` d'origine | allégé, compilé par le projet (DÉCIDÉ 2026-12-29, ADR-0011) |
+| Patchset CloisonOS (durcissements HBSD) | — | après la première version (DÉCIDÉ 2026-12-29, ADR-0011) |
