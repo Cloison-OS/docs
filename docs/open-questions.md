@@ -7,7 +7,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | # | Sujet | Recommandation | ADR |
 |---|---|---|---|
 | A1 | API en Go (module Caddy) + helpers Rust/C Capsicum, Node.js écarté | **Validé** le 2026-12-21 : Go, sans module Caddy (incompatible avec A20) ; relais L4 en Go | 0013 |
-| A2 | HardenedBSD inspiration seulement ; FreeBSD + poudriere + patchset minimal | Valider | 0011 |
+| A2 | HardenedBSD inspiration seulement ; FreeBSD + poudriere + patchset minimal | **Validé** le 2026-12-29, avec la trajectoire du noyau : `GENERIC` en Flex, noyau allégé compilé par le projet dès la première version Locked, noyau de test sur le banc dès J3 | 0011 |
 | A3 | Schéma de clés : AEAD, KEK par appliance, pepper HKDF, unseal par pair par défaut | **Validé** le 2026-12-26 : AES-256-GCM, KEK par appliance, pepper fixe, second facteur obligatoire en cluster | 0015 |
 | A4 | Standalone : vTPM > KEK uid secretd + securelevel ≥ 2 > unseal opérateur | **Validé** le 2026-12-26 et étendu : données chiffrées (ZFS natif) avec la KEK, déverrouillage après le démarrage, KEK locale seule refusée en Locked | 0015 |
 | A5 | Profils de pairs : traits, versionnage + CI, nommage `vendor-produit-mode`, `default` → `generic-ikev2`, `custom` « non validé » | Valider ; arrêter la liste finale | 0008 |
