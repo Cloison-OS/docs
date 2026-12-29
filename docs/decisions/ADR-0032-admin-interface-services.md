@@ -52,4 +52,4 @@ L'adresse d'administration est portée par l'Enclave `mgmt`. Les services qu'on 
 - Ajouter une plage exige une nouvelle version de CloisonOS, et non un changement de configuration.
 
 ## Révision du 2026-12-29 : écho ICMP (jalon J3, porteur)
-DÉCIDÉ : l'écho ICMP et ICMPv6 vers `mgmt` est ouvert en J3, limité en débit et aux plages d'administration compilées. PROPOSÉ (essayé) : 20 demandes par seconde et par famille d'adresses, toutes sources confondues ; pendant une inondation, l'écho d'un autre poste peut donc rester sans réponse. L'administration n'est pas concernée par cette limite.
+DÉCIDÉ : l'écho ICMP et ICMPv6 vers `mgmt` est ouvert en J3, limité en débit et aux plages d'administration compilées. Limite, essayée : 20 demandes par seconde et par famille d'adresses, toutes sources confondues ; pendant une inondation, l'écho d'un autre poste peut donc rester sans réponse. L'administration n'est pas concernée par cette limite.

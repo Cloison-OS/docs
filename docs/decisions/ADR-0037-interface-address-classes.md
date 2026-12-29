@@ -83,7 +83,7 @@ Définis dans `system`. Chaîne : **case → `SYS_…_DENY` → groupes `NET_…
 - **Portée** : modifier un alias agit sur toutes les interfaces où la case est cochée. Le réglage propre à une interface reste la case.
 - **RFC à cheval sur deux groupes** : la RFC 4291 donne `RFC_4291_LINK_LOCAL` (privé) et `RFC_4291_SPECIAL` (bogon).
 - **Diffusion** : l'option `shared` rend un alias lisible dans les autres Enclaves, jamais modifiable depuis elles. Chaque Enclave ayant son propre pf, elle en reçoit une copie, groupes dépliés.
-- **Garde-fous** : préfixes `RFC_`, `NET_` et `SYS_` réservés ; `0.0.0.0/0`, `::/0` et boucles entre groupes refusés ; chaque modification est auditée ; retour aux valeurs d'origine possible.
+- **Garde-fous** : préfixes `RFC_`, `NET_` et `SYS_` et noms en majuscules réservés à la plateforme ; `0.0.0.0/0`, `::/0` et boucles entre groupes refusés ; chaque modification est auditée ; retour aux valeurs d'origine possible.
 
 ### 4. Mise en œuvre
 - `cloison-enclave` charge alias et classes au démarrage, avant de monter les interfaces. `cloison-pfd` applique ensuite les modifications à chaud. Arrêter `cloison-pfd` ne retire donc aucune protection.
