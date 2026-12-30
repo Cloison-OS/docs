@@ -121,3 +121,9 @@ DÉCIDÉ (2026-12-29 et 2026-12-30, porteur).
 4. **Noyau** : le module se compile avec les sources exactes du noyau de l'image, et se refait à chaque changement de noyau. Une modification du noyau lui-même est écartée tant que l'image garde `GENERIC` ([ADR-0011](ADR-0011-hardenedbsd.md)).
 5. **`securelevel` des Enclaves** : égal à celui de l'hôte, au moins 1. Le noyau refuse de créer une jail à un niveau plus bas que celui de l'hôte : sans cette règle, une Enclave arrêtée ne se recréerait pas en Locked. À mettre en œuvre et à essayer.
 6. **Conséquence pour l'administrateur** : `jexec <enclave> pfctl` est refusé ; le précéder de `setaudit -U -a 64001`.
+
+## Révision du 2026-12-30 : Enclave `nomad` et chaîne des interfaces (porteur, A51)
+1. **Enclave `nomad`** (DÉCIDÉ) : emplacement recommandé des terminaisons nomades ([ADR-0044](ADR-0044-pf-if-ipsec-nat.md)). Elle est facultative et a ses propres interfaces. Une adresse IP n'appartient qu'à une Enclave : son adresse publique demande donc une interface de plus.
+2. **Interfaces au-dessus des Enclaves** (DÉCIDÉ dans son principe) : la section Interfaces de l'API et de l'interface web gère les interfaces physiques, puis les VLAN et l'agrégation de liens (LAGG). Une Enclave reçoit une ou plusieurs interfaces, de tout type. Le MVP se limite aux interfaces physiques.
+3. **Mécanisme** (PROPOSÉ, non essayé) : LAGG et VLAN sont construits dans `system`, sans adresse ; seul le dernier maillon est attribué à une Enclave. Les VLAN d'un même LAGG peuvent ainsi aller dans des Enclaves différentes.
+4. **Création de `nomad`** (PROPOSÉ) : déclarée à l'initialisation. La création libre d'Enclaves reste après le MVP.

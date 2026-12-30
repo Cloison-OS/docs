@@ -55,7 +55,8 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A47 | Signature des images : clé propre aux images, support matériel, images concernées | **Validé** le 2026-12-28 : deux YubiKey 5 au format NFC, une clé privée distincte dans chacune ; procédure à valider lors de la répétition sur J1 | 0042 |
 | A48 | Cluster et adresses zonales : un tunnel à plusieurs chemins, actif/passif, pair en routes statiques | **Validé** le 2026-12-30 pour l'actif/passif et les routes statiques par défaut ; modèle et règles de bascule PROPOSÉ | 0043 |
 | A49 | Lieu du NAT et du BINAT des Perimeters avec `if_ipsec` | **Validé** le 2026-12-30 : interface locale du Perimeter. Réglages imposés PROPOSÉ ; suite en A50 | 0044 |
-| A50 | J4 : Perimeters et adresses des interfaces dans le MVP, nomades, pilotage de strongSwan, clé partagée, `local` et chemins d'un tunnel, autorités émettrices, `filtertunnel`, BGP | **Validé** le 2026-12-30. Contenu minimal des Perimeters et montage IPsec des nomades : à arbitrer après essai | 0005, 0011, 0026, 0043, 0044 |
+| A50 | J4 : Perimeters et adresses des interfaces dans le MVP, nomades, pilotage de strongSwan, clé partagée, `local` et chemins d'un tunnel, autorités émettrices, `filtertunnel`, BGP | **Validé** le 2026-12-30 ; suite en A51 | 0005, 0011, 0026, 0043, 0044 |
+| A51 | Perimeter comme population, version minimale et scénarios cibles, Enclave `nomad`, liens entre Enclaves exclus des tunnels, interfaces gérées au-dessus des Enclaves | **Validé** le 2026-12-30. Restent PROPOSÉ, après essai : préfixes portés par le binding, LAN partagé, tunnel nomade désigné par le certificat | 0005, 0006, 0025, 0044 |
 
 ## B. Questions sans réponse
 

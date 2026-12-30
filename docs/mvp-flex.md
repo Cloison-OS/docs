@@ -20,6 +20,8 @@ DÉCIDÉ :
 1. **Perimeters** en version minimale (ADR-0005) : la démonstration n'a pas de sens sans eux.
 2. **Adresse d'une interface modifiable** par l'API, la CLI et l'interface web.
 3. **BGP juste après le MVP** (ADR-0043).
+4. **Trois scénarios cibles** pour les Perimeters : agences, nomades, clients aux plages identiques (ADR-0005).
+5. **Nomades** dans une Enclave `nomad` dédiée, recommandée, ou dans `edge` pour les petites configurations (ADR-0044).
 
 ## J0 — Image qcow2 générique
 | Tâche | Taille | Ticket |
@@ -66,6 +68,7 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 | Magasin des tunnels, `Manager` dans `cloison-apid`, routes de l'API, CLI, application de `cloison:` | G | [cloisonos#40](https://github.com/Cloison-OS/cloisonos/issues/40) |
 | Démon `cloison-ipsecd` : pilote `cloison-ikev2d` depuis `system` ; l'API ne relit jamais un secret (DÉCIDÉ le 2026-12-30) | G | à ouvrir |
 | Perimeters, version minimale (ajouté le 2026-12-30) | G | à ouvrir |
+| Enclave `nomad`, facultative (ajouté le 2026-12-30) | M | à ouvrir |
 | Adresses des interfaces par l'API et la CLI (ajouté le 2026-12-30) | M | à ouvrir |
 | Certificats des nomades (intermédiaire « identités »), export du profil Windows | M | [cloisonos#41](https://github.com/Cloison-OS/cloisonos/issues/41) |
 
