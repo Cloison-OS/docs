@@ -29,6 +29,7 @@ Bus factor critique (~2 contributeurs actifs, dont Shawn Webb) ; synchronisation
 2. **Modules nécessaires intégrés au noyau** : ils ne peuvent plus manquer au démarrage.
 3. **Mise à zéro des variables non initialisées** à la compilation (`WITH_INIT_ALL_ZERO`), si le coût mesuré est acceptable.
 4. **Aucun correctif repris de HardenedBSD** dans cette première version. Le retrait de SHA-1 et du chiffrement nul d'IPsec (ADR-0009) demande un correctif du code : étudié à part.
+5. **Horloge calée avant `securelevel` 2** ([ADR-0015](ADR-0015-secrets-management.md)) : à ce niveau, le noyau borne à une seconde chaque saut d'horloge vers l'avant et refuse tout recul de plus d'une seconde. Le premier calage de l'heure doit donc précéder le passage à ce niveau.
 
 **Motifs** : moins de code exposé, et une protection qui ne dépend pas du chargement d'un module. Flex garde le noyau d'origine, le plus éprouvé, et ses mises à jour officielles.
 
