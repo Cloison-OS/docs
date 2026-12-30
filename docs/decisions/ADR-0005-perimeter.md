@@ -22,3 +22,6 @@ Modèle par intention : `remote_prefixes`, `exposures` (`local`, `binat`), `poli
 
 ## Révision du 2026-12-30 (DÉCIDÉ, porteur, [ADR-0044](ADR-0044-pf-if-ipsec-nat.md))
 Le NAT et le BINAT d'un Perimeter s'appliquent sur son **interface locale**, pas sur l'interface du tunnel : deux Perimeters de même plage locale ne se mélangent pas.
+
+## Révision du 2026-12-30 : Perimeters dans le MVP (DÉCIDÉ, porteur, A50)
+Une version minimale des Perimeters entre dans le MVP : ils portent l'intérêt de la solution. `remote_prefixes` et `exposures` restent donc sur le Perimeter, jamais sur le tunnel. Contenu exact de cette version : à arbitrer après essai.

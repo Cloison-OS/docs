@@ -1,6 +1,6 @@
 # ADR-0044 — `pf` et NAT avec `if_ipsec` : réglages imposés et lieu de la traduction
 
-- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; réglages imposés et contrôles d'audit **PROPOSÉ** ; mode IPsec des nomades **OUVERT**
+- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; `filtertunnel` verrouillé dans le noyau et nomades sans interface par poste **DÉCIDÉ** (2026-12-30, porteur, A50) ; autres réglages imposés **PROPOSÉ** ; montage des nomades **OUVERT**
 - **Liens** : [ADR-0005](ADR-0005-perimeter.md) (Perimeter, FIB, BINAT), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) et [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (nomades), [ADR-0043](ADR-0043-multipath-tunnel-active-passive.md) (chemins, bascule)
 
 ## Contexte
@@ -47,9 +47,22 @@ La dernière règle ne montre que le type d'état : le filtrage par Perimeter s'
 2. L'audit relit en continu les valeurs de `filtertunnel` et de `enc0`. Un écart est une alerte critique, car il ouvre le filtrage sans message d'erreur.
 3. La suite d'essais de l'image vérifie qu'une règle de blocage arrête bien le trafic venu du tunnel : transit et passerelle, IPv4 et IPv6.
 
-## Ouvert
-1. **Nomades** : s'ils emploient des politiques IPsec classiques, les mêler aux interfaces `if_ipsec` dans une même Enclave est déconseillé. `filtertunnel=1` suffit dans l'essai, mais une dérive de ce réglage aurait alors plus d'effet. Choix à faire avant J4 : `if_ipsec` pour les nomades aussi, ou une Enclave distincte.
-2. **Comportement si l'audit constate un écart** : alerte seule, ou coupure des tunnels de l'Enclave.
+## `filtertunnel` verrouillé dans le noyau (DÉCIDÉ 2026-12-30, porteur, A50)
+`filtertunnel` doit toujours valoir 1. L'API ne l'expose pas, et le noyau empêche de le changer.
+
+**Pourquoi le noyau** (sources de FreeBSD 15.2, `sys/netipsec/ipsec.c`) : la valeur d'origine est 0 dans chaque nouvelle jail VNET, l'utilisateur root d'une jail VNET peut l'écrire, et `securelevel` ne la protège pas. Un oubli à la création ou un démon compromis suffirait donc à ouvrir le filtrage.
+
+| Édition | Verrou |
+|---|---|
+| **Locked** | compilé à 1 et en lecture seule, même pour root ; `if_enc` absent du noyau et des modules |
+| **Flex** | posé à 1 à la création de l'Enclave, puis verrouillé par le module `mac_cloisonpf` ; module `if_enc` non livré |
+
+**Contrôle** : la valeur est vérifiée avant de monter un tunnel. Si elle n'est pas à 1, aucun tunnel ne monte. Si elle change ensuite, le verrou a échoué : tunnels de l'Enclave coupés et alerte critique, aussitôt.
+
+À démontrer : les deux verrous, et le fonctionnement complet sans `if_enc`. Sans `if_enc`, les réglages de `enc0` du tableau ci-dessus deviennent sans objet.
+
+## Nomades (DÉCIDÉ 2026-12-30, porteur, A50)
+**Pas d'interface par poste** : ce serait ingérable. Le montage reste **OUVERT** : politiques IPsec classiques dans la même Enclave, ou Enclave distincte. L'essai doit montrer que `pf` distingue un paquet déchiffré d'un paquet en clair qui usurpe une adresse de nomade.
 
 ## À démontrer
 - Pairs réels (FortiGate, OPNsense), NAT-T, transport du tunnel sur IPv6.
