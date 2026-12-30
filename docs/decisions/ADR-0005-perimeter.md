@@ -19,3 +19,6 @@ Pool de FIB par Enclave alloué par l'API (`net.fibs` fixé au boot).
 
 ## Hypothèse de travail
 Modèle par intention : `remote_prefixes`, `exposures` (`local`, `binat`), `policies` ; l'API dérive CHILD_SA/TS (TS locaux post-NAT), pf, routes, audit.
+
+## Révision du 2026-12-30 (DÉCIDÉ, porteur, [ADR-0044](ADR-0044-pf-if-ipsec-nat.md))
+Le NAT et le BINAT d'un Perimeter s'appliquent sur son **interface locale**, pas sur l'interface du tunnel : deux Perimeters de même plage locale ne se mélangent pas.

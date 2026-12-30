@@ -102,7 +102,7 @@ README.md            vision, plan du corpus
 docs/glossary.md
 docs/brand/          kit de logo, couleurs, typographie
 docs/architecture/   principes (ce fichier), overview, object-model, routing, ipsec-interop, security-model, api-routes
-docs/decisions/      ADR-0001 … ADR-0043 + index
+docs/decisions/      ADR-0001 … ADR-0044 + index
 docs/open-questions.md
 docs/backlog.md
 docs/mvp-flex.md     ligne du MVP Flex (jalons J0 à J5, tickets)

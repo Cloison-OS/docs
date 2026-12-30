@@ -54,6 +54,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A46 | Mise en œuvre des Enclaves par défaut (J2) : création, racine des jails, lien, DHCP, socket de `devd`, pf minimal, DNS pour `system`, une seule interface, périmètre de l'API | **Validé** le 2026-12-28, neuf points | 0025, 0030, 0031 |
 | A47 | Signature des images : clé propre aux images, support matériel, images concernées | **Validé** le 2026-12-28 : deux YubiKey 5 au format NFC, une clé privée distincte dans chacune ; procédure à valider lors de la répétition sur J1 | 0042 |
 | A48 | Cluster et adresses zonales : un tunnel à plusieurs chemins, actif/passif, pair en routes statiques | **Validé** le 2026-12-30 pour l'actif/passif et les routes statiques par défaut ; modèle et règles de bascule PROPOSÉ | 0043 |
+| A49 | Lieu du NAT et du BINAT des Perimeters avec `if_ipsec` | **Validé** le 2026-12-30 : interface locale du Perimeter. Réglages imposés PROPOSÉ ; mode IPsec des nomades à choisir avant J4 | 0044 |
 
 ## B. Questions sans réponse
 
