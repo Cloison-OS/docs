@@ -103,6 +103,7 @@ DÉCIDÉ (A46, 2026-12-28, porteur). Les faits marqués « essayé » viennent d
 - **DHCP sans bail** : l'Enclave est en place, sans adresse ; ce n'est pas un échec, le bail peut arriver plus tard.
 - **Adresse MAC différente** de celle relevée à l'initialisation (carte remplacée) : alerte seulement, sauf interface choisie par `byMAC` : refus. L'UUID suit le nom de l'interface.
 - **Changement d'adresse de `mgmt`** : l'API, `cloison-secretd` et le relais redémarrent, pour que le certificat porte la bonne adresse. Brève coupure de l'API.
+  - **Délai** : le changement est détecté par le relevé des Enclaves, lancé chaque minute ; le relais et le certificat suivent donc en une minute au plus environ, redémarrage compris. Pendant ce délai, l'administration par la nouvelle adresse peut ne pas répondre ou présenter l'ancien certificat.
 - **Appliances initialisées avant J2 en adresse statique** : refusées, à réinitialiser ; leur attribution ne contient pas l'adressage.
 - **IPv6 statique seulement** : SLAAC et DHCPv6 après le MVP (cloisonos#86).
 
