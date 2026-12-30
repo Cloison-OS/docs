@@ -70,7 +70,7 @@ perimeter: partenaire-x
 Exemple tel qu'échangé ; avec le modèle binding (§4), le mode se porte sur le binding et non sur le Perimeter.
 
 Génération :
-- `dedicated` : **2 CHILD_SA** — (10.199.0.0/16 ↔ 192.168.10.10/32) et (10.199.0.0/16 ↔ 10.184.202.0/24) — BINAT pf sur l'interface `ipsecN` correspondante ;
+- `dedicated` : **2 CHILD_SA** — (10.199.0.0/16 ↔ 192.168.10.10/32) et (10.199.0.0/16 ↔ 10.184.202.0/24) — BINAT pf sur l'interface locale du Perimeter ([ADR-0044](../decisions/ADR-0044-pf-if-ipsec-nat.md)) ;
 - `shared` : la SA 0/0 de `default` ; BINAT et filtrage par pf ; tag rattachant le trafic au Perimeter ;
 - dans les deux cas : routes dans la FIB du Perimeter, règles pf, contrôles d'audit.
 

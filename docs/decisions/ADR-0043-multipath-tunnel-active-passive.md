@@ -60,7 +60,7 @@ Conséquence pour l'ADR-0006 : dans un cluster, le silence de la sonde signifie 
 
 ## À vérifier sur banc
 - Retrait de la route par la surveillance de la sonde, et délai de bascule, sur FortiGate et OPNsense.
-- NAT et BINAT de `pf` sur `if_ipsec` : un ticket FreeBSD les signale en défaut. Ce point conditionne J4, même sans cluster.
+- ~~NAT et BINAT de `pf` sur `if_ipsec`~~ : vérifiés le 2026-12-30, avec des réglages à imposer ([ADR-0044](ADR-0044-pf-if-ipsec-nat.md)).
 - Maintien des connexions lors d'une bascule, états synchronisés entre AZ.
 - Adresse virtuelle entre AZ dans un réseau privé Scaleway, et délai de déplacement d'une route par l'API.
 

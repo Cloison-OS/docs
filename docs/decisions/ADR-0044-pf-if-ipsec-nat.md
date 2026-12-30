@@ -1,0 +1,71 @@
+# ADR-0044 — `pf` et NAT avec `if_ipsec` : réglages imposés et lieu de la traduction
+
+- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; réglages imposés et contrôles d'audit **PROPOSÉ** ; mode IPsec des nomades **OUVERT**
+- **Liens** : [ADR-0005](ADR-0005-perimeter.md) (Perimeter, FIB, BINAT), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) et [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (nomades), [ADR-0043](ADR-0043-multipath-tunnel-active-passive.md) (chemins, bascule)
+
+## Contexte
+Le mode `shared` repose sur une SA unique en `0.0.0.0/0`, une interface `if_ipsec` par chemin, et `pf` pour le filtrage, le classement et le BINAT. Un ticket FreeBSD signale que le NAT de `pf` ne fonctionne pas sur ces interfaces. Il fallait le vérifier avant J4. Aucune version de CloisonOS ne contient encore de tunnel.
+
+## Constats (banc du 2026-12-30, FreeBSD 15.2-RELEASE, noyau `GENERIC`)
+Essais en IPv4 et en IPv6, avec des jails VNET, puis entre deux VM, avec des clés manuelles et avec strongSwan 6.2.0.
+
+1. **NAT et BINAT fonctionnent** sur `if_ipsec` avec `filtertunnel=1` : 80 connexions TCP sur 80.
+2. **Avec les réglages d'origine, `pf` ne voit pas une partie du trafic entrant** du tunnel : IPv6 en transit, IPv4 à options, et tout ce qui vise la passerelle elle-même. Une règle de blocage sur l'interface est alors sans effet, et le BINAT échoue en IPv6. Si une politique IPsec classique existe dans la même jail, l'IPv4 en transit est concerné aussi.
+3. **Une jail VNET neuve ne reprend pas les réglages de l'hôte** : elle démarre avec les valeurs d'origine.
+4. **Deux Perimeters de même plage locale se mélangent** s'ils sont traduits sur la même interface `if_ipsec`. L'état de `pf` ne contient pas la FIB : deux connexions aux mêmes adresses et ports ont le même état. Constaté dans les quatre configurations essayées.
+5. **Une connexion survit au changement d'interface** avec des états flottants, pas avec des états liés à l'interface.
+
+## Décision (DÉCIDÉ 2026-12-30, porteur)
+**La traduction d'adresses se fait sur l'interface locale du Perimeter**, jamais sur l'interface du tunnel. `if_ipsec` ne porte que des adresses déjà traduites, donc distinctes d'un Perimeter à l'autre, et un changement de chemin ne touche pas la traduction.
+
+Règles générées pour un Perimeter P1 (`172.16.50.0/24` présenté comme `10.184.201.0/24`) :
+
+```
+pass in  on <lan_P1> from 172.16.50.0/24 to 10.199.0.0/16   rtable 1 \
+    nat-to 10.184.201.0/24 bitmask static-port keep state (if-bound)
+pass out on <lan_P1> from 10.199.0.0/16  to 10.184.201.0/24 rtable 1 \
+    rdr-to 172.16.50.0/24 bitmask keep state (if-bound)
+pass on { ipsec1 ipsec2 } keep state (floating)
+```
+
+La dernière règle ne montre que le type d'état : le filtrage par Perimeter s'y ajoute. La route vers l'identité traduite existe dans la FIB 0 et dans celle du Perimeter. Tout ceci est généré : l'utilisateur ne déclare que ses `exposures`.
+
+## Réglages imposés dans toute Enclave portant un tunnel (PROPOSÉ)
+
+| Réglage | Raison |
+|---|---|
+| `net.inet.ipsec.filtertunnel=1`, `net.inet6.ipsec6.filtertunnel=1` | `pf` voit tout le trafic sorti du tunnel |
+| `enc0` arrêtée, `net.enc.in.ipsec_filter_mask=0`, `net.enc.out.ipsec_filter_mask=0` | pas de second passage dans `pf` |
+| strongSwan : `policies = no`, `reqid` fixe égal à celui de l'interface | pas de politique classique concurrente |
+| `net.fibs` posé dans la jail | sinon les FIB des Perimeters n'existent pas |
+| réassemblage actif dans `pf` | sinon l'UDP IPv4 fragmenté ne passe pas le BINAT |
+| `bitmask` sur toute traduction de réseau à réseau | sinon l'adresse de l'hôte est perdue |
+| interface sans adresse : `inet6 -ifdisabled`, et une adresse /32 posée avant les routes | sinon l'IPv6 entrant est jeté, et les erreurs ICMP IPv4 partent avec la source `0.0.0.0` |
+
+**Ordre et contrôle** :
+1. Les réglages sont posés à la création de l'Enclave, **avant** le chargement de toute SA. S'ils ne peuvent pas l'être, aucun tunnel ne monte.
+2. L'audit relit en continu les valeurs de `filtertunnel` et de `enc0`. Un écart est une alerte critique, car il ouvre le filtrage sans message d'erreur.
+3. La suite d'essais de l'image vérifie qu'une règle de blocage arrête bien le trafic venu du tunnel : transit et passerelle, IPv4 et IPv6.
+
+## Ouvert
+1. **Nomades** : s'ils emploient des politiques IPsec classiques, les mêler aux interfaces `if_ipsec` dans une même Enclave est déconseillé. `filtertunnel=1` suffit dans l'essai, mais une dérive de ce réglage aurait alors plus d'effet. Choix à faire avant J4 : `if_ipsec` pour les nomades aussi, ou une Enclave distincte.
+2. **Comportement si l'audit constate un écart** : alerte seule, ou coupure des tunnels de l'Enclave.
+
+## À démontrer
+- Pairs réels (FortiGate, OPNsense), NAT-T, transport du tunnel sur IPv6.
+- Débit, nombre de tunnels, tenue dans la durée.
+- Traduction retenue avec plus de deux Perimeters, plusieurs interfaces par Perimeter, et changement de chemin en IPv6.
+- Bascule entre nœuds avec synchronisation des états (ADR-0043).
+- Noyau de CloisonOS : les essais ont été faits sur `GENERIC`.
+
+## Écarté
+- **Traduction sur `if_ipsec`** : mélange possible entre Perimeters de même plage. À défaut de la solution retenue, l'API aurait dû refuser ces Perimeters.
+- **Une interface et une SA par Perimeter** (`dedicated`) comme seule réponse : impossible avec les VPN cloud, et les états liés à l'interface empêchent les connexions de survivre à un changement de chemin.
+- **Une paire `epair` par Perimeter** : fonctionne, au prix de deux interfaces et d'un saut de plus.
+- **Traduction sur `enc0`** : interface commune à tous les tunnels, donc plus de règle par tunnel.
+- **`ipfw nat`** : un second pare-feu à générer et à auditer.
+- **IPsec par politiques avec BINAT sur le WAN** : des paquets sont sortis en clair pendant l'essai.
+
+## Sources
+- FreeBSD, [ticket 248474, NAT sur `if_ipsec`](https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=248474) (consulté le 2026-12-30)
+- FreeBSD, [if_ipsec(4)](https://man.freebsd.org/cgi/man.cgi?query=if_ipsec&sektion=4) et [enc(4)](https://man.freebsd.org/cgi/man.cgi?query=enc&sektion=4)
