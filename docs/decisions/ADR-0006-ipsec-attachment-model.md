@@ -28,3 +28,8 @@ Test de vie standard, scriptable côté pair et côté automatisation (OK/KO ava
 
 ## Points de vigilance
 Pairs refusant 0/0 ; annonce BGP de la sonde et filtres bogons ; priorité de classement documentée et auditée.
+
+## Révision du 2026-12-30 ([ADR-0043](ADR-0043-multipath-tunnel-active-passive.md))
+[PROPOSÉ] Dans un cluster actif/passif, un tunnel contient un chemin par nœud et garde un seul binding par Perimeter.
+
+[DÉCIDÉ, porteur] Quand le pair est en routes statiques, mode par défaut, seul le nœud actif répond à la sonde : son silence sur un chemin ne signifie pas forcément que le tunnel est en panne.

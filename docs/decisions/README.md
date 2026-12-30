@@ -46,6 +46,7 @@ Conventions de statut : voir [principes](../architecture/principes.md#convention
 | [0040](ADR-0040-metrics-alloy.md) | Métriques : collecteur propre dans le socle, Alloy réduit en module optionnel (2026-12-27, révisé le 2026-12-28) | Partage, pull, envoi des métriques, journaux et traces, archivage S3 DÉCIDÉ ; route et mise en œuvre PROPOSÉ (A35) |
 | [0041](ADR-0041-strict-json-validation.md) | Validation stricte du JSON reçu par l'API : I-JSON, clés en double et champs inconnus refusés, types stricts, re-sérialisation, plafond de 2 Mio (2026-12-27) | DÉCIDÉ (A40, 2026-12-27), base64url, RFC 3339 et ISO 8601 compris |
 | [0042](ADR-0042-release-signing.md) | Signature des images : clé propre, deux YubiKey 5 au format NFC, une clé privée distincte dans chacune (2026-12-28) | DÉCIDÉ ; procédure PROPOSÉ |
+| [0043](ADR-0043-multipath-tunnel-active-passive.md) | Tunnel à plusieurs chemins et cluster actif/passif (2026-12-30) | Actif/passif et pair en routes statiques DÉCIDÉ ; modèle et bascule PROPOSÉ ; arbitre à deux nœuds OUVERT |
 
 ## Remplacements à connaître
 - « Le tunnel sort de `default` au premier binding » → **REMPLACÉ** par « les tunnels ne quittent jamais `default` » (ADR-0006).

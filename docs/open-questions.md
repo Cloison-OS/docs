@@ -53,11 +53,12 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A45 | Clé TLS de l'API en mémoire de l'API, certificat sur demande PKCS #10 ; durée de ce certificat | **Validé** le 2026-12-28 : certificat de l'API de **7 jours**, les autres certificats serveurs restent à 90 jours ; changement de noms pris en compte dans l'heure | 0026 |
 | A46 | Mise en œuvre des Enclaves par défaut (J2) : création, racine des jails, lien, DHCP, socket de `devd`, pf minimal, DNS pour `system`, une seule interface, périmètre de l'API | **Validé** le 2026-12-28, neuf points | 0025, 0030, 0031 |
 | A47 | Signature des images : clé propre aux images, support matériel, images concernées | **Validé** le 2026-12-28 : deux YubiKey 5 au format NFC, une clé privée distincte dans chacune ; procédure à valider lors de la répétition sur J1 | 0042 |
+| A48 | Cluster et adresses zonales : un tunnel à plusieurs chemins, actif/passif, pair en routes statiques | **Validé** le 2026-12-30 pour l'actif/passif et les routes statiques par défaut ; modèle et règles de bascule PROPOSÉ | 0043 |
 
 ## B. Questions sans réponse
 
 1. **Marque CloisonOS** (ADR-0023) : recherche d'antériorité par un conseil en propriété industrielle (INPI, EUIPO, OMPI, recherche phonétique UE) ; caractère descriptif de « cloison » ; réservation des domaines `cloisonos` et de l'organisation GitHub `cloisonos`. *(La question « Aegix » est close : nom remplacé.)*
-2. **Scaleway multi-AZ** : mécanisme de bascule (DNS, BGP, LB) avec Flexible IP zonale.
+2. **Scaleway multi-AZ** : cluster actif/passif retenu le 2026-12-30 (ADR-0043). Restent l'arbitre à deux nœuds et la bascule de la route du VPC (API ou adresse virtuelle).
 3. ~~**vTPM Scaleway** (et OVH) : disponibilité.~~ → **tranché** le 2026-12-26 (porteur) : pas de vTPM sur les instances cloud Scaleway et OVHcloud ; TPM physique sur Elastic Metal et Bare Metal (ADR-0015, révision du 2026-12-26).
 4. ~~**RFC 8229** : support strongSwan actuel et clients (Windows, Android, macOS, iOS) ; client à recommander.~~ → **tranché** le 2026-12-21 (ADR-0019) : RFC 9329 (remplace le 8229), absent de strongSwan ; strongSwan durci (`cloison-ikev2d`) avec un processus Rust séparé pour le TCP (`cloison-ikev2-tcpd`) ; client nomade : FortiClient 7.4.3, à valider sur le banc (lab#2). Aucun client natif ne fait d'IKEv2 sur TCP.
 5. **Injection en mémoire** : cartographie des démons compatibles (strongSwan VICI, HAProxy runtime API, BIRD, modules DNS/DHCP/NTP, CrowdSec).
