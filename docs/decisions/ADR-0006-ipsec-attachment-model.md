@@ -33,3 +33,7 @@ Pairs refusant 0/0 ; annonce BGP de la sonde et filtres bogons ; priorité de cl
 [PROPOSÉ] Dans un cluster actif/passif, un tunnel contient un chemin par nœud et garde un seul binding par Perimeter.
 
 [DÉCIDÉ, porteur] Quand le pair est en routes statiques, mode par défaut, seul le nœud actif répond à la sonde : son silence sur un chemin ne signifie pas forcément que le tunnel est en panne.
+
+## Révision du 2026-12-30 : plusieurs Perimeters par tunnel, interface locale (DÉCIDÉ, porteur, A51)
+1. **La relation N:N entre tunnels et Perimeters est confirmée.** Plusieurs bindings `shared` sur un même tunnel sont admis si les adresses vues par le pair sont disjointes. La limite d'un seul binding `shared` par tunnel est abandonnée. Ces Perimeters partagent les clés du tunnel ; `pf` et les FIB les séparent.
+2. **Un lien entre Enclaves n'est jamais l'interface locale d'un tunnel**, et aucun tunnel n'y passe : ces topologies iraient contre l'isolation des Enclaves. L'API refuse ce choix et ne le propose pas.

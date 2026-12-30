@@ -1,6 +1,6 @@
 # ADR-0044 — `pf` et NAT avec `if_ipsec` : réglages imposés et lieu de la traduction
 
-- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; `filtertunnel` verrouillé dans le noyau et nomades sans interface par poste **DÉCIDÉ** (2026-12-30, porteur, A50) ; autres réglages imposés **PROPOSÉ** ; montage des nomades **OUVERT**
+- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; `filtertunnel` verrouillé dans le noyau et nomades sans interface par poste **DÉCIDÉ** (2026-12-30, porteur, A50) ; autres réglages imposés **PROPOSÉ** ; emplacement des nomades **DÉCIDÉ** (A51)
 - **Liens** : [ADR-0005](ADR-0005-perimeter.md) (Perimeter, FIB, BINAT), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) et [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (nomades), [ADR-0043](ADR-0043-multipath-tunnel-active-passive.md) (chemins, bascule)
 
 ## Contexte
@@ -61,8 +61,19 @@ La dernière règle ne montre que le type d'état : le filtrage par Perimeter s'
 
 À démontrer : les deux verrous, et le fonctionnement complet sans `if_enc`. Sans `if_enc`, les réglages de `enc0` du tableau ci-dessus deviennent sans objet.
 
-## Nomades (DÉCIDÉ 2026-12-30, porteur, A50)
-**Pas d'interface par poste** : ce serait ingérable. Le montage reste **OUVERT** : politiques IPsec classiques dans la même Enclave, ou Enclave distincte. L'essai doit montrer que `pf` distingue un paquet déchiffré d'un paquet en clair qui usurpe une adresse de nomade.
+## Nomades (DÉCIDÉ 2026-12-30, porteur, A50 et A51)
+**Pas d'interface par poste** : ce serait ingérable. Deux emplacements sont possibles :
+
+| Emplacement | Usage |
+|---|---|
+| **Enclave `nomad`**, avec sa propre interface et sa propre adresse publique | **recommandé** : les nomades et les tunnels de sites n'ont rien en commun |
+| **`edge`**, avec les tunnels de sites | petites configurations, une seule adresse publique |
+
+Le renvoi des nomades de `edge` vers `nomad` par un lien entre Enclaves est écarté ([ADR-0006](ADR-0006-ipsec-attachment-model.md)).
+
+**Un tunnel nomade, un pool, un Perimeter** : pour distinguer plusieurs populations, on ajoute des tunnels. Le Perimeter reconnaît la population à la plage du pool.
+
+PROPOSÉ, à confirmer après essai : plusieurs tunnels nomades partagent la même adresse et le même port, et le **certificat** du poste désigne le sien. L'appliance vérifie que l'adresse intérieure de chaque paquet est bien celle attribuée au poste.
 
 ## À démontrer
 - Pairs réels (FortiGate, OPNsense), NAT-T, transport du tunnel sur IPv6.

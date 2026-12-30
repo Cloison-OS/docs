@@ -89,7 +89,7 @@ Gain vs OPNsense : plus de combinaison manuelle Phase 2 / NAT / règles (premiè
 ### Garde-fous de l'API [PROPOSÉ]
 
 - **Pas de recouvrement ambigu** : sur un même tunnel, deux bindings se distinguent par des `remote_prefixes` disjoints ou des `exposures` disjointes ; sinon refus.
-- **Au plus un binding `shared` par tunnel** ; il peut coexister avec des bindings `dedicated` (politique la plus spécifique choisie par le noyau ; priorités explicites, vérifiées par l'audit).
+- ~~Au plus un binding `shared` par tunnel~~ : abandonné le 2026-12-30 (ADR-0006), plusieurs sont admis si les adresses vues par le pair sont disjointes ; il peut coexister avec des bindings `dedicated` (politique la plus spécifique choisie par le noyau ; priorités explicites, vérifiées par l'audit).
 - Priorité de classement documentée et auditée : Perimeter le plus spécifique, puis `default`.
 - **Suppression d'un Perimeter** refusée tant que des bindings existent, sauf `on_delete: rebind_default` (explicite, audité). DÉCIDÉ (porteur) : un tunnel orphelin « revient » à `default` — dans le modèle final il n'en sort jamais, il perd simplement ses bindings.
 - Validation du mode contre le **peer profile** du tunnel (voir [ipsec-interop.md](ipsec-interop.md)).
