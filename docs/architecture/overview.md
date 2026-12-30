@@ -68,7 +68,7 @@ Principe DÉCIDÉ : rebuild « à la dernière bonne configuration connue » ; c
 
 ## 4. Hypothèse de déploiement initiale [HYPOTHÈSE]
 
-Deux instances FreeBSD dans un VPC **Scaleway**, sur **deux AZ**, chacune avec une **Flexible IP** (IPv4 + IPv6). Une Flexible IP est zonale : pas de VIP partagé inter-AZ, donc actif/actif ; bascule à étudier (DNS, BGP, load balancer amont) [OUVERT].
+Deux instances FreeBSD dans un VPC **Scaleway**, sur **deux AZ**, chacune avec une **Flexible IP** (IPv4 + IPv6). Une Flexible IP est zonale : pas de VIP partagé inter-AZ, donc un tunnel par nœud côté pair. Cluster **actif/passif** [DÉCIDÉ, 2026-12-30] ; mécanisme de bascule en partie [OUVERT] ([ADR-0043](../decisions/ADR-0043-multipath-tunnel-active-passive.md)).
 
 ## 5. Hiérarchie des objets (résumé)
 
