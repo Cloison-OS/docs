@@ -1,6 +1,6 @@
 # ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
 
-- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20) ; mise en œuvre des Enclaves par défaut **DÉCIDÉ** (2026-12-28, porteur, A46)
+- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20) ; mise en œuvre des Enclaves par défaut **DÉCIDÉ** (2026-12-28, porteur, A46) ; pf d'une jail piloté par l'hôte seul **DÉCIDÉ** (2026-12-30, porteur)
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
 
 ## Contexte
@@ -110,3 +110,13 @@ DÉCIDÉ (A46, 2026-12-28, porteur). Les faits marqués « essayé » viennent d
 - **Mise à jour** : les racines sont des copies des fichiers de paquets. Après chaque mise à jour de paquets, `cloison-enclave-roots build` les reconstruit et `cloison-enclave-roots check` signale un écart ; sinon, une jail garde d'anciennes versions, failles comprises. Commande manuelle en J2, à intégrer au mécanisme de mise à jour (build#46).
 - **Pas de `schg`** dans les racines : il empêcherait de les reconstruire. Le montage en lecture seule les protège côté jail ; côté hôte, root peut les modifier.
 - **VM de développement** : elle reste sans Enclaves, donc sans DNS ni NTP de la plateforme. Les Enclaves s'essaient sur l'image.
+
+## Révision du 2026-12-30 : pf d'une jail piloté par l'hôte seul
+DÉCIDÉ (2026-12-29 et 2026-12-30, porteur).
+
+1. **Constat** : FreeBSD laisse root d'une jail VNET changer le pf de sa jail par netlink, même sans `/dev/pf` (essayé). Un attaquant root dans une Enclave pourrait donc lever son propre filtrage.
+2. **Module noyau `mac_cloisonpf`** : dans une jail, il refuse le privilège pf à tout processus qui ne porte pas l'identité d'audit 64001. L'hôte la pose, avant l'entrée dans la jail, sur les seuls processus qui pilotent pf (`cloison-enclave`, `cloison-pfd`) ; la jail ne peut pas la poser, et ces processus ne sont pas traçables. Le module refuse seulement, n'accorde rien et ne se décharge pas.
+3. **Sans le module, aucune Enclave** : l'administration reste fermée et la console affiche la cause.
+4. **Noyau** : le module se compile avec les sources exactes du noyau de l'image, et se refait à chaque changement de noyau. Une modification du noyau lui-même est écartée tant que l'image garde `GENERIC` ([ADR-0011](ADR-0011-hardenedbsd.md)).
+5. **`securelevel` des Enclaves** : égal à celui de l'hôte, au moins 1. Le noyau refuse de créer une jail à un niveau plus bas que celui de l'hôte : sans cette règle, une Enclave arrêtée ne se recréerait pas en Locked. À mettre en œuvre et à essayer.
+6. **Conséquence pour l'administrateur** : `jexec <enclave> pfctl` est refusé ; le précéder de `setaudit -U -a 64001`.
