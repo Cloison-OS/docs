@@ -39,3 +39,6 @@ Bus factor critique (~2 contributeurs actifs, dont Shawn Webb) ; synchronisation
 - Un noyau allégé ne corrige pas les défauts des parties conservées, comme pf, IPsec ou netlink. Les essais d'attaque sur le noyau de test servent à les trouver.
 
 **Pas encore essayé** : la configuration allégée, le coût de la mise à zéro et le noyau de test.
+
+## Révision du 2026-12-30 : `filtertunnel` compilé à 1 en Locked (DÉCIDÉ, porteur, A50)
+Dès la première version Locked, le noyau fixe `net.inet.ipsec.filtertunnel` et `net.inet6.ipsec6.filtertunnel` à 1, en lecture seule, et n'inclut pas `if_enc`. C'est la première modification de code du noyau : quelques lignes, reportées à chaque version. Flex garde le noyau d'origine et verrouille ces valeurs par le module `mac_cloisonpf`. Motifs et contrôle : [ADR-0044](ADR-0044-pf-if-ipsec-nat.md).

@@ -15,6 +15,12 @@ Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42)
 ## Révision du 2026-12-27 : interface web minimale dans le MVP (porteur)
 DÉCIDÉ : le MVP « 1 » comprend, en versions minimales de démonstration, **l'image et l'initialisation par la console**, **l'API**, **l'interface web**, **la CLI** et **le client nomade Windows** ; le provider Terraform/OpenTofu et la collection Ansible y restent en v0.x expérimentale (J4b). Le compte initial étant refusé à l'API (A13), la création d'un compte d'administration à la console (cloisonos#23) entre en J0. Périmètre de l'interface : jalon J4c, **DÉCIDÉ** le même jour.
 
+## Révision du 2026-12-30 : Perimeters et adresses des interfaces dans le MVP (porteur)
+DÉCIDÉ :
+1. **Perimeters** en version minimale (ADR-0005) : la démonstration n'a pas de sens sans eux.
+2. **Adresse d'une interface modifiable** par l'API, la CLI et l'interface web.
+3. **BGP juste après le MVP** (ADR-0043).
+
 ## J0 — Image qcow2 générique
 | Tâche | Taille | Ticket |
 |---|---|---|
@@ -58,6 +64,9 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 | `cloison-ikev2d` : strongSwan durci, IKEv2 seul, VICI | G | [build#22](https://github.com/Cloison-OS/build/issues/22) |
 | Relais TCP RFC 9329 (`cloison-ikev2-tcpd`) dans l'image | M | [helpers#5](https://github.com/Cloison-OS/helpers/issues/5), [build#28](https://github.com/Cloison-OS/build/issues/28) |
 | Magasin des tunnels, `Manager` dans `cloison-apid`, routes de l'API, CLI, application de `cloison:` | G | [cloisonos#40](https://github.com/Cloison-OS/cloisonos/issues/40) |
+| Démon `cloison-ipsecd` : pilote `cloison-ikev2d` depuis `system` ; l'API ne relit jamais un secret (DÉCIDÉ le 2026-12-30) | G | à ouvrir |
+| Perimeters, version minimale (ajouté le 2026-12-30) | G | à ouvrir |
+| Adresses des interfaces par l'API et la CLI (ajouté le 2026-12-30) | M | à ouvrir |
 | Certificats des nomades (intermédiaire « identités »), export du profil Windows | M | [cloisonos#41](https://github.com/Cloison-OS/cloisonos/issues/41) |
 
 ## J4b — Provider et collection (après la révision de l'API, A32)
@@ -82,7 +91,7 @@ Servie par l'API, sans ressource externe, sous CSP stricte, selon [ADR-0039](dec
 | Tunnels : liste, détail (état IKE_SA et CHILD_SA, pairs résolus), règles automatiques en lecture seule ; déclaration et suppression avec validation à blanc (`dry_run`) et confirmation par le nom | M | [cloisonos#55](https://github.com/Cloison-OS/cloisonos/issues/55) |
 | Clients nomades : liste, émission sur CSR, téléchargement du profil Windows, révocation avec motif facultatif | M | [cloisonos#56](https://github.com/Cloison-OS/cloisonos/issues/56) |
 
-Hors J4c : journaux d'audit (route après le MVP), métriques par Alloy (ADR-0040), Perimeters, comptes et rôles.
+Hors J4c : journaux d'audit (route après le MVP), métriques par Alloy (ADR-0040), comptes et rôles. L'adresse des interfaces et les Perimeters s'y ajoutent (2026-12-30) ; écrans à définir.
 
 ## J5 — Validation et pré-version
 | Tâche | Taille | Ticket |
@@ -100,4 +109,4 @@ J0 et J1 avancent en parallèle. J2 conditionne J3 et J4. J4b suit J4 (routes de
 Préparé après la validation de l'ensemble des couches du MVP Flex (décision du porteur, 2026-12-27). Premier contenu acté : second facteur des nomades, certificat à clé non exportable puis TOTP en EAP-GTC par PAM local, et règles anti-Evil Twin côté client (ADR-0019, ADR-0033 ; cloisonos#69). Le MVP Flex garde l'authentification des nomades par certificat seul.
 
 ## Hors MVP
-Locked, poudriere, interface web au-delà de J4c, console TUI, BGP/BIRD, GéoIP et réputation, dépôts, WAF, multi-AZ, OpenBao, données chiffrées par ZFS, datasources HTTP de `cloison-init`.
+Locked, poudriere, interface web au-delà de J4c, console TUI, BGP/BIRD (juste après le MVP), GéoIP et réputation, dépôts, WAF, multi-AZ, OpenBao, données chiffrées par ZFS, datasources HTTP de `cloison-init`.

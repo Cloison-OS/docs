@@ -140,3 +140,13 @@ DÉCIDÉ (A45, 2026-12-28, porteur). Met en œuvre A23 § 10 ; le détail du dé
    - **Alerte** à l'audit (`tls.certificate.unavailable`, avec l'échéance) dès le premier échec, puis chaque heure et à l'expiration : une cinquantaine de rappels au moins avant l'échéance. Hors renouvellement, l'API n'interroge `cloison-secretd` que chaque heure : la panne peut n'être vue qu'après ce délai.
    - **Reprise** : au retour du démon, l'API obtient seule un nouveau certificat, en 30 s environ, sans relance et sous la même racine (`tls.certificate.recovered`).
 6. **Racine** : stable ; elle ne change que si le cache scellé est perdu. La console lit son empreinte dans le répertoire de `cloison-secretd`, que l'API ne peut pas modifier. L'API en garde une copie pour sa distribution (point 9 de la révision du 2026-12-26).
+
+## Révision du 2026-12-30 : clé partagée IPsec et autorités émettrices (porteur, A50)
+Elle prime sur le § 3 là où il diffère.
+
+1. **Clé générée** (DÉCIDÉ) : **48 caractères** `[A-Za-z0-9]`, le premier différent de `0`, soit environ 285 bits. Elle remplace les 64 caractères proposés : même sécurité utile, avec une marge sous les plafonds de 64 caractères (AWS). Elle respecte toutes les limites trouvées dans les documentations des équipements courants et des VPN d'AWS, Azure, Google Cloud, Scaleway et OVHcloud ; plusieurs éditeurs ne publient pas la leur.
+2. **Clé saisie** (DÉCIDÉ) : admise quand le pair l'impose, avec contrôle de robustesse.
+3. **Autorités émettrices « nomades » et « automates » séparées** : la répartition de la révision du 2026-12-27 (A36, point 3) est **DÉCIDÉ**.
+4. **Scaleway** accepte désormais une clé fournie par le client ; le constat contraire du § 2 est périmé.
+
+**Sources** (consultées le 2026-12-30) : [AWS, options de tunnel](https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html) ; [Scaleway Site-to-Site VPN](https://www.scaleway.com/en/docs/site-to-site-vpn/).

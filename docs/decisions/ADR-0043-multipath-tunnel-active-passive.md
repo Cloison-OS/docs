@@ -72,3 +72,7 @@ Conséquence pour l'ADR-0006 : dans un cluster, le silence de la sonde signifie 
 ## Sources
 - Scaleway, [routage dans un VPC](https://www.scaleway.com/en/docs/vpc/reference-content/understanding-routing/) (consulté le 2026-12-30)
 - FreeBSD, [ticket 248474, NAT sur `if_ipsec`](https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=248474) (consulté le 2026-12-30)
+
+## Révision du 2026-12-30 : place des chemins et de BGP (DÉCIDÉ, porteur, A50)
+1. **Les chemins sont générés et rendus dans `status.paths`.** `spec` ne les déclare pas : le passage en cluster ne change que `local`. Un réglage propre à un chemin pourra s'ajouter plus tard, en champ facultatif.
+2. **BGP arrive juste après le MVP** ; le format du tunnel le prévoit dès J4. D'ici là, un pair qui n'accepte que BGP, comme [Scaleway Site-to-Site VPN](https://www.scaleway.com/en/docs/site-to-site-vpn/), n'est pas pris en charge.
