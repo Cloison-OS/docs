@@ -19,6 +19,8 @@
 | **`remote_prefixes`** | Préfixes distants déclarés sur un **binding** : la population admise par ce tunnel. |
 | **`exposures`** | Ressources locales exposées par un Perimeter, chacune sur une `interface`, avec `binat` optionnel (identité vue par le pair). Les TS locaux sont calculés post-NAT. |
 | **`require_mode`** | Attribut proposé de Perimeter (`dedicated`) exigeant la séparation cryptographique ; refuse les tunnels cloud. |
+| **Autorité émettrice** | Intermédiaire de la mini-PKI (Tier 3) qui signe sur CSR. Une par population de nomades, sous l'intermédiaire « identités » (ADR-0026). |
+| **Autorité externe** | PKI interne de l'entreprise cliente (AD CS, par exemple) : certificats de sa racine et de trois intermédiaires au plus, chargés sans leur clé privée. L'appliance admet ainsi des postes dont elle n'émet pas les certificats (ADR-0026, 2026-12-31). |
 | **Peer profile** | Profil de pair au niveau tunnel décrivant ses capacités (TS, CHILD_SA, routage, BFD, suite crypto). |
 | **Profil (CLI)** | Profil d'appliance de la CLI `cloison` (ADR-0018, révision du 2026-12-27) : adresse de l'API, nom vérifié, empreinte de la racine et compte par défaut, sans secret ; créé au premier login réussi. À distinguer du *peer profile*. |
 | **`on_delete: rebind_default`** | Abandonné (ADR-0006, 2026-12-30) : un Perimeter se supprime en service, avec aperçu et saisie du nom. |

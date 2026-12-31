@@ -46,3 +46,4 @@ Pairs refusant 0/0 ; annonce BGP de la sonde et filtres bogons ; priorité de cl
 4. **Un tunnel nomade a un seul Perimeter**, et ce Perimeter n'a pas d'autre binding.
 5. **Aucun trafic de tunnel ne passe par un lien entre Enclaves, chiffré ou déchiffré**, nomades compris. Un lien n'est donc ni l'interface locale d'un tunnel, ni l'interface d'une exposure : l'API refuse les deux.
 6. **Suppression d'un tunnel** encore cité par un Perimeter : refusée. Le binding se retire d'abord.
+7. **Aucun tunnel dans `mgmt` ni `system`** (A54) : `mgmt` ne sert que l'administration ([ADR-0032](ADR-0032-admin-interface-services.md)), `system` n'a pas d'interface.

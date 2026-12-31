@@ -38,7 +38,7 @@ Cas d'usage identifiés :
 
 ### Perimeter `default` [DÉCIDÉ]
 
-- Créé automatiquement dans chaque Enclave ; **non supprimable** ; nom et existence **read-only** ; **deny-all** à la création. Politiques modifiables plus tard ; entièrement en lecture seule dans le MVP [PROPOSÉ].
+- Créé automatiquement dans chaque Enclave ; **non supprimable** ; nom et existence **read-only** ; **deny-all** à la création. Politiques modifiables plus tard ; entièrement en lecture seule dans le MVP [DÉCIDÉ, A54].
 - **Socle permanent de chaque tunnel** (REMPLACE l'idée antérieure « le tunnel sort de `default` dès son premier binding ») :
   - une SA à TS **0.0.0.0/0** permanente ;
   - **seul flux autorisé** : ICMP echo-request vers la **sonde `203.0.113.254/32`** (rate-limité), portée par une loopback par Enclave, surchargeable si la plage est déjà utilisée ou filtrée ;

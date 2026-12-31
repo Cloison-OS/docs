@@ -65,8 +65,11 @@ Elle prime sur ce qui précède.
 
    Un partenaire dont la plage recouvre celle d'une agence demande donc un LAN dédié.
 6. **Étanchéité** : une connexion appartient au tunnel par lequel elle est entrée. Un Perimeter n'ouvre jamais l'accès aux adresses de l'appliance, même contenues dans une exposure.
-7. **Portée** : toute Enclave qui a des interfaces, sauf `mgmt` et `system`, qui n'ont que `default`.
+7. **Portée** : toute Enclave qui a des interfaces, sauf `mgmt` et `system`, qui n'ont que `default`. `default` est entièrement en lecture seule dans le MVP (A54).
 8. **`policies` autorise, ne refuse jamais** : tout est refusé par défaut, donc l'ordre des règles ne compte pas.
+9. **Une interface reçoit sa FIB dès son adressage** (A54), si elle ne porte ni la passerelle de l'Enclave ni l'adresse d'un tunnel ; les autres restent dans la FIB de l'Enclave. Deux interfaces qui ont leur FIB peuvent porter la même plage, et la même adresse, avant même d'être citées par un Perimeter. À livrer avec le lot des Perimeters : jusque-là, tout recouvrement dans une Enclave reste refusé.
+
+PROPOSÉ : une interface qui reçoit ensuite une passerelle ou un tunnel revient dans la FIB de l'Enclave ; les contrôles de recouvrement sont rejoués, et la demande est refusée si un Perimeter la cite.
 
 Sur un LAN partagé, les machines du LAN sont jointes par toutes les populations qui le citent : si elles ne doivent pas avoir de serveur commun, il faut un LAN dédié à chacune.
 

@@ -23,12 +23,14 @@ DÉCIDÉ :
 4. **Trois scénarios cibles** pour les Perimeters : agences, nomades, clients aux plages identiques (ADR-0005).
 5. **Nomades** dans une Enclave `nomad` dédiée, recommandée, ou dans `edge` pour les petites configurations (ADR-0044).
 
-## Révision du 2026-12-31 : contrat de J4 (porteur, A52 et A53)
+## Révision du 2026-12-31 : contrat de J4 (porteur, A52 à A55)
 DÉCIDÉ :
 1. **Contrat des routes de J4** : adresses, tunnels, nomades et Perimeters, [référentiel § 8 ter](architecture/api-routes.md#8-ter-contrat-de-j4--adresses-tunnels-nomades-perimeters-2026-12-31).
 2. **Nomades** : dans `edge` d'abord, puis dans `nomad` ; les deux montages sont dans le MVP (ADR-0044). `nomad` est déclarée à l'initialisation (ADR-0025).
 3. **Contrôle dans le noyau** de l'adresse intérieure de chaque poste, livré avec les nomades (ADR-0044).
-4. **Reporté après le MVP** : `cloison-ikev2d` sans root, redondance entre deux tunnels d'un même site, VLAN.
+4. **Une autorité par population de nomades**, émettrice de la mini-PKI ou externe (ADR-0026).
+5. **Suites IKE et ESP** : une par défaut, une seconde sur choix explicite (ADR-0009), à éprouver avec des tunnels réels avant de les figer.
+6. **Reporté après le MVP** : `cloison-ikev2d` sans root, redondance entre deux tunnels d'un même site, VLAN.
 
 Interfaces nécessaires, administration comprise :
 
@@ -88,6 +90,8 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 | Nomades dans `edge` (ajouté le 2026-12-31, avant `nomad`) | M | à ouvrir |
 | Enclave `nomad`, facultative (ajouté le 2026-12-30) | M | à ouvrir |
 | Adresses des interfaces par l'API et la CLI (ajouté le 2026-12-30) | M | à ouvrir |
+| Autorités des nomades, internes et externes, avec leurs listes de révocation (ajouté le 2026-12-31) | G | à ouvrir |
+| Suites IKE et ESP : conformité aux guides de l'ANSSI, tunnels réels avec les clouds (ajouté le 2026-12-31) | M | à ouvrir |
 | Certificats des nomades (intermédiaire « identités »), export du profil Windows | M | [cloisonos#41](https://github.com/Cloison-OS/cloisonos/issues/41) |
 
 ## J4b — Provider et collection (après la révision de l'API, A32)

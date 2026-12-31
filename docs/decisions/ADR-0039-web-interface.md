@@ -17,7 +17,7 @@ Le premier jet de l'interface web (cloisonos#48, ticket cloisonos#22) couvre la 
 8. **Confirmations** :
    - suppression d'un objet : saisie de son nom ;
    - opération groupée (`CloisonOS-API-Force-Delete`, `CloisonOS-API-Force-Create`), si l'utilisateur en a les droits : une case à cocher.
-9. **Clients nomades : CSR uniquement**. L'interface ne propose pas de générer une clé sur l'appliance. L'appliance tient le rôle d'**autorité émettrice** (Tier 3) ; voir la révision du 2026-12-27 d'[ADR-0026](ADR-0026-secret-generation-mini-pki.md).
+9. **Clients nomades : CSR uniquement**. L'interface ne propose pas de générer une clé sur l'appliance. L'appliance tient le rôle d'**autorité émettrice** (Tier 3) ; voir la révision du 2026-12-27 d'[ADR-0026](ADR-0026-secret-generation-mini-pki.md). Exception (2026-12-31) : pas d'émission pour une population à autorité externe.
 10. **Révocation d'un client nomade** : sans motif obligatoire ; un champ de motif facultatif, de 255 caractères au plus, est proposé et gardé à l'audit.
 11. **Journaux d'audit** : une route d'audit est à ajouter au référentiel avant toute vue (ADR-0038) ; proposée : `GET /api/v0/audit`.
 12. **Export** : JSON uniquement, pas de CSV ; les outils courants, tableur compris, savent lire le JSON.

@@ -1,6 +1,6 @@
 # ADR-0009 — Politique cryptographique : ANSSI uniquement, sans dégradation
 
-- **Statut** : DÉCIDÉ (2026-12-11) ; profil TLS et authentification IKEv2 par signature **DÉCIDÉ** (2026-12-21, porteur)
+- **Statut** : DÉCIDÉ (2026-12-11) ; profil TLS et authentification IKEv2 par signature **DÉCIDÉ** (2026-12-21, porteur) ; suites et durées IKE et ESP **DÉCIDÉ** (2026-12-31, porteur), à vérifier avant de les figer dans le code
 
 ## Décision
 - CloisonOS **ne propose pas et ne compile pas** de protocoles dont la survie, la sécurité ou le durcissement posent problème : **IKEv1**, DES/3DES, MD5, SHA-1, groupes DH < 2048, etc.
@@ -34,3 +34,14 @@ S'applique à tout service TLS de CloisonOS. Il est en place dans l'API (`cloiso
 - **Conséquence : FortiClient VPN gratuit (7.4.3) n'est pas pris en charge.** Il ne sait signer qu'en méthode 1, constaté sur le banc et confirmé par le porteur (Cloison-OS/lab#2). Un client nomade doit gérer la RFC 7427 (ADR-0019).
 - La seule présence tolérée de SHA-1 reste la détection de NAT, interne au protocole (précision ci-dessus).
 
+## Suites IKE et ESP (DÉCIDÉ 2026-12-31, porteur, A54)
+| | IKE | ESP | Emploi |
+|---|---|---|---|
+| **S1** | `aes256gcm16-prfsha384-ecp384` | `aes256gcm16-ecp384` | par défaut, sites et nomades |
+| **S2** | `aes256-sha384-ecp384` | celle de S1 | tunnel de sites dont le pair ne gère pas GCM en IKE, sur choix explicite |
+
+- **Durées** : IKE 2 h 30, ESP 50 min.
+- **Une seule suite proposée par tunnel** : le pair ne peut pas en choisir une autre. S2 remplace S1, elle ne s'y ajoute pas.
+- **Motif** : d'après leur documentation, AWS, Azure (sauf la référence Basic), Google, Scaleway et OVHcloud acceptent S1 ; Scaleway ne précise pas la PRF. P-384 est déjà le choix du projet pour TLS et la PKI.
+- **À vérifier avant de figer ces valeurs dans le code** : conformité point par point aux guides de l'ANSSI, et montage de tunnels réels avec les clouds. Ni l'une ni l'autre n'est faite à ce jour.
+- S1 n'est le réglage d'origine d'aucun de ces clouds : l'interface doit afficher les réglages à reporter chez le pair.

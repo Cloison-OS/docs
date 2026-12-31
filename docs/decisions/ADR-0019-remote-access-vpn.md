@@ -64,11 +64,11 @@ DÉCIDÉ (2026-12-27, porteur).
 
 ## Révision du 2026-12-31 : identité, population et emplacement des nomades (DÉCIDÉ, porteur, A52)
 1. **Aucun format d'identité n'est imposé.** L'appliance ne peut ni garantir ni imposer la forme du nom (DN) d'un certificat : elle n'en déduit donc rien par défaut.
-2. **L'autorité émettrice du certificat décide de la population** : chaque tunnel nomade dit à laquelle il fait confiance.
+2. **L'autorité émettrice du certificat décide de la population** : chaque tunnel nomade dit à laquelle il fait confiance. Il y a **une autorité par population** (A55, [ADR-0026](ADR-0026-secret-generation-mini-pki.md)) : émettrice de la mini-PKI par défaut, ou externe au choix du client.
 3. **Critères facultatifs**, en plus de l'autorité : une politique de certificat (OID), un motif de nom alternatif (SAN) ou de DN. Ils restreignent l'accès, ils ne remplacent jamais l'autorité.
 4. **Un poste est désigné par l'émetteur et le numéro de série de son certificat**, dans les journaux comme dans la révocation. Le nom donné au client dans l'API est un libellé.
-5. **Plusieurs tunnels nomades peuvent partager une adresse et un port** ; le certificat du poste désigne le sien. L'API **refuse deux tunnels indiscernables** : même adresse, même port, même autorité, et aucun critère pour les départager.
+5. **Plusieurs tunnels nomades peuvent partager une adresse et un port** ; le certificat du poste désigne le sien. L'API **refuse deux tunnels indiscernables** : même adresse, même port, même autorité ou autorités qui se recouvrent, et aucun critère pour les départager.
 6. **L'adresse intérieure de chaque paquet est contrôlée dans le noyau** : elle doit appartenir à l'association de sécurité (SA) qui l'a déchiffré, dans `edge` comme dans `nomad` ([ADR-0044](ADR-0044-pf-if-ipsec-nat.md)).
 7. **`cloison-ikev2d` sans root** : après le MVP. Dans le MVP, il tourne dans la jail de son Enclave, jamais dans `system`.
 
-OUVERT : une autorité émettrice par population, et qui la crée ([ADR-0026](ADR-0026-secret-generation-mini-pki.md), B32).
+**Autorité externe** : le cas visé est la PKI interne d'une entreprise (AD CS, par exemple), pleinement admise. L'administrateur charge les certificats de sa racine et de ses intermédiaires, qui n'ont pas à être reconnus par les navigateurs ; les postes gardent les certificats que leur DSI leur fournit. Seule la **clé privée** d'une autorité est refusée : l'appliance vérifie des certificats, elle n'en signe pas au nom du client.
