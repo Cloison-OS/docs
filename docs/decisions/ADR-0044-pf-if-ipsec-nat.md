@@ -1,6 +1,6 @@
 # ADR-0044 — `pf` et NAT avec `if_ipsec` : réglages imposés et lieu de la traduction
 
-- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; `filtertunnel` verrouillé dans le noyau et nomades sans interface par poste **DÉCIDÉ** (2026-12-30, porteur, A50) ; autres réglages imposés **PROPOSÉ** ; emplacement des nomades **DÉCIDÉ** (A51) ; états liés à l'interface du tunnel et contrôle de l'adresse des postes **DÉCIDÉ** (2026-12-31, porteur, A52)
+- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; `filtertunnel` verrouillé dans le noyau et nomades sans interface par poste **DÉCIDÉ** (2026-12-30, porteur, A50) ; autres réglages imposés **PROPOSÉ** ; emplacement des nomades **DÉCIDÉ** (A51) ; états liés à l'interface du tunnel et contrôle de l'adresse des postes **DÉCIDÉ** (2026-12-31, porteur, A52), plage de `reqid` et politiques (A57)
 - **Liens** : [ADR-0005](ADR-0005-perimeter.md) (Perimeter, FIB, BINAT), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) et [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (nomades), [ADR-0043](ADR-0043-multipath-tunnel-active-passive.md) (chemins, bascule)
 
 ## Contexte
@@ -59,7 +59,17 @@ pass on { ipsec1 ipsec2 } keep state (floating)
 
 **Contrôle** : la valeur est vérifiée avant de monter un tunnel. Si elle n'est pas à 1, aucun tunnel ne monte. Si elle change ensuite, le verrou a échoué : tunnels de l'Enclave coupés et alerte critique, aussitôt.
 
-À démontrer : les deux verrous, et le fonctionnement complet sans `if_enc`. Sans `if_enc`, les réglages de `enc0` du tableau ci-dessus deviennent sans objet.
+**Flex, livré le 2026-12-31** (build#50) : `mac_cloisonpf` pose la valeur 1 dans chaque pile réseau, celle de l'hôte comprise, et refuse tout changement. `if_enc` n'est plus livré : les réglages de `enc0` du tableau ci-dessus sont sans objet. À démontrer : le verrou de Locked, et des tunnels réels dans l'image.
+
+## Paquet déchiffré et politique de sa SA (DÉCIDÉ 2026-12-31, porteur, A57)
+`mac_cloisonpf` applique le contrôle de la RFC 4301 (5.2, étape 4) : en mode tunnel, un paquet déchiffré doit être couvert par une politique d'entrée qui porte le `reqid` de sa SA. Sinon, il est jeté et compté (`net.inet.ipsec.cloison_spcheck_dropped`, par Enclave).
+
+| Règle | Détail |
+|---|---|
+| **`reqid` 8192 à 16383 réservés aux tunnels de sites** | une interface `if_ipsec` n'a pas de politique : la plage dit au noyau de ne pas en exiger. Aucun nomade n'en reçoit |
+| **Politiques des nomades sans port ni protocole** (MVP) | le contrôle ne compare que les adresses ; pf filtre les ports et les protocoles |
+
+`cloison-ipsecd` attribue les `reqid` et respecte cette plage.
 
 ## Nomades (DÉCIDÉ 2026-12-30, porteur, A50 et A51)
 **Pas d'interface par poste** : ce serait ingérable. Deux emplacements sont possibles :
