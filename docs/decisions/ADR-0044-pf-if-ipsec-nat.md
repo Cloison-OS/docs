@@ -1,6 +1,6 @@
 # ADR-0044 — `pf` et NAT avec `if_ipsec` : réglages imposés et lieu de la traduction
 
-- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; `filtertunnel` verrouillé dans le noyau et nomades sans interface par poste **DÉCIDÉ** (2026-12-30, porteur, A50) ; autres réglages imposés **PROPOSÉ** ; emplacement des nomades **DÉCIDÉ** (A51)
+- **Statut** : traduction sur l'interface locale du Perimeter **DÉCIDÉ** (2026-12-30, porteur, A49) ; `filtertunnel` verrouillé dans le noyau et nomades sans interface par poste **DÉCIDÉ** (2026-12-30, porteur, A50) ; autres réglages imposés **PROPOSÉ** ; emplacement des nomades **DÉCIDÉ** (A51) ; états liés à l'interface du tunnel et contrôle de l'adresse des postes **DÉCIDÉ** (2026-12-31, porteur, A52)
 - **Liens** : [ADR-0005](ADR-0005-perimeter.md) (Perimeter, FIB, BINAT), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (binding, sonde), [ADR-0019](ADR-0019-remote-access-vpn.md) et [ADR-0034](ADR-0034-automatic-tunnel-firewall-rules.md) (nomades), [ADR-0043](ADR-0043-multipath-tunnel-active-passive.md) (chemins, bascule)
 
 ## Contexte
@@ -28,7 +28,7 @@ pass out on <lan_P1> from 10.199.0.0/16  to 10.184.201.0/24 rtable 1 \
 pass on { ipsec1 ipsec2 } keep state (floating)
 ```
 
-La dernière règle ne montre que le type d'état : le filtrage par Perimeter s'y ajoute. La route vers l'identité traduite existe dans la FIB 0 et dans celle du Perimeter. Tout ceci est généré : l'utilisateur ne déclare que ses `exposures`.
+~~La dernière règle ne montre que le type d'état : le filtrage par Perimeter s'y ajoute. La route vers l'identité traduite existe dans la FIB 0 et dans celle du Perimeter.~~ États et route : **remplacés** le 2026-12-31, voir la révision. Tout ceci est généré : l'utilisateur ne déclare que ses `exposures`.
 
 ## Réglages imposés dans toute Enclave portant un tunnel (PROPOSÉ)
 
@@ -73,7 +73,7 @@ Le renvoi des nomades de `edge` vers `nomad` par un lien entre Enclaves est éca
 
 **Un tunnel nomade, un pool, un Perimeter** : pour distinguer plusieurs populations, on ajoute des tunnels. Le Perimeter reconnaît la population à la plage du pool.
 
-PROPOSÉ, à confirmer après essai : plusieurs tunnels nomades partagent la même adresse et le même port, et le **certificat** du poste désigne le sien. L'appliance vérifie que l'adresse intérieure de chaque paquet est bien celle attribuée au poste.
+**DÉCIDÉ** le 2026-12-31 (révision ci-dessous), d'abord proposé : plusieurs tunnels nomades partagent la même adresse et le même port, et le **certificat** du poste désigne le sien. L'appliance vérifie que l'adresse intérieure de chaque paquet est bien celle attribuée au poste.
 
 ## À démontrer
 - Pairs réels (FortiGate, OPNsense), NAT-T, transport du tunnel sur IPv6.
@@ -93,3 +93,33 @@ PROPOSÉ, à confirmer après essai : plusieurs tunnels nomades partagent la mê
 ## Sources
 - FreeBSD, [ticket 248474, NAT sur `if_ipsec`](https://bugs.freebsd.org/bugzilla/show_bug.cgi?id=248474) (consulté le 2026-12-30)
 - FreeBSD, [if_ipsec(4)](https://man.freebsd.org/cgi/man.cgi?query=if_ipsec&sektion=4) et [enc(4)](https://man.freebsd.org/cgi/man.cgi?query=enc&sektion=4)
+
+## Révision du 2026-12-31 : états, FIB et nomades (DÉCIDÉ, porteur, A52)
+Elle prime sur ce qui précède. Aucun de ces mécanismes n'est encore livré.
+
+**Tunnels et Perimeters**
+1. **États liés à l'interface** (`if-bound`) sur `ipsecN` aussi, à la place de `floating` : une connexion n'appartient qu'au tunnel par lequel elle est entrée. Contrepartie acceptée : elle ne survit pas à un changement d'interface, elle se rouvre.
+2. **La route vers l'identité traduite n'existe que dans la FIB de l'interface LAN.** La FIB 0 n'a aucun chemin vers un Perimeter.
+3. **Une FIB par interface LAN** ([ADR-0005](ADR-0005-perimeter.md)) ; la traduction reste sur cette interface.
+
+**Nomades**
+1. **Aucune interface par poste** : ils emploient des politiques IPsec classiques, dans `edge` comme dans `nomad`. Le réglage `policies = no` du tableau ne vaut donc que pour les tunnels de sites.
+2. **Le noyau contrôle l'adresse du poste** : l'adresse intérieure de chaque paquet doit appartenir à la SA qui l'a déchiffré, sinon le paquet est jeté. Même contrôle dans `edge` et dans `nomad`, en IPv4 et en IPv6.
+3. **Deux montages, tous deux dans le MVP** :
+
+   | | A : nomades dans `edge` | B : nomades dans `nomad` |
+   |---|---|---|
+   | Usage | petites configurations, une seule adresse publique | **recommandé** |
+   | Séparation d'avec les sites | règles et Perimeters | en plus : démon, clés, pile réseau et adresse publique distincts |
+   | Développement | **en premier** | ensuite, sans changer le format du tunnel |
+
+   L'Enclave est un attribut du tunnel : passer de A à B ne change ni son format ni celui du Perimeter.
+4. **Aucun trafic nomade, même déchiffré, ne passe par un lien entre Enclaves** ([ADR-0006](ADR-0006-ipsec-attachment-model.md)).
+5. **Choix du tunnel par le certificat** : règles dans l'[ADR-0019](ADR-0019-remote-access-vpn.md), révision du même jour.
+
+**Mise en œuvre des nomades** (PROPOSÉ)
+- Une FIB de retour par LAN joint par des nomades, avec les réseaux du LAN et la sortie vers Internet du trafic chiffré.
+- Le trafic d'un pool ne sort jamais en clair : une politique de rejet couvre chaque pool, posée par l'hôte.
+- Seul un paquet sorti d'un tunnel est admis avec une adresse de pool.
+
+**À démontrer** : contrôle de l'adresse avec des Perimeters, deux Enclaves à la fois, choix par certificat avec les clients Windows.

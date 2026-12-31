@@ -135,15 +135,21 @@ GET /api/v0/enclaves/2/tunnels/117/automatic
 | `unauthenticated` | 401 | `…/problemes/unauthenticated` | aucune session présentée | en-tête `WWW-Authenticate` | ouvrir une session (`POST /api/v0/session`) et présenter le jeton ou le cookie |
 | `invalid_token` | 401 | `…/problemes/invalid_token` | session inconnue, expirée ou fermée | `WWW-Authenticate` avec `error="invalid_token"` ; par cookie : cookie effacé | rouvrir une session |
 | `authentication_failed` | 401 | `…/problemes/authentication_failed` | identifiants refusés ; le motif n'est jamais dit (compte, phrase, second facteur, groupe) | aucune, à dessein (réponse indistincte, délai plancher de 1,5 s) | vérifier compte, phrase de passe et code ; après 10 échecs en 5 min : `too_many_attempts` ; le compte initial n'a pas accès à l'API (console seulement) |
+| `read_only` | 403 | `…/problemes/read_only` | objet que l'API ne modifie pas : alias en lecture seule, lien entre Enclaves, Perimeter `default` (J4) | `detail` | modifier l'objet parent, ou un autre objet |
 | `csrf_failed` | 403 | `…/problemes/csrf_failed` | écriture par cookie sans jeton anti-CSRF valable (§ 6.1) | `detail` ; événement d'audit `session.csrf_refused` | joindre `CloisonOS-API-CSRF-Token` (rendu à l'ouverture et par `whoami`) ; recharger la page de l'interface |
 | `not_found` | 404 | `about:blank` | route ou objet inconnu (générique) | aucune | vérifier le chemin (préfixe `/api/v0/`) et la désignation de l'objet |
 | `method_not_allowed` | 405 | `about:blank` | méthode non admise sur une route connue (générique) | en-tête `Allow` | employer une méthode de `Allow` |
+| `precondition_failed` | 412 | `…/problemes/precondition_failed` | objet modifié depuis sa lecture : `If-Match` ne porte pas son `ETag` | `detail` | relire l'objet, puis recommencer |
 | `payload_too_large` | 413 | `…/problemes/payload_too_large` | corps au-delà de sa limite (A32.20) | `max_bytes` (limite dépassée) ; en HTTP/1.1, `Connection: close` : la réponse part complète, puis le reste du corps est lu et jeté (jamais au-delà du plafond absolu de 2 Mio, ni plus de 2 s) avant la fermeture, pour que le client lise la réponse au lieu d'une connexion coupée en plein envoi (cloisonos#70) | réduire le corps ; au-delà de 64 Kio, seule une opération groupée (`CloisonOS-API-Force-Create` ou `CloisonOS-API-Force-Delete`) est admise, jusqu'à 2 Mio |
 | `unsupported_media_type` | 415 | `…/problemes/unsupported_media_type` | corps d'un autre type que `application/json`, ou autre paramètre que `charset=utf-8` | `detail` | envoyer `Content-Type: application/json` |
+| `precondition_required` | 428 | `…/problemes/precondition_required` | modification sans `If-Match` | `detail` | joindre l'`ETag` de l'objet lu |
 | `too_many_attempts` | 429 | `…/problemes/too_many_attempts` | trop d'échecs de connexion, par origine ou par compte | en-tête `Retry-After` (secondes) | attendre le délai ; si les échecs ne viennent pas de vous, alerter l'exploitant (audit `session.limited`) |
 | `auth_unavailable` | 503 | `…/problemes/auth_unavailable` | vérification des identifiants indisponible (`cloison-authd`) | `detail` | réessayer plus tard ; l'exploitant vérifie `cloison-authd` à la console |
 | `enclaves_unavailable` | 503 | `…/problemes/enclaves_unavailable` | état des Enclaves absent, d'un autre démarrage, illisible ou invalide (§ 8) | `detail` | vérifier à la console la création des Enclaves ; la cause est au journal (`status.changed`) |
+| `config_unavailable` | 503 | `…/problemes/config_unavailable` | configuration réseau indisponible, ou non enregistrée : rien n'a été modifié | `detail` | réessayer ; l'exploitant vérifie l'état des Enclaves |
 | `not_initialized` | 503 | `…/problemes/not_initialized` | appliance non initialisée : compte initial pas encore créé (B29) | en-tête `Retry-After: 30` | créer le compte initial sur la console de l'appliance ; l'API s'ouvre d'elle-même, sans redémarrage |
+
+Les codes de J4 (`409`) sont au § 8 ter.1 ; ils rejoindront cette table avec leur code.
 
 Exemple :
 
@@ -291,13 +297,14 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 
 | Méthode et chemin | Rôle |
 |---|---|
-| `GET /enclaves`, `GET /enclaves/{enclave}` | Enclaves en lecture seule dans le MVP : `system` (0), `mgmt` (1), `edge` (2), jamais supprimables (ADR-0025) ; Enclaves supplémentaires après le MVP |
+| `GET /enclaves`, `GET /enclaves/{enclave}` | Enclaves en lecture seule dans le MVP : `system` (0), `mgmt` (1), `edge` (2), jamais supprimables (ADR-0025) ; `nomad`, si elle est déclarée à l'initialisation (J4, § 8 ter.6) ; création libre après le MVP |
 | `GET /interfaces`, `GET /interfaces/{interface}` | interfaces : `uuid`, `name`, `enclave` (`id`, `name`), `status` (`up`, `enclave_link`, `mac`, `addresses`, `selector`, `source`, `observed_at`) ; cases des classes d'adresses (ADR-0037) en J3, toujours rendues avec leur valeur effective |
 | `PATCH /interfaces/{interface}` | J3 : cases des classes d'adresses, `block_public_networks`, `block_public_networks_extended`, `block_private_networks`, `block_private_networks_extended` (défaut `false`) et `block_bogon_networks` (défaut `true`) ; champ absent : inchangé. DÉCIDÉ le 2026-12-29 (ADR-0037) |
-| `PUT`, `PATCH /interfaces/{interface}` : adresses | J4 ; changer d'Enclave exige un redémarrage dans le MVP |
+| `PUT`, `PATCH /interfaces/{interface}` : adresses | J4 : champs, essai et confirmation au [§ 8 ter.2](#8-ter2-adresses-des-interfaces) (DÉCIDÉ le 2026-12-31) ; changer d'Enclave exige un redémarrage dans le MVP |
 | `GET /enclaves/{enclave}/aliases`, `GET`, `PATCH /enclaves/{enclave}/aliases/{alias}` | J3 : alias de `system` (`RFC_…`, `NET_…`, `SYS_…`), leurs membres, `shared`, `read_only` ; modification des alias `NET_…` et `SYS_…` modifiables, retour aux valeurs d'origine. DÉCIDÉ le 2026-12-29 (ADR-0037). Noms en majuscules réservés aux alias de la plateforme, par exception au § 1 ; ceux des utilisateurs restent en minuscules |
 | `GET`, `POST /enclaves/{enclave}/tunnels` | liste et déclaration ; la déclaration génère et applique les règles automatiques (ADR-0034) et la configuration de `cloison-ikev2d` |
-| `GET`, `PUT`, `PATCH`, `DELETE /enclaves/{enclave}/tunnels/{tunnel}` | `spec`, `status` (IKE_SA, CHILD_SA, pairs résolus), remplacement, modification, suppression |
+| `GET`, `PUT`, `PATCH`, `DELETE /enclaves/{enclave}/tunnels/{tunnel}` | `spec`, `status` (IKE_SA, CHILD_SA, pairs résolus), remplacement, modification, suppression ; détail au [§ 8 ter.3](#8-ter3-tunnels) |
+| `GET`, `POST /enclaves/{enclave}/perimeters` ; `GET`, `PUT`, `PATCH`, `DELETE /enclaves/{enclave}/perimeters/{perimeter}` ; `GET …/automatic` | J4 : Perimeters, version minimale ([§ 8 ter.5](#8-ter5-perimeters), DÉCIDÉ le 2026-12-31) |
 | `GET`, `POST /enclaves/{enclave}/tunnels/{tunnel}/clients` | clients nomades : liste ; émission **sur CSR uniquement** (P-384), certificat d'un an signé par l'autorité émettrice de l'appliance (DÉCIDÉ le 2026-12-27 : pas de génération de clé sur l'appliance, ADR-0026 et ADR-0039) |
 | `DELETE /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}` | révocation immédiate ; motif facultatif `reason`, 255 caractères au plus, gardé à l'audit (DÉCIDÉ le 2026-12-27, A36 : corps JSON facultatif `{reason}` sur le `DELETE`, toléré par RFC 9110 § 9.3.5 ; pas de paramètre d'URL, qui finirait dans les journaux d'accès) |
 | `GET /enclaves/{enclave}/tunnels/{tunnel}/clients/{client}/profile` | profil importable par le client Windows |
@@ -306,7 +313,7 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 | `POST /service-accounts/{account}/certificates` | certificat mTLS de 24 h au plus, sur CSR : première demande par un administrateur, puis **renouvellement par le compte lui-même**, avec son certificat encore valable et une nouvelle clé (DÉCIDÉ le 2026-12-28, ADR-0026) |
 | `POST /enclaves/{enclave}/tunnels` et suivantes, appelées par `cloison-init` | application de la déclaration `cloison:` : mêmes routes, aucune route propre |
 
-`spec` d'un tunnel : `role` (`site-to-site` ou `nomad`), `transport` (`udp` ou `tcp`, sans repli), `local` (interface de l'Enclave qui porte le tunnel ; adresse IPv4 ou IPv6 à préciser si elle en a plusieurs ; statique, DHCP ou alias ; un lien entre Enclaves, `enclave_link`, est refusé ; DÉCIDÉ le 2026-12-30), `remote` (adresses, préfixes ou noms DNS ; `["*"]` pour le mode ANY, nomade seulement), `port_forward` (port TCP supplémentaire, 0 par défaut), `authentication` (`certificate` par défaut ; `psk`, secret en écriture seule, **refusé pour un nomade et pour un `remote` ANY**, `400 invalid_field`, ADR-0019 et ADR-0034, 2026-12-27), ~~`traffic_selectors`~~ (retiré le 2026-12-30 : `remote_prefixes` et `exposures` sont portés par le Perimeter, ADR-0005), et pour un nomade `pool` (plage d'adresses virtuelles), `dns` (serveurs poussés au client), `limits` (mode ANY, ADR-0034). Profils de pairs (ADR-0008) : après le MVP. `status.paths` : chemins générés, en lecture seule (ADR-0043, DÉCIDÉ le 2026-12-30).
+`spec` d'un tunnel : `role` (`site-to-site` ou `nomad`), `transport` (`udp` ou `tcp`, sans repli), `local` (interface de l'Enclave qui porte le tunnel ; adresse IPv4 ou IPv6 à préciser si elle en a plusieurs ; statique, DHCP ou alias ; un lien entre Enclaves, `enclave_link`, est refusé ; DÉCIDÉ le 2026-12-30), `remote` (adresses, préfixes ou noms DNS ; `["*"]` pour le mode ANY, nomade seulement), `port_forward` (port TCP supplémentaire, 0 par défaut), `authentication` (`certificate` par défaut ; `psk`, secret en écriture seule, **refusé pour un nomade et pour un `remote` ANY**, `400 invalid_field`, ADR-0019 et ADR-0034, 2026-12-27), ~~`traffic_selectors`~~ (retiré le 2026-12-30 : `remote_prefixes` et `exposures` sont portés par le Perimeter, ADR-0005), et pour un nomade `pool` (plage d'adresses virtuelles), `dns` (serveurs poussés au client), `limits` (mode ANY, ADR-0034). Profils de pairs (ADR-0008) : après le MVP. `status.paths` : chemins générés, en lecture seule (ADR-0043, DÉCIDÉ le 2026-12-30). **Forme détaillée des champs : § 8 ter.3 et § 8 ter.4**, qui priment.
 
 **Lecture des Enclaves et des interfaces** (cloisonos#38, DÉCIDÉ 2026-12-28, porteur) :
 - **Enclave** : `id`, `uuid`, `name`, `status` (`state` : `up`, `failed` ou `unknown` ; `error`, `interfaces`, `observed_at`).
@@ -327,8 +334,366 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 
 Opérations groupées dans l'interface web : confirmation par case à cocher, si l'utilisateur en a les droits ; suppression unitaire : saisie du nom (ADR-0039). Côté API, rien ne change : `CloisonOS-API-Force-Delete` et `CloisonOS-API-Force-Create` (A32.13).
 
+## 8 ter. Contrat de J4 : adresses, tunnels, nomades, Perimeters (2026-12-31)
+Contrat sur lequel s'appuie le développement de J4. **Aucune de ces routes n'est livrée à ce jour.** DÉCIDÉ (porteur, A50 à A53) : ce que fixent les ADR cités. PROPOSÉ : la forme des champs et les codes nouveaux, sauf mention contraire. Une fois une route codée, son schéma dans la spécification OpenAPI fait foi (§ 5).
+
+### 8 ter.1 Règles communes
+1. **Méthodes** (§ 3) : `POST` rend `201`, `Location`, `ETag` et l'objet ; `PUT` et `PATCH` rendent `200`, `ETag` et l'objet ; `DELETE` rend `204`. `If-Match` obligatoire sur `PUT`, `PATCH` et `DELETE` : `428` absent, `412` périmé.
+2. **`?dry_run=true`** sur toute écriture : mêmes contrôles, mêmes erreurs, rien d'écrit. Un `POST` ou un `DELETE` à blanc rend `200`.
+3. **Corps** : `POST` `{name, id?, spec}` ; `PUT` `{name, spec}` avec tous les champs obligatoires (`{spec}` pour une interface, dont le nom est fixe) ; `PATCH` `{name?, spec?}`, un champ absent garde sa valeur, un tableau est remplacé en entier. `null` est refusé (ADR-0041) ; une chaîne ou un tableau vide efface un champ facultatif.
+4. **Références** entre objets (`tunnel`, `interface`) : nom ou UUID, et identifiant pour un tunnel (§ 1). L'API enregistre l'UUID : un renommage ne casse rien. Elle rend le nom.
+5. **Application** : l'API enregistre, puis un composant privilégié contrôle de nouveau et applique. `status.application` : `state` (`applied`, `pending`, `failed`) et `detail`. Un échec n'annule pas l'enregistrement, il est rejoué.
+6. **Statut d'un refus** : `400` quand le corps est fautif à lui seul ; `409` quand il se heurte à un autre objet. Exception : un recouvrement entre interfaces rend `400 invalid_field` (§ 8 ter.2).
+7. **Enclaves** : `mgmt` et `system` n'ont ni tunnel ni Perimeter autre que `default` ; `POST` y rend `403 read_only`.
+
+**Codes nouveaux**
+
+| `code` | Statut | Sens | Informations renvoyées |
+|---|---|---|---|
+| `confirmation_refused` | 409 | rien à confirmer, délai passé, ou connexion qui n'arrive pas par la nouvelle adresse | `detail` |
+| `already_exists` | 409 | nom ou identifiant déjà pris dans l'Enclave | `errors[].pointer` |
+| `conflict` | 409 | recouvrement ou incompatibilité avec un autre objet | `errors[].pointer` ; `errors[].detail` nomme l'autre objet |
+| `tunnels_indistinguishable` | 409 | deux tunnels nomades que rien ne départage (§ 8 ter.4) | `errors[].pointer` ; nom de l'autre tunnel |
+| `tunnel_in_use` | 409 | suppression d'un tunnel cité par un Perimeter | noms des Perimeters |
+| `address_in_use` | 409 | adresse retirée d'une interface alors qu'un tunnel l'emploie | `errors[].pointer` ; nom du tunnel |
+| `no_interface` | 409 | l'Enclave n'a aucune interface à elle | `detail` |
+| `limit_exceeded` | 409 | plafond d'objets ou de règles atteint | `detail` : plafond et valeur demandée |
+
+### 8 ter.2 Adresses des interfaces
+DÉCIDÉ ([ADR-0025](../decisions/ADR-0025-bootstrap-default-enclaves.md), révision du 2026-12-31, A53), sauf `address_in_use`, dont seul le statut `409` est arbitré. Mêmes routes que les cases des classes d'adresses.
+
+| Méthode et chemin | Corps | Réponse |
+|---|---|---|
+| `PATCH /interfaces/{interface}` | `{spec}` : champs à modifier, un au moins ; ou `{"confirm": true}`, seul | `200` |
+| `PUT /interfaces/{interface}` | `{spec}` en entier : les cinq cases, `ipv4`, `ipv6` | `200` |
+
+`spec` garde ses cinq cases et gagne :
+
+```json
+"ipv4": { "dhcp": false, "addresses": ["10.0.3.77/24", "10.0.3.78/24"], "gateway": "10.0.3.2" },
+"ipv6": { "addresses": ["fd12:3456::77/64"], "gateway": "fd12:3456::1" }
+```
+
+| Champ | Contraintes |
+|---|---|
+| `ipv4.dhcp` | booléen ; avec `addresses`, le bail et les adresses statiques s'ajoutent. Obligatoire en `PUT` |
+| `ipv4.addresses`, `ipv6.addresses` | 16 au plus par famille, notation CIDR canonique ; la première est l'adresse principale, les suivantes des alias. Obligatoires en `PUT`, vides admises |
+| `ipv4.gateway`, `ipv6.gateway` | facultative, dans un réseau statique de l'interface ; lien local admis en IPv6, sans zone. `""` l'efface. Absente avec DHCP : celle du bail |
+
+`ipv4` et `ipv6` sont absents d'une réponse si l'adressage n'est pas connu.
+
+**`status.addressing`** : dernier changement.
+
+| `state` | Sens |
+|---|---|
+| `pending` | enregistré, appliqué dans la minute |
+| `applied` | en vigueur |
+| `unconfirmed` | interface de `mgmt`, en vigueur à l'essai jusqu'à `deadline` |
+| `reverted` | rejeté ou annulé, cause dans `detail` ; `spec` rend l'adressage en vigueur |
+
+`status.addresses` reste le constat, adresse du bail comprise. `status.warnings` gagne `networks_overlap` : même réseau que sur une interface d'une autre Enclave.
+
+**Interface de `mgmt`** : après application, l'API redémarre avec un certificat à ses nouvelles adresses. La confirmation n'est reçue que d'une connexion ouverte ensuite, vers une adresse que porte l'interface. Sans elle, retour à l'adressage précédent 5 min après l'application, à une minute près. Un redémarrage rejette aussi un changement non confirmé. Revenir soi-même à l'adressage confirmé s'applique sans essai.
+
+| Statut, `code` | Cas |
+|---|---|
+| `400 invalid_field` | adresse refusée, avec son rang (`#/spec/ipv4/addresses/0`) : forme non canonique ; adresse réservée, de bouclage, de lien local, multicast, de réseau ou de diffusion ; réseau de la sonde ou d'un lien entre Enclaves ; adresse déjà portée ; réseau qui en recouvre un autre dans la même portée ; deuxième passerelle d'une famille dans la même portée ; sur `mgmt`, adresse hors des plages d'administration (ADR-0032) ou plus aucune adresse |
+| `403 read_only` | lien entre Enclaves |
+| `409 confirmation_refused` | voir § 8 ter.1 |
+| `409 address_in_use` | avec les tunnels : l'adresse est employée par un tunnel |
+| `409 conflict` | avec les Perimeters : une exposure sortirait des réseaux de l'interface |
+| `412`, `428` | `If-Match` périmé, absent |
+| `503 config_unavailable` | rien de publié depuis le démarrage, ou enregistrement en échec |
+
+**Portée** des contrôles entre interfaces : l'Enclave, puis la FIB quand les Perimeters arrivent (une par interface LAN, ADR-0005). Deux LAN d'une même Enclave pourront alors porter la même plage. Moment où une interface reçoit sa FIB : OUVERT (B33).
+
+**Ajouté avec les Perimeters** : `status.fib` (entier) et `status.perimeters` (noms), en lecture seule.
+
+### 8 ter.3 Tunnels
+Collection `/enclaves/{enclave}/tunnels`, routes du § 8. Déclaration d'un tunnel de sites :
+
+```json
+{
+  "name": "lyon",
+  "spec": {
+    "description": "Agence de Lyon",
+    "role": "site-to-site",
+    "transport": "udp",
+    "local": { "interface": "vtnet0", "addresses": ["198.51.100.20"] },
+    "remote": ["192.0.2.10"],
+    "authentication": { "method": "psk", "psk": { "generate": true }, "remote_id": "192.0.2.10" }
+  }
+}
+```
+
+| Champ de `spec` | Sites | Nomades | Contraintes |
+|---|---|---|---|
+| `description` | facultatif | facultatif | 255 octets au plus |
+| `role` | `site-to-site` | `nomad` | fixé à la création |
+| `transport` | obligatoire | obligatoire | `udp` ou `tcp`, sans repli (ADR-0019) |
+| `local.interface` | obligatoire | obligatoire | interface de la même Enclave ; jamais un lien entre Enclaves (DÉCIDÉ, ADR-0006) |
+| `local.addresses` | facultatif | facultatif | une par famille au plus, portée par l'interface ; obligatoire si elle en porte plusieurs de cette famille |
+| `remote` | obligatoire | obligatoire | 1 à 16 adresses, préfixes ou noms DNS ; `["*"]` pour un nomade seulement (ADR-0034) |
+| `port_forward` | facultatif | facultatif | port TCP, 0 par défaut ; `tcp` seulement |
+| `authentication` | obligatoire | obligatoire | ci-dessous |
+| `pool`, `dns`, `limits` | refusés | § 8 ter.4 | |
+
+`remote_prefixes`, `exposures` et sélecteurs de trafic n'existent pas ici : ils sont au Perimeter (DÉCIDÉ, ADR-0005). Les suites IKE et ESP n'ont **pas de champ** : lesquelles admettre est OUVERT (B31).
+
+**`authentication` d'un tunnel de sites**
+
+| Champ | Contraintes |
+|---|---|
+| `method` | `certificate` (défaut) ou `psk` |
+| `local_id`, `remote_id` | identités IKE, 255 octets au plus ; par défaut les adresses. Avec `certificate`, `remote_id` est obligatoire |
+| `ca` | avec `certificate` : chaîne PEM de l'autorité du pair, 16 Kio au plus |
+| `psk` | avec `psk`, **en écriture seule** : `{"generate": true}`, ou `{"value": "…", "encoding": "ascii", "ignore_strength_check": false}` ; `encoding` : `ascii` (défaut), `hex`, `base64` |
+
+- **Clé générée** (48 caractères, ADR-0026) : rendue **une seule fois**, dans `generated_psk`, à la racine de la réponse qui la crée. Une lecture ne rend que `{"set": true}`.
+- **Remplacer la clé** : `PATCH` avec un nouvel objet `psk`. `PUT` sans `psk` garde la clé en place, pour qu'un automate n'ait pas à la connaître.
+- `ignore_strength_check: true` reste visible en lecture et à l'audit.
+
+**`status`** : `application` ; `state` (`up`, `down`, `connecting`, `blocked` : contrôle préalable en échec, cause dans `detail`) ; `perimeters` (noms) ; `peers` (résolution DNS, comme dans `automatic`) ; `paths`, liste générée (DÉCIDÉ, ADR-0043), un seul élément en J4 :
+
+```json
+"paths": [{
+  "id": 1, "local": "198.51.100.20", "remote": "192.0.2.10", "interface": "ipsec1",
+  "ike": { "state": "established", "since": "2026-12-31T09:00:00Z" },
+  "child": { "state": "installed", "since": "2026-12-31T09:00:00Z", "bytes_in": 18230, "bytes_out": 9120 }
+}]
+```
+
+`ike.proposal` et `child.proposal` rendent la suite négociée.
+
+| Statut, `code` | Cas |
+|---|---|
+| `400 invalid_field` | valeur refusée ; champ d'un autre rôle ; `psk` pour un nomade ou avec `remote` à `*` (DÉCIDÉ, ADR-0019) ; `["*"]` pour un tunnel de sites ; `local` sur un lien entre Enclaves ; `role` modifié ; clé trop faible |
+| `409 already_exists` | nom ou identifiant pris |
+| `409 conflict` | même adresse locale, même pair et même `remote_id` qu'un autre tunnel ; `port_forward` déjà pris |
+| `409 no_interface` | `edge` sans interface |
+| `409 limit_exceeded` | plafond des ancres (ADR-0034) |
+| `409 tunnel_in_use` | `DELETE` d'un tunnel cité par un Perimeter |
+
+`DELETE` coupe le tunnel, puis retire ses règles. Une modification qui touche le chiffrement ou les adresses rouvre le tunnel ; `name` et `description` ne coupent rien.
+
+### 8 ter.4 Tunnels nomades et leurs clients
+Même collection. Dans `nomad` (recommandée) ou dans `edge` : l'Enclave est dans le chemin, le corps est le même (DÉCIDÉ, ADR-0044).
+
+```json
+{
+  "name": "nomades-support",
+  "spec": {
+    "role": "nomad",
+    "transport": "udp",
+    "local": { "interface": "vtnet3" },
+    "remote": ["*"],
+    "authentication": { "method": "certificate", "issuer": "nomades-support" },
+    "pool": ["10.250.0.0/24", "fd00:250::/64"],
+    "dns": ["172.16.50.53"]
+  }
+}
+```
+
+| Champ | Contraintes |
+|---|---|
+| `authentication.method` | `certificate` seulement (DÉCIDÉ) |
+| `authentication.issuer` | autorité émettrice qui définit la population (DÉCIDÉ, ADR-0019) ; par défaut `nomads`, l'autorité « nomades » de l'appliance. Inconnue : `400 invalid_field` |
+| `authentication.policy` | facultatif : OID de politique exigé du certificat |
+| `authentication.san`, `authentication.subject` | facultatifs, l'un ou l'autre : motif de SAN ou de DN, 255 octets au plus ; `*` vaut une valeur entière ou le début d'un SAN (`*@exemple.fr`) |
+| `pool` | obligatoire : un préfixe IPv4, un préfixe IPv6 ou les deux ; ne recouvre ni un réseau de l'Enclave, ni un autre pool, ni une identité BINAT, ni un `remote_prefixes` |
+| `dns` | facultatif, 4 adresses au plus |
+| `limits` | facultatif, mode ANY (ADR-0034) : `max_src_states`, `max_src_conn`, `max_src_conn_rate` (par minute), `max_pkt_rate` (par seconde) |
+
+- **Aucun format d'identité n'est exigé** (DÉCIDÉ) : sans critère, tout certificat valide et non révoqué de `issuer` est admis.
+- **Tunnels indiscernables refusés** (DÉCIDÉ dans son principe) : deux tunnels nomades de même adresse locale et de même port doivent différer par `issuer`. À autorité égale, ils doivent porter le même critère, avec des valeurs qu'aucun certificat ne peut remplir toutes les deux ; dans le doute, `409 tunnels_indistinguishable`.
+- **Réseaux poussés au poste** : déduits des `exposures` du Perimeter, plus la sonde. Pas de champ.
+- `status.paths` : `state` vaut `listening`, avec `sessions` (nombre de postes connectés).
+
+**Clients** : `/enclaves/{enclave}/tunnels/{tunnel}/clients`.
+
+| Méthode et chemin | Corps | Réponse |
+|---|---|---|
+| `GET …/clients`, `GET …/clients/{client}` | | `200` |
+| `POST …/clients` | `{name, csr}` : CSR PEM, ECDSA P-384, 4 Kio au plus ; sujet et noms demandés ignorés (ADR-0026) | `201`, avec `certificate` : chaîne PEM, rendue aussi en lecture |
+| `DELETE …/clients/{client}` | `{reason?}`, 255 caractères au plus | `204` : certificat révoqué, session en cours coupée |
+| `GET …/clients/{client}/profile` | | `200` : profil sans secret (cloisonos#41) |
+
+```json
+{
+  "id": 7, "uuid": "019b7000-0000-7000-8000-000000000007", "name": "poste-042",
+  "status": {
+    "certificate": {
+      "issuer": "CN=nomades-support,OU=4f2a91,O=CloisonOS", "serial": "5d0c7e91a3",
+      "not_before": "2026-12-31T09:00:00Z", "not_after": "2027-12-31T09:00:00Z"
+    },
+    "session": { "since": "2026-12-31T09:12:00Z", "remote": "192.0.2.77", "addresses": ["10.250.0.5", "fd00:250::5"] }
+  },
+  "meta": { "version": 1, "created_at": "2026-12-31T09:00:00Z", "updated_at": "2026-12-31T09:00:00Z" }
+}
+```
+
+**Émetteur et numéro de série** désignent le poste dans l'audit et la révocation (DÉCIDÉ) ; `name` est un libellé. `serial` : hexadécimal, minuscules. `session` : absent si le poste n'est pas connecté. Erreurs propres : `400 invalid_field` (CSR refusée), `409 already_exists` ; `/clients` d'un tunnel de sites : `404`.
+
+**Autorités émettrices** (PROPOSÉ, OUVERT : B32)
+
+| Méthode et chemin | Rôle |
+|---|---|
+| `GET`, `POST /pki/issuers`, `GET /pki/issuers/{issuer}` | autorités de nomades sous « identités » : liste, création par `{name}`, détail (sujet, empreinte, échéance) ; jamais de clé |
+| `GET /pki/issuers/{issuer}/crl` | liste de révocation d'une autorité, publique et cachable ; `GET /pki/crl` reste celle de `nomads` |
+
+`issuers` devient alors un mot réservé (§ 1).
+
+### 8 ter.5 Perimeters
+Modèle DÉCIDÉ ([ADR-0005](../decisions/ADR-0005-perimeter.md) et [ADR-0006](../decisions/ADR-0006-ipsec-attachment-model.md), révisions du 2026-12-31, A52).
+
+| Méthode et chemin, sous `/enclaves/{enclave}` | Rôle |
+|---|---|
+| `GET`, `POST /perimeters` | liste, `default` (id 0) compris ; création |
+| `GET`, `PUT`, `PATCH`, `DELETE /perimeters/{perimeter}` | lecture, remplacement, modification, suppression |
+| `GET /perimeters/{perimeter}/automatic` | règles, routes et FIB générées, en lecture seule |
+
+Les bindings n'ont pas de route : le Perimeter se change d'un bloc, sans état intermédiaire.
+
+```json
+{
+  "id": 1,
+  "uuid": "019b7000-0000-7000-8000-000000000001",
+  "name": "agences",
+  "spec": {
+    "description": "Agences de Lyon et de Paris",
+    "bindings": [
+      { "tunnel": "lyon", "mode": "shared", "remote_prefixes": ["10.1.0.0/16", "fd00:1::/64"] },
+      { "tunnel": "paris", "mode": "shared", "remote_prefixes": ["10.2.0.0/16", "fd00:2::/64"] }
+    ],
+    "exposures": [
+      { "interface": "vtnet2", "local": "172.16.50.0/24", "binat": "10.184.201.0/24" },
+      { "interface": "vtnet2", "local": "fd00:50::/64" }
+    ],
+    "policies": [
+      { "from": "remote", "to": "exposures", "services": [{ "protocol": "tcp", "ports": ["443", "8000-8010"] }, { "protocol": "icmp" }] },
+      { "from": "exposures", "to": "remote", "services": [{ "protocol": "any" }] }
+    ]
+  },
+  "status": { "read_only": false, "application": { "state": "applied" }, "refused_packets": 38 },
+  "meta": { "version": 3, "created_at": "2026-12-31T09:00:00Z", "updated_at": "2026-12-31T09:05:00Z" }
+}
+```
+
+`spec`, en JSON Schema :
+
+```json
+{
+  "type": "object", "additionalProperties": false,
+  "required": ["bindings", "exposures", "policies"],
+  "properties": {
+    "description": { "type": "string", "maxLength": 255 },
+    "bindings": { "type": "array", "minItems": 1, "maxItems": 8, "items": {
+      "type": "object", "additionalProperties": false, "required": ["tunnel"],
+      "properties": {
+        "tunnel": { "type": "string", "maxLength": 36 },
+        "mode": { "enum": ["shared"], "default": "shared" },
+        "remote_prefixes": { "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true,
+          "items": { "type": "string", "maxLength": 43 } } } } },
+    "exposures": { "type": "array", "minItems": 1, "maxItems": 32, "items": {
+      "type": "object", "additionalProperties": false, "required": ["interface", "local"],
+      "properties": {
+        "interface": { "type": "string", "maxLength": 36 },
+        "local": { "type": "string", "maxLength": 43 },
+        "binat": { "type": "string", "maxLength": 43 } } } },
+    "policies": { "type": "array", "maxItems": 16, "items": {
+      "type": "object", "additionalProperties": false, "required": ["from", "to", "services"],
+      "properties": {
+        "from": { "enum": ["remote", "exposures"] },
+        "to": { "enum": ["remote", "exposures"] },
+        "services": { "type": "array", "minItems": 1, "maxItems": 16, "items": {
+          "type": "object", "additionalProperties": false, "required": ["protocol"],
+          "properties": {
+            "protocol": { "enum": ["tcp", "udp", "icmp", "any"] },
+            "ports": { "type": "array", "minItems": 1, "maxItems": 16,
+              "items": { "type": "string", "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?$" } } } } } } } }
+  }
+}
+```
+
+- **`remote_prefixes`** : obligatoire pour un tunnel de sites, refusé pour un tunnel nomade, dont le pool en tient lieu.
+- **`binat`** : identité vue par le pair, un pour un, de même taille et de même famille que `local`. Absent : l'identité est `local`.
+- **`policies`** : une règle autorise, jamais ne refuse ; liste vide, rien ne passe. `from` et `to` diffèrent. `remote` désigne toutes les sources de tous les bindings.
+- **Services** : `icmp` vaut la demande d'écho, IPv4 et IPv6 ; `ports` pour `tcp` et `udp` seulement, absent : tous.
+- **Plafonds** (PROPOSÉ) : 32 Perimeters par Enclave, 2 000 règles générées par Perimeter ; au-delà, `409 limit_exceeded`.
+
+**Refus**
+
+| Cas | Réponse |
+|---|---|
+| préfixe non canonique, `/0`, ou qui touche une plage réservée, la sonde ou un lien entre Enclaves | `400 invalid_field` |
+| `binat` de taille ou de famille différente ; `from` égal à `to` ; `ports` hors `tcp` et `udp` | `400 invalid_field` |
+| même réseau distant, ou réseaux qui se recouvrent, dans deux bindings du Perimeter | `400 invalid_field` |
+| tunnel nomade avec un autre binding ; `remote_prefixes` absent, ou présent à tort | `400 invalid_field` |
+| tunnel ou interface inconnus dans l'Enclave ; interface qui est un lien entre Enclaves | `400 invalid_field` |
+| `local` hors des réseaux de l'interface citée ; interface qui porte la passerelle de l'Enclave ou l'adresse locale d'un tunnel | `409 conflict` |
+| réseau distant qui en recouvre un autre, entre Perimeters qui citent la même interface | `409 conflict` |
+| même couple (réseau distant, identité vue par le pair) qu'un autre Perimeter, recouvrement compris | `409 conflict` |
+| réseau distant qui recouvre un réseau local ou une identité du même LAN | `409 conflict` |
+| tunnel nomade déjà cité par un autre Perimeter | `409 conflict` |
+| écriture sur `default` ; `POST` dans `mgmt` ou `system` | `403 read_only` |
+
+Exemple :
+
+```json
+{
+  "type": "https://cloison-os.fr/api/problemes/conflict", "title": "Conflict", "status": 409, "code": "conflict",
+  "detail": "Deux Perimeters du même LAN ont des réseaux distants qui se recouvrent.",
+  "errors": [{ "pointer": "#/spec/bindings/0/remote_prefixes/0", "detail": "recouvre un réseau du Perimeter partenaire, sur la même interface" }]
+}
+```
+
+**Admis** : un même LAN pour plusieurs populations ; plusieurs populations par un même tunnel, si leurs réseaux distants sont disjoints ; une même plage locale sur deux LAN, si les identités diffèrent ; un même réseau distant vers deux LAN, si les identités diffèrent.
+
+**Effets** (DÉCIDÉ, ADR-0005) : une modification qui touche le trafic coupe les connexions du Perimeter, pas celles des autres. La suppression coupe ses connexions et laisse ses tunnels montés ; `DELETE ?dry_run=true` rend `{bindings, interfaces, connections}`, et l'interface web fait saisir le nom.
+
+**Suite, par ajout seulement** : `mode: dedicated`, `priority`, filtres BGP sur le binding, règles plus fines.
+
+### 8 ter.6 Enclave `nomad`
+`GET /enclaves` la rend si elle a été déclarée à l'initialisation ; sinon `404` sur son nom. Aucune route ne la crée ni ne la supprime dans le MVP (DÉCIDÉ, ADR-0025).
+
+### 8 ter.7 `cloison:` et CLI
+Mêmes champs, mêmes contrôles (ADR-0038). Dans `cloison:`, une interface peut se désigner par un sélecteur, puisque son nom peut être inconnu. Jamais de clé partagée : une clé demandée est générée, puis se remplace par l'API.
+
+```yaml
+cloison:
+  enclaves:
+    - name: edge
+      interfaces: [{ byOrder: 0 }, { byOrder: 2 }]
+      tunnels:
+        - name: lyon
+          role: site-to-site
+          transport: udp
+          local: { interface: { byOrder: 0 } }
+          remote: [192.0.2.10]
+          authentication: { method: psk }
+      perimeters:
+        - name: agences
+          bindings: [{ tunnel: lyon, remote_prefixes: [10.1.0.0/16] }]
+          exposures: [{ interface: { byOrder: 2 }, local: 172.16.50.0/24 }]
+          policies:
+            - { from: remote, to: exposures, services: [{ protocol: tcp, ports: ["443"] }] }
+    - name: nomad                 # facultative
+      interfaces: [{ byOrder: 3 }, { byOrder: 4 }]
+```
+
+```text
+cloison interface set vtnet1 ipv4=10.0.3.77/24 gateway4=10.0.3.2 dhcp4=false
+cloison interface confirm vtnet1
+cloison perimeter create agences tunnel=lyon:10.1.0.0/16,fd00:1::/64 \
+        expose=vtnet2:172.16.50.0/24=10.184.201.0/24 allow=remote:tcp/443,icmp
+cloison perimeter list | show | rules | set | delete
+```
+
+### 8 ter.8 Jeu d'attaques du banc
+À ajouter à `bin/attaque-api` avec chaque lot : chaque refus des tableaux ci-dessus ; confirmation d'adressage depuis l'ancienne adresse ou après l'échéance ; clé partagée absente de toute lecture, de l'audit et des erreurs ; écritures concurrentes (`If-Match`) ; plafonds ; CSR malformée ou hors P-384.
+
 ## 9. Après le MVP
-Perimeters et bindings au-delà de leur version minimale (ADR-0005, ADR-0006 ; version minimale dans le MVP, DÉCIDÉ le 2026-12-30, routes à définir), BGP (ADR-0007, juste après le MVP), profils de pairs (ADR-0008), Enclaves supplémentaires, comptes et rôles, politiques d'accès (ADR-0028), versions de configuration et export Git signé, déverrouillage en mode dégradé (ADR-0015), réinitialisation depuis la console (ADR-0014), GéoIP et réputation (ADR-0035), certificats publics ACME, tâches asynchrones (`202`, `/api/v0/jobs/{id}`), RBAC par Enclave.
+Perimeters et bindings au-delà de leur version minimale (ADR-0005, ADR-0006 ; version minimale : § 8 ter.5), BGP (ADR-0007, juste après le MVP), profils de pairs (ADR-0008), Enclaves supplémentaires, comptes et rôles, politiques d'accès (ADR-0028), versions de configuration et export Git signé, déverrouillage en mode dégradé (ADR-0015), réinitialisation depuis la console (ADR-0014), GéoIP et réputation (ADR-0035), certificats publics ACME, tâches asynchrones (`202`, `/api/v0/jobs/{id}`), RBAC par Enclave.
 
 ## 10. Correspondance avec les clients
 Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point 2 et 3) ; une case vide se lit « non évalué », un tiret « non concerné ».
@@ -345,8 +710,10 @@ Chaque route du référentiel a sa ligne ici (règle de travail ci-dessus, point
 | status : état minimal public, détail authentifié (A38.2, § 7 ; cloisonos#57) | `status` : détail ; `-public status` : état minimal sans session | barre d'état (nom court) et page d'état (santé, détail) | non concerné : lecture seule | source de données `cloisonos_status` (détail, session ou mTLS) : Cloison-OS/terraform-provider-cloisonos#1 | module `info` (détail, session ou mTLS) : Cloison-OS/ansible-collection-cloisonos#1 |
 | enclaves | `enclave list`, `enclave show` | liste | `enclaves` | source de données | module `info` |
 | interfaces | `interface list`, `interface show` ; `interface set` pour les cases (J3) | vue dédiée et interfaces de chaque Enclave (ADR-0039) ; cases modifiables (J4c, cloisonos#54) | sélecteurs ; cases des classes d'adresses (J3) | source de données ; cases : à prévoir | module `info` ; cases : à prévoir |
+| adresses des interfaces (J4, § 8 ter.2) | `interface set` (`ipv4=`, `gateway4=`, `dhcp4=`, `ipv6=`, `gateway6=`), `interface confirm` | formulaire, compte à rebours et confirmation : écran à définir (J4c) | adressage lu à l'initialisation seulement | à prévoir : `PUT` ; une interface de `mgmt` demande une confirmation | à prévoir, même réserve |
 | alias (J3, ADR-0037) | `alias list`, `alias show`, `alias set`, `alias reset` (DÉCIDÉ le 2026-12-29) | vue à prévoir | membres des alias modifiables | à prévoir | à prévoir |
 | tunnels | `tunnel …` | liste, détail, règles automatiques en lecture seule | `tunnels` | ressource `cloisonos_tunnel`, import par UUID | module `tunnel` |
+| Perimeters (J4, § 8 ter.5) | `perimeter list`, `show`, `rules`, `create`, `set`, `delete` | liste, détail, création, suppression avec aperçu et saisie du nom : écrans à définir (J4c) | `perimeters` | à prévoir : ressource `cloisonos_perimeter`, import par UUID | à prévoir : module `perimeter` |
 | clients nomades | `nomad …` | liste, émission sur CSR, révocation avec motif facultatif | — | ressource `cloisonos_nomad_client` | module `nomad_client` |
 
 Colonnes Terraform et Ansible : périmètre minimal du MVP (ADR-0038). Les états Terraform reposent sur l'UUID ; Ansible désigne par nom ou par UUID.

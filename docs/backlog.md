@@ -30,6 +30,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] Spécification du schéma déclaratif (Enclave, Perimeter, binding, tunnel, peer profile) et des validations API.
 - [ ] Algorithme de dérivation TS/CHILD_SA/pf/BIRD depuis l'intention ; règles de priorité et détection de recouvrement.
 - [ ] Gestion du pool FIB.
+- [ ] (Après le MVP) Redondance déclarée entre deux tunnels d'un même site ; traduction de la source ; VLAN et LAGG ; sortie Internet d'un Perimeter (ADR-0005, ADR-0025).
 - [ ] Profils de pairs v1 + banc d'interop CI (FortiGate, Stormshield, Azure, AWS, Scaleway).
 - [ ] Bascule multi-AZ Scaleway.
 
@@ -48,6 +49,8 @@ Priorités indicatives (P1 = prochain).
 - [ ] Banc : `tpm(4)` et chaîne de mesure du démarrage FreeBSD sur Hyper-V (VM de génération 2), pour choisir les mesures liant la KEK (ADR-0015).
 - [ ] `cloison-secretd`, suite de la version minimale (cloisonos#9 : socket, cache scellé, `mlock`, dataset dédié, rotation à chaque version de l'OS ; ADR-0015, révision du 2026-12-28) : politique par Enclave avec un socket par Enclave (J2), graines TOTP, facteurs TPM, pair, Transit et opérateur, essais de `mac_bsdextended` et de `securelevel` 2 sur le banc, composant `secretd` de la route d'état (cloisonos#81).
 - [ ] Console fermée TUI.
+- [ ] Console : entrée « revenir à l'adressage d'initialisation » (ADR-0025, A53).
+- [ ] (Après le MVP) Création libre d'Enclaves (ADR-0025).
 - [ ] Authentification web (SSO, passkeys, local + TOTP), console, API.
 - [ ] Interface web minimale du MVP (jalon J4c, 2026-12-27), puis interface complète selon ADR-0039 : mise en page hybride, mobile, densité réglable, vues Enclaves, interfaces, tunnels, nomades, journaux (cloisonos#48, cloisonos#22).
 - [ ] Route d'audit `GET /api/v0/audit` dans le référentiel puis l'API (ADR-0039, A34.11).
@@ -63,6 +66,7 @@ Priorités indicatives (P1 = prochain).
 - [ ] WAF (HAProxy + Coraza + CrowdSec).
 - [ ] DNS, DHCP, NTP (choix d'implémentation).
 - [ ] VPN d'accès distant IKEv2 : certificat à clé non exportable (TPM, PIV) puis TOTP en EAP-GTC par PAM local (RFC 4739), anti-Evil Twin, connecteurs du second facteur modulaires (ADR-0019, révision du 2026-12-27) ; RADIUS (NPS, FreeRADIUS) : cible future à discuter.
+- [ ] (Après le MVP) `cloison-ikev2d` sans root (ADR-0019, 2026-12-31).
 - [ ] Clients nomades **Android** et **Linux**, avec IKEv2 sur TCP (RFC 9329) comme le client Windows (ADR-0033, ADR-0039).
 - [ ] Plafond de débit paramétrable par tunnel nomade, défaut 20 Mbit/s en réception et 10 Mbit/s en envoi, après stabilisation du VPN (ADR-0034).
 - [x] Générateur des règles automatiques par tunnel : ancres pf, alias en lecture seule, mode ANY limité, Port Forward, sonde (ADR-0034 ; cloisonos#32, 2026-12-24). Calcul seul ; limites du mode ANY à mesurer sur le banc.

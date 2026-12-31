@@ -23,6 +23,22 @@ DÉCIDÉ :
 4. **Trois scénarios cibles** pour les Perimeters : agences, nomades, clients aux plages identiques (ADR-0005).
 5. **Nomades** dans une Enclave `nomad` dédiée, recommandée, ou dans `edge` pour les petites configurations (ADR-0044).
 
+## Révision du 2026-12-31 : contrat de J4 (porteur, A52 et A53)
+DÉCIDÉ :
+1. **Contrat des routes de J4** : adresses, tunnels, nomades et Perimeters, [référentiel § 8 ter](architecture/api-routes.md#8-ter-contrat-de-j4--adresses-tunnels-nomades-perimeters-2026-12-31).
+2. **Nomades** : dans `edge` d'abord, puis dans `nomad` ; les deux montages sont dans le MVP (ADR-0044). `nomad` est déclarée à l'initialisation (ADR-0025).
+3. **Contrôle dans le noyau** de l'adresse intérieure de chaque poste, livré avec les nomades (ADR-0044).
+4. **Reporté après le MVP** : `cloison-ikev2d` sans root, redondance entre deux tunnels d'un même site, VLAN.
+
+Interfaces nécessaires, administration comprise :
+
+| Scénario (ADR-0005) | Nomades dans `edge` | Nomades dans `nomad` |
+|---|---|---|
+| Agences | 3 | sans objet |
+| Nomades | 3 | 3 |
+| Clients aux plages identiques | 4 | sans objet |
+| Agences et nomades | 3 | 5 |
+
 ## J0 — Image qcow2 générique
 | Tâche | Taille | Ticket |
 |---|---|---|
@@ -68,6 +84,8 @@ Les données chiffrées par ZFS (ADR-0015, A4) sont hors MVP : le facteur KEK lo
 | Magasin des tunnels, `Manager` dans `cloison-apid`, routes de l'API, CLI, application de `cloison:` | G | [cloisonos#40](https://github.com/Cloison-OS/cloisonos/issues/40) |
 | Démon `cloison-ipsecd` : pilote `cloison-ikev2d` depuis `system` ; l'API ne relit jamais un secret (DÉCIDÉ le 2026-12-30) | G | à ouvrir |
 | Perimeters, version minimale (ajouté le 2026-12-30) | G | à ouvrir |
+| Contrôle dans le noyau de l'adresse intérieure des postes (ajouté le 2026-12-31) | M | à ouvrir |
+| Nomades dans `edge` (ajouté le 2026-12-31, avant `nomad`) | M | à ouvrir |
 | Enclave `nomad`, facultative (ajouté le 2026-12-30) | M | à ouvrir |
 | Adresses des interfaces par l'API et la CLI (ajouté le 2026-12-30) | M | à ouvrir |
 | Certificats des nomades (intermédiaire « identités »), export du profil Windows | M | [cloisonos#41](https://github.com/Cloison-OS/cloisonos/issues/41) |

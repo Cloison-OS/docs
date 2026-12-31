@@ -78,3 +78,10 @@ L'alerte du point 4 de la révision du 2026-12-24 est émise au **troisième éc
 2. **Ordre** (DÉCIDÉ) : règles indispensables, classes d'adresses, puis ancres des tunnels et règles saisies ([ADR-0037](ADR-0037-interface-address-classes.md), révision du même jour). Un tunnel reste soumis aux classes de l'interface.
 3. **Marque des règles de tunnel** (PROPOSÉ, essayé) : le filtrage Ethernet ne laisse sortir que les paquets marqués par le filtrage IP. Chaque règle `pass` d'un tunnel porte donc cette marque ; `cloison-pfd` refuse une règle qui ne l'a pas.
 4. **Limites de pf** (PROPOSÉ, essayé) : un rechargement du jeu principal conserve ancres, tables et états, mais pas la limite des ancres. Toutes les limites sont donc écrites dans le jeu principal.
+
+## Révision du 2026-12-31 : place des Perimeters et de la sonde (A52)
+1. **Deux générateurs** (DÉCIDÉ) : `cloison-pfd` garde les règles de la couche chiffrée ; `cloison-enclave` génère celles des Perimeters ([ADR-0005](ADR-0005-perimeter.md)). Les deux sont visibles dans « Automatiques », en lecture seule, sous leur parent : tunnel ou Perimeter.
+2. **Ordre** (PROPOSÉ) : règles indispensables, classes d'adresses, protection des adresses de l'appliance, tunnels, Perimeters, sondes, puis refus de tout le reste, journalisé.
+3. **Ancre d'un Perimeter** (PROPOSÉ) : `cloison/enclaves/<id>/perimeters/<id>`. Elle compte dans la limite des ancres.
+4. **Sonde** (PROPOSÉ) : sa règle est limitée à l'interface de son tunnel ; la sonde ne répond qu'à travers un tunnel.
+5. **Champ `remote` d'un tunnel nomade et identité** : le mode ANY ouvre la couche chiffrée à toute source ; l'admission d'un poste dépend de son seul certificat ([ADR-0019](ADR-0019-remote-access-vpn.md), révision du 2026-12-31).

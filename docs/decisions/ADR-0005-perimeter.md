@@ -1,7 +1,7 @@
 # ADR-0005 — Perimeter : portée intra-Enclave (FIB)
 
-- **Statut** : DÉCIDÉ (concept, nom, caractère obligatoire, `default`) ; modèle par intention = HYPOTHÈSE de travail ; pool FIB = PROPOSÉ
-- **Liens** : [object-model.md](../architecture/object-model.md), ADR-0006
+- **Statut** : DÉCIDÉ (concept, nom, caractère obligatoire, `default` ; modèle du MVP : population, sources par binding, interface par exposure, une FIB par interface LAN, 2026-12-31) ; taille du pool de FIB = PROPOSÉ
+- **Liens** : [object-model.md](../architecture/object-model.md), [ADR-0006](ADR-0006-ipsec-attachment-model.md), [contrat des routes](../architecture/api-routes.md#8-ter5-perimeters)
 
 ## Contexte
 Le porteur veut une portée plus riche que la « zone » FortiGate : CIDR sources/cibles, BINAT, routes, règles, avec des routes à portée déterminée (non globales à l'Enclave).
@@ -15,7 +15,7 @@ Le porteur veut une portée plus riche que la « zone » FortiGate : CIDR source
 « Area » (OSPF), « Space » (vague). « Sector » cité en alternative.
 
 ## Proposé
-Pool de FIB par Enclave alloué par l'API (`net.fibs` fixé au boot).
+Pool de FIB par Enclave alloué par l'API (~~`net.fibs` fixé au boot~~ : il se relève à chaud, révision du 2026-12-31).
 
 ## Hypothèse de travail
 Modèle par intention : `remote_prefixes`, `exposures` (`local`, `binat`), `policies` ; l'API dérive CHILD_SA/TS (TS locaux post-NAT), pf, routes, audit.
@@ -42,9 +42,34 @@ Scénarios cibles du MVP (DÉCIDÉ) :
 | Nomades | deux tunnels, deux populations aux droits différents, un même LAN |
 | Clients aux plages identiques | un Perimeter et un LAN par client, séparés par BINAT et FIB |
 
-PROPOSÉ, à confirmer après essai :
+PROPOSÉ, à confirmer après essai (**DÉCIDÉ** le 2026-12-31, voir la révision suivante) :
 - `remote_prefixes` porté par chaque **binding** plutôt que par le Perimeter : une source n'est admise que par son tunnel ;
 - plusieurs Perimeters peuvent atteindre une même interface locale, si leurs sources ne se recouvrent pas ;
 - un même préfixe par deux tunnels d'un Perimeter est refusé dans le MVP.
 
 L'essai du 2026-12-30 (FreeBSD 15.2 `GENERIC`, clés manuelles) a montré le troisième scénario en IPv4 et en IPv6, avec ajout et retrait à chaud. Il a aussi montré que `net.fibs` se relève à chaud dans une jail VNET, contrairement à ce qui est écrit plus haut.
+
+## Révision du 2026-12-31 : modèle des Perimeters du MVP (DÉCIDÉ, porteur, A52)
+Elle prime sur ce qui précède.
+
+1. **Un Perimeter est une population.** Il dit d'où elle vient (`bindings`), ce qu'elle peut joindre (`exposures`) et par quels services (`policies`). Il n'a plus de liste d'interfaces ni de préfixes distants à lui.
+2. **Les réseaux distants sont portés par chaque binding** (`remote_prefixes`) : une source n'est admise que par le tunnel qui la déclare. Un tunnel nomade n'en déclare pas, son pool en tient lieu ; il est alors le seul binding de son Perimeter.
+3. **L'interface locale est portée par chaque exposure** (`interface`). Plusieurs Perimeters peuvent citer la même.
+4. **Une FIB par interface LAN**, et non plus par Perimeter : réseaux de l'interface, une route de retour par source vers son tunnel, identités BINAT. Elle ne contient pas de route par défaut : un Perimeter ne donne pas accès à Internet dans le MVP.
+   - **LAN partagé** : les Perimeters qui le citent ajoutent leurs routes à la même FIB ; en retirer un n'ôte que les siennes.
+   - **LAN dédié** : un seul Perimeter le cite. Deux LAN dédiés peuvent porter la même plage.
+5. **Refusés à la déclaration** :
+   - le même réseau distant, ou deux réseaux qui se recouvrent, par deux tunnels d'un même Perimeter ;
+   - des réseaux distants qui se recouvrent entre Perimeters qui citent le même LAN ;
+   - un même couple (réseau distant, identité vue par le pair) dans deux Perimeters.
+
+   Un partenaire dont la plage recouvre celle d'une agence demande donc un LAN dédié.
+6. **Étanchéité** : une connexion appartient au tunnel par lequel elle est entrée. Un Perimeter n'ouvre jamais l'accès aux adresses de l'appliance, même contenues dans une exposure.
+7. **Portée** : toute Enclave qui a des interfaces, sauf `mgmt` et `system`, qui n'ont que `default`.
+8. **`policies` autorise, ne refuse jamais** : tout est refusé par défaut, donc l'ordre des règles ne compte pas.
+
+Sur un LAN partagé, les machines du LAN sont jointes par toutes les populations qui le citent : si elles ne doivent pas avoir de serveur commun, il faut un LAN dédié à chacune.
+
+**`net.fibs`** se relève à chaud dans une jail VNET et ne redescend pas (essayé). PROPOSÉ : 128 FIB à la création de l'Enclave, relevées au besoin, 4 096 au plus.
+
+**Après le MVP** : VLAN, binding `dedicated`, sortie Internet, règles de refus, redondance déclarée entre deux tunnels d'un même site, traduction de la source.

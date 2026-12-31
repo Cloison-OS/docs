@@ -150,3 +150,8 @@ Elle prime sur le § 3 là où il diffère.
 4. **Scaleway** accepte désormais une clé fournie par le client ; le constat contraire du § 2 est périmé.
 
 **Sources** (consultées le 2026-12-30) : [AWS, options de tunnel](https://docs.aws.amazon.com/vpn/latest/s2svpn/VPNTunnels.html) ; [Scaleway Site-to-Site VPN](https://www.scaleway.com/en/docs/site-to-site-vpn/).
+
+## Révision du 2026-12-31 : autorités émettrices des nomades (A52)
+1. DÉCIDÉ (porteur) : l'autorité émettrice décide de la population d'un poste ([ADR-0019](ADR-0019-remote-access-vpn.md), révision du même jour). Un certificat se désigne par son émetteur et son numéro de série.
+2. PROPOSÉ : sous « identités », **une autorité émettrice par population de nomades**, au lieu d'une seule « nomades » pour toutes. Chacune a sa liste de révocation. L'autorité « nomades » reste celle par défaut ; « automates » ne change pas.
+3. OUVERT : création de ces autorités, à la demande d'un administrateur ou avec chaque tunnel nomade (B32).
