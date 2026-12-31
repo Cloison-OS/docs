@@ -379,7 +379,7 @@ DÉCIDÉ ([ADR-0025](../decisions/ADR-0025-bootstrap-default-enclaves.md), révi
 | Champ | Contraintes |
 |---|---|
 | `ipv4.dhcp` | booléen ; avec `addresses`, le bail et les adresses statiques s'ajoutent. Obligatoire en `PUT` |
-| `ipv4.addresses`, `ipv6.addresses` | 16 au plus par famille, notation CIDR canonique ; la première est l'adresse principale, les suivantes des alias. Obligatoires en `PUT`, vides admises |
+| `ipv4.addresses`, `ipv6.addresses` | 16 au plus par famille, notation CIDR canonique ; la première est l'adresse principale, les suivantes des alias. Sur `edge`, le trafic de la plateforme (DNS, NTP) sort par la première ; avec un bail DHCP, par celle du bail (DÉCIDÉ, I9). Obligatoires en `PUT`, vides admises |
 | `ipv4.gateway`, `ipv6.gateway` | facultative, dans un réseau statique de l'interface ; lien local admis en IPv6, sans zone. `""` l'efface. Absente avec DHCP : celle du bail |
 
 `ipv4` et `ipv6` sont absents d'une réponse si l'adressage n'est pas connu.
