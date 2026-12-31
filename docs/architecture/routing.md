@@ -12,7 +12,7 @@ BGP/BFD est lié au tunnel (la session monte et tombe avec lui) alors que le por
 |---|---|
 | **Enclave** | Identité de routage : ASN local, router-id ; **profils BFD** (intervalles, multiplicateur) et **profils BGP** réutilisables (timers, authentification TCP-AO/MD5, max-prefix). |
 | **Tunnel** | La **session** : voisin BGP (adresse de transit dans le tunnel, /31), ASN distant, profil BGP et profil BFD appliqués. |
-| **Binding** | La **portée des routes** : **import** (préfixes appris acceptés dans la FIB du Perimeter ; défaut = `remote_prefixes`) ; **export** (ce que le Perimeter annonce ; défaut = `exposures` post-BINAT) ; local-pref, communities, préférence entre tunnels redondants. |
+| **Binding** | La **portée des routes** : **import** (préfixes appris acceptés dans la FIB du Perimeter ; défaut = `remote_prefixes` du binding) ; **export** (ce que le Perimeter annonce ; défaut = `exposures` post-BINAT) ; local-pref, communities, préférence entre tunnels redondants. |
 
 ## 3. Implémentation BIRD2
 
@@ -35,6 +35,8 @@ La sonde `203.0.113.254/32` doit être **annoncée en BGP** depuis `default` et 
 
 ## 6. Contraintes
 
-- `net.fibs` fixé au boot : pool par Enclave, allocation par l'API.
+- `net.fibs` se relève à chaud dans une jail VNET, jamais à la baisse : pool par Enclave, allocation par l'API.
+- Une **FIB par interface LAN** (DÉCIDÉ le 2026-12-31, [ADR-0005](../decisions/ADR-0005-perimeter.md)) : dans le schéma du § 3, « table Perimeter » et « FIB » se lisent par LAN cité.
+- Un même réseau distant par deux tunnels d'un Perimeter est refusé dans le MVP ; la préférence entre tunnels redondants viendra avec BGP ou une priorité déclarée.
 - AWS VPN : pas de BFD (à confirmer) → DPD + timers BGP.
 - Scaleway S2S : BGP uniquement ; routing policies deny-all par défaut ; BFD non documenté.

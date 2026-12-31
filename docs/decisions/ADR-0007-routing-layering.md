@@ -15,3 +15,7 @@ BGP/BFD dépend du tunnel, mais les Perimeters doivent porter le routage.
 
 ## Révision du 2026-12-30 (PROPOSÉ, [ADR-0043](ADR-0043-multipath-tunnel-active-passive.md))
 La session BGP appartient au **chemin**, un par nœud du cluster, et non plus au tunnel. La préférence entre nœuds vient du rôle actif ou passif, pas du binding.
+
+## Révision du 2026-12-31 ([ADR-0005](ADR-0005-perimeter.md), A52)
+1. Le binding porte `remote_prefixes` : le filtre d'import par défaut est celui de **son** binding, pas du Perimeter (DÉCIDÉ pour le champ, PROPOSÉ pour BGP).
+2. La FIB appartient à l'**interface LAN**, plus au Perimeter (DÉCIDÉ). [PROPOSÉ] Les `pipe` filtrés de BIRD2 alimentent donc la table de chaque LAN cité par le Perimeter.

@@ -1,6 +1,6 @@
 # ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
 
-- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20) ; mise en œuvre des Enclaves par défaut **DÉCIDÉ** (2026-12-28, porteur, A46) ; pf d'une jail piloté par l'hôte seul **DÉCIDÉ** (2026-12-30, porteur)
+- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20) ; mise en œuvre des Enclaves par défaut **DÉCIDÉ** (2026-12-28, porteur, A46) ; pf d'une jail piloté par l'hôte seul **DÉCIDÉ** (2026-12-30, porteur) ; changement d'adresse des interfaces et Enclave `nomad` déclarée à l'initialisation **DÉCIDÉ** (2026-12-31, porteur)
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
 
 ## Contexte
@@ -126,4 +126,30 @@ DÉCIDÉ (2026-12-29 et 2026-12-30, porteur).
 1. **Enclave `nomad`** (DÉCIDÉ) : emplacement recommandé des terminaisons nomades ([ADR-0044](ADR-0044-pf-if-ipsec-nat.md)). Elle est facultative et a ses propres interfaces. Une adresse IP n'appartient qu'à une Enclave : son adresse publique demande donc une interface de plus.
 2. **Interfaces au-dessus des Enclaves** (DÉCIDÉ dans son principe) : la section Interfaces de l'API et de l'interface web gère les interfaces physiques, puis les VLAN et l'agrégation de liens (LAGG). Une Enclave reçoit une ou plusieurs interfaces, de tout type. Le MVP se limite aux interfaces physiques.
 3. **Mécanisme** (PROPOSÉ, non essayé) : LAGG et VLAN sont construits dans `system`, sans adresse ; seul le dernier maillon est attribué à une Enclave. Les VLAN d'un même LAGG peuvent ainsi aller dans des Enclaves différentes.
-4. **Création de `nomad`** (PROPOSÉ) : déclarée à l'initialisation. La création libre d'Enclaves reste après le MVP.
+4. **Création de `nomad`** (DÉCIDÉ le 2026-12-31, révision suivante) : déclarée à l'initialisation. La création libre d'Enclaves reste après le MVP.
+
+## Révision du 2026-12-31 : changement d'adresse des interfaces (DÉCIDÉ, porteur, A53)
+L'adresse d'une interface, `mgmt` comprise, se change par l'API, la CLI et l'interface web. Champs, états et erreurs : [référentiel des routes, § 8 ter.2](../architecture/api-routes.md#8-ter2-adresses-des-interfaces). L'API enregistre la demande, sans privilège ; `cloison-enclave` la contrôle de nouveau et l'applique.
+
+| | Sujet | Décision |
+|---|---|---|
+| I1 | Application | par le contrôle de chaque minute ; immédiate quand `cloison-ipsecd` pourra la déclencher |
+| I2 | Interface de `mgmt` | à l'essai : sans confirmation par la nouvelle adresse en **5 minutes**, retour à l'adressage précédent |
+| I3 | Changement de `mgmt` non confirmé, puis redémarrage | rejeté : l'appliance démarre avec le dernier adressage confirmé |
+| I4 | Même réseau sur deux Enclaves | admis, avec un avertissement |
+| I5 | DHCP et alias statiques ensemble | admis |
+| I6 | MTU | non exposée ; à rouvrir si les tunnels l'exigent |
+| I7 | Secours à la console | entrée « revenir à l'adressage d'initialisation », dans un lot à part |
+| I8 | Retirer une adresse employée par un tunnel | refusé (`409`) |
+| I9 | Plusieurs adresses sur l'interface de sortie d'`edge` | DNS et NTP de la plateforme sortent toujours par la première |
+
+- **IPv4** : statique, DHCP ou les deux. **IPv6** : statique seulement, comme décidé le 2026-12-28.
+- **Priorité** : l'API l'emporte sur la déclaration `cloison:`, lue à l'initialisation seulement.
+- **Certificat, API et relais** suivent l'adresse de `mgmt` : ils redémarrent, les sessions ouvertes tombent.
+- **Hors de ce lot** : changer une interface d'Enclave, routes statiques.
+
+## Révision du 2026-12-31 : Enclave `nomad` (DÉCIDÉ, porteur, A52)
+1. **Déclarée à l'initialisation dans le MVP** (`cloison:`). Sans déclaration, elle n'existe pas. Elle ne s'ajoute et ne se retire ensuite qu'en réinitialisant l'appliance. La création libre d'Enclaves vient après le MVP.
+2. **Ses propres interfaces** : une vers Internet, avec sa propre adresse publique, une vers son LAN. Trois interfaces suffisent avec `mgmt` si `edge` reste vide ; cinq si `edge` porte aussi des sites et leur LAN.
+3. **Sa propre route par défaut**, par son interface. Elle ne passe pas par `edge` : cela remplace pour elle la règle du 2026-12-26 (« les Enclaves autres que `system` et `mgmt` routent par `edge` »). Aucun lien ne la relie à une autre Enclave.
+4. PROPOSÉ : identifiant 3, nom réservé `nomad`.

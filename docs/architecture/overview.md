@@ -74,8 +74,8 @@ Deux instances FreeBSD dans un VPC **Scaleway**, sur **deux AZ**, chacune avec u
 
 ```
 Enclave ──┬── Tunnels (IKEv2, peer profile, session BGP/BFD)
-          ├── Perimeters (default + n) : interfaces, prefixes, exposures, NAT, routes, policies
-          └── Bindings  (Tunnel × Perimeter, mode shared|dedicated, filtres import/export)
+          ├── Perimeters (default + n) : bindings, exposures (interface, BINAT), policies
+          └── Bindings  (Tunnel × Perimeter, mode shared|dedicated, remote_prefixes)
 ```
 
 Voir [object-model.md](object-model.md) et [routing.md](routing.md).

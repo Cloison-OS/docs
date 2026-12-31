@@ -41,7 +41,7 @@ Principe accepté : étendre la liste à tous les pairs testés, même équivale
 ### Ajustements proposés [PROPOSÉ]
 
 1. **Composition par traits** : `ts: any|specific`, `child_sa: single|multi`, `routing: bgp|static`, `bfd: on|off`, `crypto_suite` ; les profils équivalents référencent les mêmes traits.
-2. **Suite crypto ANSSI par profil**. (La première formulation « meilleure suite acceptée par le pair, écart documenté » est **REMPLACÉE** par la décision « pas de dégradation : pair non conforme refusé ».)
+2. **Suite crypto ANSSI par profil** : S1 par défaut, S2 sur choix explicite (DÉCIDÉ le 2026-12-31, [ADR-0009](../decisions/ADR-0009-crypto-policy.md)) ; `anssi-ikev2-default` désigne S1 dans l'esquisse ci-dessous. (La première formulation « meilleure suite acceptée par le pair, écart documenté » est **REMPLACÉE** par la décision « pas de dégradation : pair non conforme refusé ».)
 3. **Versionnage** (ex. `fortinet-fortigate-route@7.4`) + **scénario d'interop CI** par profil (montée du tunnel, sonde `.254`, BGP). Un profil sans test vivant n'est plus « prévalidé ».
 4. **Nommage `vendor-produit-mode`** : `aws-vpn-bgp`, `aws-vpn-static`, `azure-vpngw-route`, `azure-vpngw-policy`, `scaleway-s2s-bgp`, `stormshield-sns-route`… ; `aws-bgp-no-bfd` → `aws-vpn-bgp` (BFD off = trait) ; **`default` → `generic-ikev2`** (confusion avec le Perimeter `default`).
 5. **`custom`** : tous traits ouverts, tunnel marqué **« non validé »** dans l'audit et les rapports de conformité.

@@ -76,3 +76,7 @@ Conséquence pour l'ADR-0006 : dans un cluster, le silence de la sonde signifie 
 ## Révision du 2026-12-30 : place des chemins et de BGP (DÉCIDÉ, porteur, A50)
 1. **Les chemins sont générés et rendus dans `status.paths`.** `spec` ne les déclare pas : le passage en cluster ne change que `local`. Un réglage propre à un chemin pourra s'ajouter plus tard, en champ facultatif.
 2. **BGP arrive juste après le MVP** ; le format du tunnel le prévoit dès J4. D'ici là, un pair qui n'accepte que BGP, comme [Scaleway Site-to-Site VPN](https://www.scaleway.com/en/docs/site-to-site-vpn/), n'est pas pris en charge.
+
+## Révision du 2026-12-31 : effets du modèle des Perimeters (A52)
+1. **Esquisse à lire autrement** (DÉCIDÉ, [ADR-0005](ADR-0005-perimeter.md)) : `remote_prefixes` se déclare sur le binding et `interface` sur chaque exposure. Un seul binding par tunnel suffit toujours pour tous les chemins.
+2. **États liés à l'interface du tunnel** (DÉCIDÉ, [ADR-0044](ADR-0044-pf-if-ipsec-nat.md)) : sur un même nœud, une connexion ne survit pas à un changement de chemin, elle se rouvre. Le maintien des connexions lors d'une bascule entre nœuds (règles de bascule, point 5) reste à démontrer avec ce réglage.

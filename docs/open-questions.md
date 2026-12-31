@@ -13,7 +13,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A5 | Profils de pairs : traits, versionnage + CI, nommage `vendor-produit-mode`, `default` → `generic-ikev2`, `custom` « non validé » | Valider ; arrêter la liste finale | 0008 |
 | A6 | Compatibilité au niveau tunnel + `require_mode: dedicated` | Valider | 0008 |
 | A7 | Étagement routage Enclave / Tunnel / Binding, BIRD2 tables + pipes | Valider | 0007 |
-| A8 | Objet binding N:N, garde-fous API, `on_delete: rebind_default` | Valider formellement | 0006 |
+| A8 | Objet binding N:N, garde-fous API, `on_delete: rebind_default` | **Validé** les 2026-12-30 et 2026-12-31 (A51, A52), sauf `rebind_default`, rejeté | 0006 |
 | A9 | Modalités Flex/Locked (arbre unique, CI double, flavor visible, promotion) | **Validé** le 2026-12-20 | 0010 |
 | A10 | ZFS | **Validé** le 2026-12-20 | 0003 |
 | A11 | Ne pas renommer root ; détails Locked/Flex | **Validé** le 2026-12-20 | 0016 |
@@ -56,7 +56,12 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 | A48 | Cluster et adresses zonales : un tunnel à plusieurs chemins, actif/passif, pair en routes statiques | **Validé** le 2026-12-30 pour l'actif/passif et les routes statiques par défaut ; modèle et règles de bascule PROPOSÉ | 0043 |
 | A49 | Lieu du NAT et du BINAT des Perimeters avec `if_ipsec` | **Validé** le 2026-12-30 : interface locale du Perimeter. Réglages imposés PROPOSÉ ; suite en A50 | 0044 |
 | A50 | J4 : Perimeters et adresses des interfaces dans le MVP, nomades, pilotage de strongSwan, clé partagée, `local` et chemins d'un tunnel, autorités émettrices, `filtertunnel`, BGP | **Validé** le 2026-12-30 ; suite en A51 | 0005, 0011, 0026, 0043, 0044 |
-| A51 | Perimeter comme population, version minimale et scénarios cibles, Enclave `nomad`, liens entre Enclaves exclus des tunnels, interfaces gérées au-dessus des Enclaves | **Validé** le 2026-12-30. Restent PROPOSÉ, après essai : préfixes portés par le binding, LAN partagé, tunnel nomade désigné par le certificat | 0005, 0006, 0025, 0044 |
+| A51 | Perimeter comme population, version minimale et scénarios cibles, Enclave `nomad`, liens entre Enclaves exclus des tunnels, interfaces gérées au-dessus des Enclaves | **Validé** le 2026-12-30. Points laissés PROPOSÉ ce jour-là : validés en A52 | 0005, 0006, 0025, 0044 |
+| A52 | J4, Perimeters et nomades : réseaux distants par binding, interface par exposure, une FIB par interface LAN, recouvrements refusés, états liés à l'interface ; contrôle dans le noyau de l'adresse des postes, montages `edge` puis `nomad`, Enclave `nomad` déclarée à l'initialisation ; population par autorité émettrice, aucun format d'identité imposé | **Validé** le 2026-12-31. Contrat : [référentiel § 8 ter](architecture/api-routes.md#8-ter-contrat-de-j4--adresses-tunnels-nomades-perimeters-2026-12-31). Suite en A54 et A55 ; reste ouvert : B34 | 0005, 0006, 0019, 0025, 0034, 0044 |
+| A53 | J4, changement d'adresse des interfaces : essai de 5 min sur `mgmt`, rejet au redémarrage, DHCP et alias, même réseau sur deux Enclaves, secours à la console, adresse employée par un tunnel | **Validé** le 2026-12-31, neuf points (I1 à I9) | 0025 |
+| A54 | J4, points du contrat : FIB d'une interface dès son adressage (B33) ; suites IKE et ESP (B31) ; autorité et identité du pair obligatoires pour un tunnel de sites par certificat ; `default` en lecture seule dans le MVP ; aucun tunnel dans `mgmt` ni `system` | **Validé** le 2026-12-31. À vérifier avant de figer les suites dans le code : conformité point par point aux guides de l'ANSSI, tunnels réels avec les clouds | 0005, 0006, 0008, 0009, 0026 |
+| A55 | Une autorité par population de nomades : émettrice de la mini-PKI par défaut, ou PKI interne de l'entreprise cliente (certificat de la racine obligatoire, 0 à 3 intermédiaires, sans clé privée) (B32) | **Validé** le 2026-12-31 ; exception à « l'appliance reste toujours l'autorité émettrice », limitée aux nomades. Précisé par A56 | 0019, 0026 |
+| A56 | Autorités externes des nomades : racine unique, `signs_clients` par intermédiaire, contrôle de l'émetteur direct, recouvrements refusés, contrôles au chargement, algorithmes admis, blocage local et liste de révocation par autorité, certificat de passerelle par la mini-PKI, autorité interne créée avec le tunnel (B36) | **Validé** le 2026-12-31. À faire : choisir et essayer le contrôle de l'émetteur direct, que strongSwan n'assure pas ; vérifier les algorithmes avec les guides de l'ANSSI. Ouvert : taille d'une liste (B35) | 0009, 0019, 0026 |
 
 ## B. Questions sans réponse
 
@@ -67,7 +72,7 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 5. **Injection en mémoire** : cartographie des démons compatibles (strongSwan VICI, HAProxy runtime API, BIRD, modules DNS/DHCP/NTP, CrowdSec).
 6. **Implémentations des modules** DNS (service aux usagers), DHCP : non choisies. ~~NTP~~ → **tranché** le 2026-12-20 : ntpd-rs, NTS obligatoire, démon dans `mgmt` avec lien inter-Enclave vers `edge` (ADR-0030). ~~Résolution DNS de la plateforme~~ → **tranchée** le 2026-12-21 : DNS over TLS vers FDN, `ns0.fdn.fr` et `ns1.fdn.fr` (ADR-0031).
 7. ~~**`flua`** dans la base FreeBSD~~ → **tranché** le 2026-12-20 : retiré de l'image finale dès maintenant, Flex comme Locked, avec nuageinit et l'installateur qui l'utilisent ; il ne sert plus que pendant la préparation (ADR-0012, ADR-0025 § 4). Le Lua du chargeur de démarrage (`/boot/lua`) est hors règle. Conséquence : B29.
-8. **Usages de FIB** au-delà des cas listés ; taille du pool par Enclave.
+8. **Usages de FIB** au-delà des cas listés ; taille du pool par Enclave (PROPOSÉ : 128, relevée à chaud jusqu'à 4 096, ADR-0005).
 9. **AWS BFD** : confirmer l'absence. **Scaleway S2S** : TS réellement négociés, BFD.
 10. **Sonde** : valeur par défaut si filtres bogons des pairs rejettent TEST-NET-3.
 11. **Clés physiques** pour la console/hors web : conserver en backlog ?
@@ -90,3 +95,9 @@ Chaque point appelle un arbitrage du porteur. Recommandation indiquée.
 28. **Consoles des fournisseurs** (ADR-0029) : port série, noVNC/KVM (Scaleway, OVHcloud), Proxmox ; disposition du clavier et encodage des accents (tolérance AZERTY, § 6) à tester.
 29. ~~**Compte initial sans cloud-init**~~ → **tranché** le 2026-12-20 : le compte initial est **toujours** créé au premier démarrage sur la console fermée (état « non initialisé », API fermée), jamais par cloud-init, même après `cloison-init` ; phrase de passe générée dans l'alphabet des codes de secours (6 × 5 lettres), enrôlement TOTP, codes de secours (ADR-0018, ADR-0026, ADR-0014).
 30. ~~**Plafond de débit par tunnel nomade**~~ → **tranché** le 2026-12-23 : défaut **20 Mbit/s en réception, 10 Mbit/s en envoi** par tunnel, en Mbit/s, paramétrable (ADR-0034). Reste à instruire avec la tâche : mécanisme (`dummynet` proposé), tolérance aux pointes, 50/20 Mbit/s proposé en tunnel complet.
+31. ~~**Suites IKE et ESP**~~ → **tranché** le 2026-12-31 (A54) : une suite par défaut, une seconde sur choix explicite, IKE 2 h 30 et ESP 50 min (ADR-0009). Restent à vérifier : conformité ANSSI point par point, tunnels réels.
+32. ~~**Autorités émettrices des nomades**~~ → **tranché** le 2026-12-31 (A55) : une par population, de la mini-PKI ou externe (ADR-0026).
+33. ~~**FIB d'une interface LAN**~~ → **tranché** le 2026-12-31 (A54) : dès son adressage, si elle ne porte ni passerelle ni tunnel (ADR-0005).
+34. **Redondance entre deux tunnels d'un même site** (ADR-0005, ADR-0007) : refusée dans le MVP. À décider avec BGP : priorité déclarée sur le binding ou choix par BGP, et reprise des connexions, les états étant liés à l'interface (ADR-0044).
+35. **Taille d'une liste de révocation externe** (ADR-0026) : un corps est limité à 64 Kio (A32.20), une grande liste le dépasse ; limite propre à cette route à fixer. Le reste est **tranché** le 2026-12-31 (A56) : chargement par l'API seulement dans le MVP ; liste périmée gardée avec une alerte, refus strict en option.
+36. ~~**Autorité externe : intermédiaire de liaison et algorithmes**~~ → **tranché** le 2026-12-31 (A56) : `signs_clients` par intermédiaire ; ECDSA P-256 ou P-384, ou RSA de 3072 bits au moins (ADR-0026, ADR-0009).

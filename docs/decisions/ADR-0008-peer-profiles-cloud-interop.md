@@ -16,3 +16,8 @@ Azure route-based / AWS / Scaleway : une paire de SA → `shared` uniquement. Az
 
 ## Décision liée
 `azure-policy` = GW **route-based avec `UsePolicyBasedTrafficSelectors`** (IKEv2) ; GW Azure policy-based IKEv1 hors périmètre.
+
+## Révision du 2026-12-31 : suites par défaut (DÉCIDÉ, porteur, A54)
+Tout tunnel de sites propose la suite S1 d'[ADR-0009](ADR-0009-crypto-policy.md) ; S2 se choisit par tunnel, explicitement. PROPOSÉ : un futur profil de pair ne pourra désigner que l'une des deux.
+
+D'après la documentation d'Azure, une passerelle de référence Basic n'admet pas de politique IPsec personnalisée : elle ne peut donc pas prendre S1. Tunnels réels à monter avant de figer ces suites dans le code.

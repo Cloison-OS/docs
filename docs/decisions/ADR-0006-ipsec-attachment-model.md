@@ -8,13 +8,14 @@
 | Mode demandé au moment du rattachement d'un tunnel à un Perimeter | DÉCIDÉ |
 | Modes `shared` (SA partagée, routage par tag, défaut) / `dedicated` (SA dédiée, séparation cryptographique) | DÉCIDÉ |
 | Noms `strict`, `passthrough`, `transparent` | REJETÉ |
-| Relation N:N tunnel ↔ Perimeter via objet **binding** portant le mode | PROPOSÉ (utilisé comme hypothèse) |
+| Relation N:N tunnel ↔ Perimeter via objet **binding** portant le mode et, depuis le 2026-12-31, les réseaux distants | DÉCIDÉ (A51, A52) |
 | Tunnels **ne quittent jamais** `default` ; `default` = SA 0/0 permanente, seul ICMP echo vers `203.0.113.254/32`, reste rejeté + journalisé | DÉCIDÉ (porteur) |
 | `shared` hérite du 0/0, classement pf par CIDR, Perimeter le plus spécifique gagne | DÉCIDÉ |
 | `dedicated` ajoute une CHILD_SA sans remplacer `default` | DÉCIDÉ |
 | Tunnels non rattachés → `default` ; tunnels orphelins → `default` | DÉCIDÉ |
-| Suppression d'un Perimeter avec bindings refusée sauf `on_delete: rebind_default` (audité) | PROPOSÉ |
-| Refus des recouvrements ambigus ; ≤ 1 binding `shared` par tunnel | PROPOSÉ |
+| Suppression d'un Perimeter avec bindings refusée sauf `on_delete: rebind_default` (audité) | REJETÉ (2026-12-30, A51) : suppression admise, avec aperçu et saisie du nom ([ADR-0005](ADR-0005-perimeter.md)) |
+| Refus des recouvrements ambigus | DÉCIDÉ (A52) |
+| ≤ 1 binding `shared` par tunnel | REJETÉ (A51) |
 | Sonde sur loopback par Enclave, surchargeable ; TS de `default` dégradé pour pairs refusant 0/0 | PROPOSÉ |
 
 ## Historique (remplacement)
@@ -37,3 +38,12 @@ Pairs refusant 0/0 ; annonce BGP de la sonde et filtres bogons ; priorité de cl
 ## Révision du 2026-12-30 : plusieurs Perimeters par tunnel, interface locale (DÉCIDÉ, porteur, A51)
 1. **La relation N:N entre tunnels et Perimeters est confirmée.** Plusieurs bindings `shared` sur un même tunnel sont admis si les adresses vues par le pair sont disjointes. La limite d'un seul binding `shared` par tunnel est abandonnée. Ces Perimeters partagent les clés du tunnel ; `pf` et les FIB les séparent.
 2. **Un lien entre Enclaves n'est jamais l'interface locale d'un tunnel**, et aucun tunnel n'y passe : ces topologies iraient contre l'isolation des Enclaves. L'API refuse ce choix et ne le propose pas.
+
+## Révision du 2026-12-31 : contenu du binding, liens entre Enclaves (DÉCIDÉ, porteur, A52)
+1. **Le binding porte les réseaux distants** (`remote_prefixes`), en plus du mode ([ADR-0005](ADR-0005-perimeter.md)). Un Perimeter a de 1 à 8 bindings.
+2. **Plusieurs Perimeters sur un même tunnel** : la condition du 2026-12-30 (adresses vues par le pair disjointes) devient : **deux Perimeters n'ont jamais le même couple** (réseau distant, identité vue par le pair). Deux populations de réseaux distants disjoints peuvent donc venir par un même tunnel et joindre la même identité.
+3. **Conséquence pour le classement** : deux Perimeters ne peuvent plus revendiquer le même paquet. La règle « le Perimeter le plus spécifique gagne » n'a plus à départager dans le MVP ; `default` garde le reste.
+4. **Un tunnel nomade a un seul Perimeter**, et ce Perimeter n'a pas d'autre binding.
+5. **Aucun trafic de tunnel ne passe par un lien entre Enclaves, chiffré ou déchiffré**, nomades compris. Un lien n'est donc ni l'interface locale d'un tunnel, ni l'interface d'une exposure : l'API refuse les deux.
+6. **Suppression d'un tunnel** encore cité par un Perimeter : refusée. Le binding se retire d'abord.
+7. **Aucun tunnel dans `mgmt` ni `system`** (A54) : `mgmt` ne sert que l'administration ([ADR-0032](ADR-0032-admin-interface-services.md)), `system` n'a pas d'interface.
