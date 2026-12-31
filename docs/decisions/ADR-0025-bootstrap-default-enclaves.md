@@ -122,6 +122,12 @@ DÉCIDÉ (2026-12-29 et 2026-12-30, porteur).
 5. **`securelevel` des Enclaves** : égal à celui de l'hôte, au moins 1. Le noyau refuse de créer une jail à un niveau plus bas que celui de l'hôte : sans cette règle, une Enclave arrêtée ne se recréerait pas en Locked. À mettre en œuvre et à essayer.
 6. **Conséquence pour l'administrateur** : `jexec <enclave> pfctl` est refusé ; le précéder de `setaudit -U -a 64001`.
 
+**Étendu le 2026-12-31 à tout le réseau d'une Enclave** (DÉCIDÉ, porteur, A57 ; livré par build#50 et cloisonos#95) :
+1. **Même règle pour les interfaces, les adresses, les routes, les voisins et les sysctl** d'une jail : l'hôte seul les change, sous l'identité d'audit 64001. `cloison-enclave` la pose sur `ifconfig`, `route`, `sysctl` et `dhclient`.
+2. **Une seule identité** pour `dhclient` et pour le pilotage de pf, pour l'instant. `dhclient` sépare déjà sa partie exposée au réseau, et ne relit plus aucun bail enregistré.
+3. **`lo0` est filtrée** comme les autres interfaces. Dans `mgmt`, seul le résolveur local y passe ; dans `edge`, rien. Un service qui passera par `lo0` aura sa propre règle.
+4. **Dépannage** : `setaudit -U -a 64001 ifconfig -j <enclave> …`, de même pour `route -j` et `sysctl -j`. Les lectures n'ont besoin de rien.
+
 ## Révision du 2026-12-30 : Enclave `nomad` et chaîne des interfaces (porteur, A51)
 1. **Enclave `nomad`** (DÉCIDÉ) : emplacement recommandé des terminaisons nomades ([ADR-0044](ADR-0044-pf-if-ipsec-nat.md)). Elle est facultative et a ses propres interfaces. Une adresse IP n'appartient qu'à une Enclave : son adresse publique demande donc une interface de plus.
 2. **Interfaces au-dessus des Enclaves** (DÉCIDÉ dans son principe) : la section Interfaces de l'API et de l'interface web gère les interfaces physiques, puis les VLAN et l'agrégation de liens (LAGG). Une Enclave reçoit une ou plusieurs interfaces, de tout type. Le MVP se limite aux interfaces physiques.
