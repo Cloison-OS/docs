@@ -34,6 +34,12 @@ S'applique à tout service TLS de CloisonOS. Il est en place dans l'API (`cloiso
 - **Conséquence : FortiClient VPN gratuit (7.4.3) n'est pas pris en charge.** Il ne sait signer qu'en méthode 1, constaté sur le banc et confirmé par le porteur (Cloison-OS/lab#2). Un client nomade doit gérer la RFC 7427 (ADR-0019).
 - La seule présence tolérée de SHA-1 reste la détection de NAT, interne au protocole (précision ci-dessus).
 
+## Chaînes de certificats externes (DÉCIDÉ 2026-12-31, porteur, A56)
+- **Portée** : certificats des autorités externes des nomades et des postes qu'elles signent ([ADR-0026](ADR-0026-secret-generation-mini-pki.md)). La mini-PKI reste en ECDSA P-384.
+- **Admis** : ECDSA P-256 ou P-384, ou RSA de 3072 bits au moins ; signatures SHA-256 au moins. Motif : les PKI d'entreprise sont souvent en RSA.
+- **Refusés** : RSA de moins de 3072 bits, SHA-1. La méthode 1 d'IKEv2 reste refusée : une clé RSA signe selon la RFC 7427.
+- **À vérifier avant de figer la liste dans le code** : guides de l'ANSSI.
+
 ## Suites IKE et ESP (DÉCIDÉ 2026-12-31, porteur, A54)
 | | IKE | ESP | Emploi |
 |---|---|---|---|

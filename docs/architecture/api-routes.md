@@ -509,7 +509,7 @@ Même collection. Dans `nomad` (recommandée) ou dans `edge` : l'Enclave est dan
 | Champ | Contraintes |
 |---|---|
 | `authentication.method` | `certificate` seulement (DÉCIDÉ) |
-| `authentication.issuer` | autorité qui définit la population (DÉCIDÉ, ADR-0019), par nom, UUID ou identifiant. Absente au `POST` : une autorité interne est créée avec le tunnel, du même nom (PROPOSÉ) ; absente d'un `PUT` : inchangée. Inconnue : `400 invalid_field` |
+| `authentication.issuer` | autorité qui définit la population (DÉCIDÉ, ADR-0019), par nom, UUID ou identifiant. Absente au `POST` : une autorité interne est créée avec le tunnel, du même nom (DÉCIDÉ) ; absente d'un `PUT` : inchangée. Inconnue : `400 invalid_field` |
 | `authentication.policy` | facultatif : OID de politique exigé du certificat |
 | `authentication.san`, `authentication.subject` | facultatifs, l'un ou l'autre : motif de SAN ou de DN, 255 octets au plus ; `*` vaut une valeur entière ou le début d'un SAN (`*@exemple.fr`) |
 | `pool` | obligatoire : un préfixe IPv4, un préfixe IPv6 ou les deux ; ne recouvre ni un réseau de l'Enclave, ni un autre pool, ni une identité BINAT, ni un `remote_prefixes` |
@@ -517,7 +517,7 @@ Même collection. Dans `nomad` (recommandée) ou dans `edge` : l'Enclave est dan
 | `limits` | facultatif, mode ANY (ADR-0034) : `max_src_states`, `max_src_conn`, `max_src_conn_rate` (par minute), `max_pkt_rate` (par seconde) |
 
 - **Aucun format d'identité n'est exigé** (DÉCIDÉ) : sans critère, tout certificat valide et non révoqué de `issuer` est admis.
-- **Tunnels indiscernables refusés** (DÉCIDÉ dans son principe) : deux tunnels nomades de même adresse locale et de même port doivent avoir des autorités qui ne se recouvrent pas. Deux autorités externes se recouvrent (PROPOSÉ) si elles ont la même racine et que l'une a `intermediate_cas` vide, si elles citent le même intermédiaire, ou si un intermédiaire de l'une est placé sous un intermédiaire de l'autre. À autorités égales ou qui se recouvrent, les tunnels doivent porter le même critère, avec des valeurs qu'aucun certificat ne peut remplir toutes les deux ; dans le doute, `409 tunnels_indistinguishable`.
+- **Tunnels indiscernables refusés** (DÉCIDÉ) : deux tunnels nomades de même adresse locale et de même port doivent avoir des autorités qui ne se recouvrent pas. Deux autorités externes se recouvrent si une même autorité signe les postes des deux, ou si une autorité qui signe pour l'une est placée sous une autorité qui signe pour l'autre, racine comprise. Partager un intermédiaire de liaison n'est pas un recouvrement. À autorités égales ou qui se recouvrent, les tunnels doivent porter le même critère, avec des valeurs qu'aucun certificat ne peut remplir toutes les deux ; dans le doute, `409 tunnels_indistinguishable`.
 - **Réseaux poussés au poste** : déduits des `exposures` du Perimeter, plus la sonde. Pas de champ.
 - `status.paths` : `state` vaut `listening`, avec `sessions` (nombre de postes connectés).
 
@@ -546,7 +546,7 @@ Même collection. Dans `nomad` (recommandée) ou dans `edge` : l'Enclave est dan
 
 **Émetteur et numéro de série** désignent le poste dans l'audit et la révocation (DÉCIDÉ) ; `name` est un libellé. `serial` : hexadécimal, minuscules. `session` : absent si le poste n'est pas connecté. Erreurs propres : `400 invalid_field` (CSR refusée), `409 already_exists` ; `/clients` d'un tunnel de sites : `404`.
 
-**Avec une autorité externe** (PROPOSÉ) : `POST …/clients` rend `409 external_issuer` ; la liste montre les postes déjà vus, ajoutés à leur première connexion, sans `name` ; `DELETE …/clients/{client}` bloque le poste (ci-dessous) ; `…/profile` ne change pas.
+**Avec une autorité externe** (DÉCIDÉ) : `POST …/clients` rend `409 external_issuer` ; la liste montre les postes déjà vus, ajoutés à leur première connexion, sans `name` ; `DELETE …/clients/{client}` bloque le poste (ci-dessous) ; `…/profile` ne change pas.
 
 #### Autorités des nomades
 Une autorité par population (DÉCIDÉ, A55, [ADR-0026](../decisions/ADR-0026-secret-generation-mini-pki.md)). Vocabulaire : une **autorité émettrice** (Tier 3) est l'intermédiaire de la mini-PKI, placé sous l'intermédiaire « identités », qui signe les certificats des postes d'une population.
@@ -562,7 +562,8 @@ Une autorité par population (DÉCIDÉ, A55, [ADR-0026](../decisions/ADR-0026-se
   "type": "external",
   "root_ca": { "certificate": "-----BEGIN CERTIFICATE-----\n…" },
   "intermediate_cas": [
-    { "certificate": "-----BEGIN CERTIFICATE-----\n…" }
+    { "certificate": "-----BEGIN CERTIFICATE-----\n…", "signs_clients": false },
+    { "certificate": "-----BEGIN CERTIFICATE-----\n…", "signs_clients": true }
   ]
 }
 ```
@@ -572,8 +573,9 @@ Par exception au § 8 ter.1, les champs sont à la racine du corps, sans `spec`.
 | Champ | Contraintes (DÉCIDÉ, sauf mention) |
 |---|---|
 | `type` | `internal` (défaut) ou `external` ; fixé à la création |
-| `root_ca` | obligatoire avec `external`, refusé avec `internal` |
+| `root_ca` | une seule racine, obligatoire avec `external`, refusé avec `internal` |
 | `intermediate_cas` | obligatoire avec `external`, de 0 à 3 objets, `[]` admis ; refusé avec `internal` |
+| `signs_clients` | booléen : cette autorité signe directement des certificats de postes (tableau ci-dessous) |
 | `certificate` | un seul certificat PEM (sans sa clé privée), 8 Kio au plus (taille PROPOSÉ). Une clé privée jointe fait refuser la demande ; elle n'est ni journalisée, ni rendue dans l'erreur |
 
 Routes (PROPOSÉ) :
@@ -588,22 +590,36 @@ Routes (PROPOSÉ) :
 | `PUT /pki/issuers/{issuer}/crl` | externe seulement : `{"crls": ["<PEM>"]}`, une par autorité de la chaîne, signature contrôlée. Interne : `403 read_only` |
 | `GET`, `POST /pki/issuers/{issuer}/revocations`, `DELETE …/{revocation}` | externe seulement : blocage local d'un certificat, `{issuer, serial, reason?}`, `issuer` étant le DN rendu par `/clients` ; levée du blocage |
 
-**Portée d'une autorité externe** (PROPOSÉ)
-- `intermediate_cas` vide : tout certificat valide sous la racine est admis. Avertissement `any_intermediate` : la racine doit être dédiée à cette population, et jamais celle d'une autorité reconnue par les navigateurs, qui signe pour tout le monde. Si la racine de l'entreprise sert aussi à d'autres usages, citer l'intermédiaire qui signe les postes, ou ajouter un critère au tunnel.
-- `intermediate_cas` renseigné : seuls sont admis les certificats dont la chaîne passe par un des intermédiaires cités.
-- Mise en œuvre : strongSwan 6.2.0 se contente d'**une** autorité concordante parmi celles d'une connexion (lu dans `auth_cfg.c`). La connexion ne cite donc que les intermédiaires, jamais la racine avec eux ; la racine est chargée à part, comme ancre. Chaque connexion cite toujours ses autorités : une racine externe ne vaut que pour les tunnels qui l'emploient.
-- Intermédiaire cité seulement pour en relier un autre à la racine : OUVERT (B36).
+**Qui signe les postes d'une autorité externe** (DÉCIDÉ)
 
-**Contrôles au chargement** (PROPOSÉ), `400 invalid_field` avec le rang (`#/intermediate_cas/0/certificate`)
+| `intermediate_cas` | Racine | Intermédiaires |
+|---|---|---|
+| `[]` | signe les postes | sans objet |
+| un seul | ne signe pas | signe ; `signs_clients` peut être omis, `false` est refusé |
+| deux ou trois | ne signe pas | `signs_clients` obligatoire sur chacun, au moins un à `true` |
+
+- Un poste n'est admis que si une autorité à `signs_clients: true` a signé **directement** son certificat. Plusieurs peuvent l'être, par exemple pendant une migration de PKI.
+- `signs_clients: false` : l'intermédiaire relie seulement un autre à la racine. Passer une autorité de `true` à `false` refuse ses postes et coupe leurs sessions.
+- Le champ est obligatoire dès deux intermédiaires : sinon, en ajouter un second retirerait sans avertissement au premier sa valeur automatique.
+- La lecture rend toujours la valeur appliquée, racine comprise. Sur la racine, elle se déduit du tableau : une valeur différente envoyée en écriture est refusée. Dans l'interface web : une case à cocher par intermédiaire.
+- La racine ne doit jamais être celle d'une autorité reconnue par les navigateurs.
+- **Migration qui change aussi la racine** : certificat croisé (la nouvelle racine signée par l'ancienne, chargée comme intermédiaire), ou seconde autorité avec son propre tunnel nomade.
+- Mise en œuvre : la connexion strongSwan ne cite que les autorités à `signs_clients: true` ; la racine est chargée à part, comme ancre, et les intermédiaires de liaison sans être cités. Chaque connexion cite toujours ses autorités : une racine externe ne vaut que pour les tunnels qui l'emploient.
+- **Contrôle à ajouter** : strongSwan 6.2.0 se contente d'une autorité concordante **quelque part** dans la chaîne (lu dans `auth_cfg.c`). CloisonOS doit donc contrôler l'émetteur direct avant d'ouvrir le trafic du poste ; mécanisme à choisir et à essayer.
+
+**Contrôles au chargement** (DÉCIDÉ), `400 invalid_field` avec le rang (`#/intermediate_cas/0/certificate`)
 - racine autosignée ; `CA:TRUE` et `keyCertSign` partout ;
 - chaque intermédiaire remonte à la racine, directement ou par un autre du tableau ;
-- certificats en cours de validité, sans doublon ; algorithmes conformes à l'ADR-0009 (liste exacte : B36).
+- certificats en cours de validité, sans doublon ; algorithmes de l'[ADR-0009](../decisions/ADR-0009-crypto-policy.md) (ECDSA P-256 ou P-384, ou RSA de 3072 bits au moins ; signatures SHA-256 au moins. À vérifier avec les guides de l'ANSSI avant de figer la liste dans le code).
 
 Une autorité de l'appliance chargée comme externe : `409 conflict`. Un `PUT` rejoue les contrôles des tunnels qui l'emploient (`409 tunnels_indistinguishable`) et coupe les sessions qui ne sont plus admises. Les échéances sont visibles et donnent une alerte.
 
-**Révocation avec une autorité externe** (PROPOSÉ) : l'appliance ne peut pas signer la liste de cette autorité. Deux moyens, qui s'ajoutent : le blocage local, par émetteur et numéro de série, immédiat ; la liste du client, chargée par l'API. Téléchargement automatique et liste périmée : OUVERT (B35).
+**Révocation avec une autorité externe** (DÉCIDÉ) : l'appliance ne peut pas signer la liste de cette autorité. Deux moyens, qui s'ajoutent : le blocage local, par émetteur et numéro de série, immédiat ; la liste du client, chargée par l'API.
+- Chaque autorité a sa propre liste ; aucun téléchargement automatique dans le MVP. Un poste révoqué par la DSI reste donc admis tant que la nouvelle liste n'est pas chargée ou que le poste n'est pas bloqué localement.
+- Liste périmée : la dernière est gardée, avec une alerte, sans couper personne ; refus strict en option (nom du champ PROPOSÉ).
+- Taille admise pour cette route : OUVERT (B35), une grande liste dépassant les 64 Kio d'un objet (A32.20).
 
-**Certificat de la passerelle** (PROPOSÉ) : toujours émis par la mini-PKI. Les postes du client doivent donc faire confiance à la racine de l'appliance, que porte le profil. Un certificat de passerelle signé par une PKI externe est hors MVP.
+**Certificat de la passerelle** (DÉCIDÉ) : toujours émis par la mini-PKI. Les postes du client doivent donc faire confiance à la racine de l'appliance, que porte le profil. Un certificat de passerelle signé par une PKI externe est hors MVP.
 
 ### 8 ter.5 Perimeters
 Modèle DÉCIDÉ ([ADR-0005](../decisions/ADR-0005-perimeter.md) et [ADR-0006](../decisions/ADR-0006-ipsec-attachment-model.md), révisions du 2026-12-31, A52).
@@ -754,7 +770,7 @@ cloison issuer list | show | set | delete | crl | block | unblock
 ```
 
 ### 8 ter.8 Jeu d'attaques du banc
-À ajouter à `bin/attaque-api` avec chaque lot : chaque refus des tableaux ci-dessus ; confirmation d'adressage depuis l'ancienne adresse ou après l'échéance ; clé partagée absente de toute lecture, de l'audit et des erreurs ; écritures concurrentes (`If-Match`) ; plafonds ; CSR malformée ou hors P-384 ; autorité externe : clé privée jointe (absente de l'erreur, de l'audit et des journaux), certificat sans `CA:TRUE`, chaîne rompue, doublon, plus de 3 intermédiaires, liste de révocation d'une autre autorité, certificat valide sous la racine mais hors des intermédiaires cités.
+À ajouter à `bin/attaque-api` avec chaque lot : chaque refus des tableaux ci-dessus ; confirmation d'adressage depuis l'ancienne adresse ou après l'échéance ; clé partagée absente de toute lecture, de l'audit et des erreurs ; écritures concurrentes (`If-Match`) ; plafonds ; CSR malformée ou hors P-384 ; autorité externe : clé privée jointe (absente de l'erreur, de l'audit et des journaux), certificat sans `CA:TRUE`, chaîne rompue, doublon, plus de 3 intermédiaires, liste de révocation d'une autre autorité, `signs_clients` absent avec deux intermédiaires, ou à `false` partout ; certificat valide sous la racine mais signé par une autre autorité que celles à `signs_clients: true`, y compris par une autorité placée sous l'une d'elles.
 
 ## 9. Après le MVP
 Perimeters et bindings au-delà de leur version minimale (ADR-0005, ADR-0006 ; version minimale : § 8 ter.5), BGP (ADR-0007, juste après le MVP), profils de pairs (ADR-0008), Enclaves supplémentaires, comptes et rôles, politiques d'accès (ADR-0028), versions de configuration et export Git signé, déverrouillage en mode dégradé (ADR-0015), réinitialisation depuis la console (ADR-0014), GéoIP et réputation (ADR-0035), certificats publics ACME, tâches asynchrones (`202`, `/api/v0/jobs/{id}`), RBAC par Enclave.

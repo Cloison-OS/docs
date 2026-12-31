@@ -163,11 +163,14 @@ DÉCIDÉ (porteur) :
 4. **Exception au point 1 de la révision du 2026-12-27** (« l'appliance reste toujours l'autorité émettrice »), qu'elle renverse en partie : pour les clients nomades d'une population à autorité externe, l'appliance n'émet pas, elle vérifie. La règle reste entière pour les certificats de l'appliance et des automates, et pour les populations à autorité interne. L'appliance ne demande jamais d'émission à la PKI externe : le point 3 de la même révision ne change pas.
 5. **Tunnel de sites par certificat** (A54) : l'administrateur charge les certificats de l'autorité du pair et déclare l'identité attendue ; les deux sont obligatoires.
 
-PROPOSÉ (champs, routes et contrôles : [référentiel, § 8 ter.4](../architecture/api-routes.md#8-ter4-tunnels-nomades-et-leurs-clients)) :
-6. **Portée** : sans intermédiaire, tout certificat valide sous la racine est admis ; la racine doit donc être dédiée à cette population, et jamais celle d'une autorité reconnue par les navigateurs. Avec des intermédiaires, seulement les certificats dont la chaîne passe par l'un d'eux.
+DÉCIDÉ (porteur, A56 ; champs, routes et contrôles : [référentiel, § 8 ter.4](../architecture/api-routes.md#8-ter4-tunnels-nomades-et-leurs-clients)) :
+6. **Qui signe les postes** : la racine est unique. Sans intermédiaire, elle signe les postes ; avec un seul, c'est lui ; avec deux ou trois, l'administrateur désigne explicitement ceux qui signent (`signs_clients`), les autres ne servant que de liaison. Plusieurs peuvent signer, par exemple pendant une migration de PKI. Un poste n'est admis que si l'une de ces autorités a signé **directement** son certificat. strongSwan ne contrôle que la présence d'une autorité dans la chaîne : un contrôle de l'émetteur direct est à ajouter, par un mécanisme à choisir et à essayer. La racine n'est jamais celle d'une autorité reconnue par les navigateurs.
 7. **Autorités qui se recouvrent** : refusées pour deux tunnels nomades de même adresse et de même port, sauf critère qui les départage.
-8. **Révocation** : l'appliance ne peut pas signer la liste d'une autorité externe. Elle bloque localement un certificat, par émetteur et numéro de série, et applique la liste du client, chargée par l'API.
+8. **Révocation** : l'appliance ne peut pas signer la liste d'une autorité externe. Elle bloque localement un certificat, par émetteur et numéro de série, et applique la liste du client, une par autorité, chargée par l'API, sans téléchargement automatique dans le MVP. Une liste périmée est gardée avec une alerte ; refus strict en option.
 9. **Certificat de la passerelle** : toujours émis par la mini-PKI ; les postes du client doivent faire confiance à sa racine. Un certificat de passerelle signé par une PKI externe est hors MVP.
 10. **Création** : l'autorité interne est créée avec le tunnel si aucune n'est citée. Elle survit au tunnel, et ne se supprime que si aucun tunnel ne l'emploie.
 
-OUVERT : téléchargement des listes externes et liste périmée (B35) ; intermédiaire de liaison et algorithmes admis (B36).
+11. **Algorithmes d'une chaîne externe** : ECDSA P-256 ou P-384, ou RSA de 3072 bits au moins, signatures SHA-256 au moins ([ADR-0009](ADR-0009-crypto-policy.md)).
+12. **Remplacement d'une autorité externe** : les sessions qui ne sont plus admises sont coupées.
+
+OUVERT : taille admise pour une liste de révocation (B35).
