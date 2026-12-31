@@ -8,7 +8,7 @@ Macro-tâche : [cloisonos#42](https://github.com/Cloison-OS/cloisonos/issues/42)
 1. **Enclaves dans le MVP**, en version minimale (J2) : les reporter obligerait à refaire les scripts rc, le placement de l'API et le pare-feu.
 2. **Administration par l'API, la CLI et une interface web minimale** ; pas de console TUI dans le MVP. ~~Ni interface web ni console TUI~~ : **révisé le 2026-12-27** (porteur), voir ci-dessous.
 3. **Premier démarrage par `cloison-init`** (version minimale, [ADR-0014](decisions/ADR-0014-cloison-init.md)) plutôt que par la console seule : il démontre l'initialisation déclarative, namespace `cloison:` compris. Le compte initial reste créé à la console (B29), jamais par cloud-init.
-4. **Cibles** : qcow2 pour QEMU d'abord, vhdx pour Hyper-V par conversion. L'import chez Scaleway vient après le MVP.
+4. **Cibles** : qcow2 pour QEMU d'abord, vhdx pour Hyper-V par conversion. Mémoire : 4 Go au minimum (A58). L'import chez Scaleway vient après le MVP.
 5. **VPN** : site à site et nomade, le client Windows étant validé.
 6. **Jalon intermédiaire** : qcow2 de banc à la fin de J0, sans Enclaves ni VPN, non publié, pour éprouver la construction et le premier démarrage.
 

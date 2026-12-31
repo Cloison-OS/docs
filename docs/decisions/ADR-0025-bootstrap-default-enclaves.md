@@ -1,6 +1,6 @@
 # ADR-0025 — Préparation de l'image Flex, Enclaves par défaut, sélection des interfaces
 
-- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20) ; mise en œuvre des Enclaves par défaut **DÉCIDÉ** (2026-12-28, porteur, A46) ; pf d'une jail piloté par l'hôte seul **DÉCIDÉ** (2026-12-30, porteur) ; changement d'adresse des interfaces et Enclave `nomad` déclarée à l'initialisation **DÉCIDÉ** (2026-12-31, porteur)
+- **Statut** : Enclaves par défaut, mono-interface, sélecteurs d'interfaces et retrait de Python en fin de personnalisation **DÉCIDÉ** (2026-12-12, porteur) ; syntaxe des sélecteurs et chaîne de préparation **DÉCIDÉ** (2026-12-20, porteur, A21, A19)  ; IPv6 ULA et `100.64.0.0/10`, `byAddress`, `byOrder` multi-pilotes et métadonnées **DÉCIDÉ** (2026-12-20, B13–B16) ; placement de l'API et relais L4 **DÉCIDÉ** (2026-12-21, porteur, A20) ; mise en œuvre des Enclaves par défaut **DÉCIDÉ** (2026-12-28, porteur, A46) ; pf d'une jail piloté par l'hôte seul **DÉCIDÉ** (2026-12-30, porteur) ; changement d'adresse des interfaces, Enclave `nomad` déclarée à l'initialisation, ressources des Enclaves et mémoire minimale **DÉCIDÉ** (2026-12-31, porteur)
 - **Liens** : [ADR-0004](ADR-0004-isolation-enclaves.md) (Enclaves, conventions de nommage révisées), [ADR-0005](ADR-0005-perimeter.md) (Perimeter `default`), [ADR-0006](ADR-0006-ipsec-attachment-model.md) (tunnels dans `default`), [ADR-0010](ADR-0010-release-flavors.md) (Flex/Locked), [ADR-0012](ADR-0012-attack-surface-reduction.md) (aucun interpréteur), [ADR-0014](ADR-0014-cloison-init.md) (cloison-init), [ADR-0017](ADR-0017-backup-rollback-console.md) (console fermée)
 
 ## Contexte
@@ -159,3 +159,16 @@ L'adresse d'une interface, `mgmt` comprise, se change par l'API, la CLI et l'int
 2. **Ses propres interfaces** : une vers Internet, avec sa propre adresse publique, une vers son LAN. Trois interfaces suffisent avec `mgmt` si `edge` reste vide ; cinq si `edge` porte aussi des sites et leur LAN.
 3. **Sa propre route par défaut**, par son interface. Elle ne passe pas par `edge` : cela remplace pour elle la règle du 2026-12-26 (« les Enclaves autres que `system` et `mgmt` routent par `edge` »). Aucun lien ne la relie à une autre Enclave.
 4. PROPOSÉ : identifiant 3, nom réservé `nomad`.
+
+## Révision du 2026-12-31 : ressources des Enclaves et mémoire de l'appliance (DÉCIDÉ, porteur, A58)
+L'hôte pose avec `rctl(8)` des plafonds à chaque Enclave, dès la création de sa jail, puis les relit (livré par cloisonos#96 et build#51). S'il ne peut pas les poser, l'Enclave ne démarre pas.
+
+| Plafond | `edge` | `mgmt` |
+|---|---|---|
+| Mémoire résidente | 256 Mo | 1536 Mo |
+| Mémoire réservée | 256 Mo | 1536 Mo |
+| Processus | 128 | 256 |
+| Descripteurs | 2048 | 4096 |
+
+- **Mémoire minimale de l'appliance : 4 Go.** Les plafonds des deux Enclaves totalisent 1,8 Go ; 2 Go ne laissent pas de marge à l'hôte.
+- **À revoir avec les tunnels** : valeurs d'`edge` à mesurer de nouveau, valeurs propres à `nomad` à fixer.
