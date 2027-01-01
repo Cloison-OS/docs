@@ -8,7 +8,7 @@ Conventions de statut : voir [principes](../architecture/principes.md#convention
 | [0002](ADR-0002-base-os-freebsd.md) | Base FreeBSD, NixOS rejeté | DÉCIDÉ |
 | [0003](ADR-0003-filesystem-zfs.md) | ZFS | DÉCIDÉ (2026-12-20) |
 | [0004](ADR-0004-isolation-enclaves.md) | Enclaves = VNET jails | DÉCIDÉ ; nommage PROPOSÉ |
-| [0005](ADR-0005-perimeter.md) | Perimeter : une population, ses sources par binding, ses exposures ; une FIB par interface LAN ; `default` | DÉCIDÉ ; modèle du MVP DÉCIDÉ (A52, 2026-12-31) ; FIB dès l'adressage et `default` en lecture seule DÉCIDÉ (A54) ; taille du pool de FIB PROPOSÉ |
+| [0005](ADR-0005-perimeter.md) | Perimeter : une population, ses sources par binding, ses exposures ; une FIB par interface LAN ; `default` | DÉCIDÉ ; modèle du MVP DÉCIDÉ (A52, 2026-12-31) ; FIB dès l'adressage et `default` en lecture seule DÉCIDÉ (A54) ; premier lot livré (A60, 2027-01-01) ; taille du pool de FIB PROPOSÉ |
 | [0006](ADR-0006-ipsec-attachment-model.md) | Binding, `shared`/`dedicated`, sonde | Mixte (voir tableau) ; binding N:N portant les réseaux distants, aucun trafic de tunnel par un lien entre Enclaves DÉCIDÉ (2026-12-31) |
 | [0007](ADR-0007-routing-layering.md) | Étagement BGP/BFD | PROPOSÉ ; parenté DÉCIDÉ |
 | [0008](ADR-0008-peer-profiles-cloud-interop.md) | Profils de pairs, interop cloud | PROPOSÉ ; suites par défaut DÉCIDÉ (A54, 2026-12-31) |
