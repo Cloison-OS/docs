@@ -1,6 +1,6 @@
 # ADR-0011 — HardenedBSD : inspiration, pas base
 
-- **Statut** : DÉCIDÉ (2026-12-29, porteur, A2), révisé le même jour pour le noyau
+- **Statut** : DÉCIDÉ (2026-12-29, porteur, A2), révisé le même jour pour le noyau ; noyaux modifiés dans Flex et Locked à terme **DÉCIDÉ** (2027-01-01, porteur, A59)
 - **Liens** : ADR-0002, ADR-0009, ADR-0010, ADR-0012
 
 ## Contexte
@@ -42,3 +42,21 @@ Bus factor critique (~2 contributeurs actifs, dont Shawn Webb) ; synchronisation
 
 ## Révision du 2026-12-30 : `filtertunnel` compilé à 1 en Locked (DÉCIDÉ, porteur, A50)
 Dès la première version Locked, le noyau fixe `net.inet.ipsec.filtertunnel` et `net.inet6.ipsec6.filtertunnel` à 1, en lecture seule, et n'inclut pas `if_enc`. C'est la première modification de code du noyau : quelques lignes, reportées à chaque version. Flex garde le noyau d'origine et verrouille ces valeurs par le module `mac_cloisonpf`. Motifs et contrôle : [ADR-0044](ADR-0044-pf-if-ipsec-nat.md).
+
+## Révision du 2027-01-01 : noyaux modifiés dans les deux éditions, à terme (DÉCIDÉ, porteur, A59)
+
+| Étape | Flex | Locked |
+|---|---|---|
+| **MVP** | noyau `GENERIC` d'origine ; les protections propres à CloisonOS sont dans des modules séparés (`mac_cloisonpf`) | pas encore livrée |
+| **À terme** | noyau modifié par le projet | noyau modifié et allégé par le projet |
+
+Cette révision remplace, à terme, la règle « Flex garde le noyau d'origine » du 2026-12-29.
+
+1. **Contenu** : durcissements, corrections de failles, adaptations à CloisonOS, retrait de ce que l'appliance n'emploie pas.
+2. **Rythme** : une version de noyau par mois, alignée sur les pratiques de FreeBSD. Une faille grave donne lieu à une version urgente, sans attendre le mois suivant.
+3. **Le moins de modifications de code possible** : chacune est à reprendre à chaque version. Dans l'ordre : configuration, retrait à la compilation, module, puis correctif du noyau.
+4. **Dépôt dédié et privé** pour préparer les correctifs. Leur code et une note de sécurité sont publiés après un délai laissé aux clients pour se mettre à jour.
+
+**Préalable** : construction, essais, signature et publication du noyau automatisés et reproductibles avant la première version modifiée, dans l'une ou l'autre édition.
+
+**Ouvert** : durée du délai avant publication (B37), date de passage de Flex au noyau modifié.

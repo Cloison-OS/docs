@@ -14,7 +14,7 @@ Conventions de statut : voir [principes](../architecture/principes.md#convention
 | [0008](ADR-0008-peer-profiles-cloud-interop.md) | Profils de pairs, interop cloud | PROPOSÉ ; suites par défaut DÉCIDÉ (A54, 2026-12-31) |
 | [0009](ADR-0009-crypto-policy.md) | Crypto ANSSI, pas de dégradation ; profil TLS (TLS 1.3, AES-GCM, X25519MLKEM768/P-384/P-256, FIPS 140-3 compilé) | DÉCIDÉ ; profil TLS et signature IKEv2 (RFC 7427 obligatoire, méthode 1 refusée) 2026-12-21 ; suites et durées IKE et ESP DÉCIDÉ (A54, 2026-12-31), à vérifier avant de les figer |
 | [0010](ADR-0010-release-flavors.md) | Flex / Locked | DÉCIDÉ ; modalités DÉCIDÉ (2026-12-20) |
-| [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base ; noyau d'origine en Flex, compilé en Locked | DÉCIDÉ |
+| [0011](ADR-0011-hardenedbsd.md) | HardenedBSD inspiration, pas base ; noyau d'origine en Flex pour le MVP, noyaux modifiés dans les deux éditions à terme (A59, 2027-01-01) | DÉCIDÉ ; délai de publication des correctifs OUVERT (B37) |
 | [0012](ADR-0012-attack-surface-reduction.md) | Réduction de surface, aucun interpréteur | DÉCIDÉ ; méthode PROPOSÉ |
 | [0013](ADR-0013-api-language.md) | API en Go, helpers C/Rust sous Capsicum, relais L4 Go (2026-12-21) | DÉCIDÉ ; dépendances Go validées au cas par cas, vendorisées (2026-12-26) |
 | [0014](ADR-0014-cloison-init.md) | cloison-init (Go) | DÉCIDÉ ; version minimale du MVP (2026-12-26) : démarrage initial seulement, rejeu par réinitialisation depuis la console ; chaîne secrets PROPOSÉ ; nom d'hôte `cloisonos` par défaut, 31 caractères au plus sans domaine DÉCIDÉ (2026-12-27) |
