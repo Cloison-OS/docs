@@ -1,6 +1,6 @@
 # ADR-0005 — Perimeter : portée intra-Enclave (FIB)
 
-- **Statut** : DÉCIDÉ (concept, nom, caractère obligatoire, `default` ; modèle du MVP : population, sources par binding, interface par exposure, une FIB par interface LAN, 2026-12-31) ; taille du pool de FIB = PROPOSÉ
+- **Statut** : DÉCIDÉ (concept, nom, caractère obligatoire, `default` ; modèle du MVP : population, sources par binding, interface par exposure, une FIB par interface LAN, 2026-12-31 ; premier lot, 2027-01-01) ; taille du pool de FIB = PROPOSÉ
 - **Liens** : [object-model.md](../architecture/object-model.md), [ADR-0006](ADR-0006-ipsec-attachment-model.md), [contrat des routes](../architecture/api-routes.md#8-ter5-perimeters)
 
 ## Contexte
@@ -76,3 +76,16 @@ Sur un LAN partagé, les machines du LAN sont jointes par toutes les populations
 **`net.fibs`** se relève à chaud dans une jail VNET et ne redescend pas (essayé). PROPOSÉ : 128 FIB à la création de l'Enclave, relevées au besoin, 4 096 au plus.
 
 **Après le MVP** : VLAN, binding `dedicated`, sortie Internet, règles de refus, redondance déclarée entre deux tunnels d'un même site, traduction de la source.
+
+## Révision du 2027-01-01 : premier lot livré (DÉCIDÉ, porteur, A60)
+Livré dans Flex (cloisonos#98) : une table de routage par interface LAN, et l'objet Perimeter pour les tunnels de sites. Les tunnels n'existent pas encore dans le produit : toute création est refusée jusqu'à leur lot.
+
+1. **Délai** : un changement, une suppression ou une révocation s'applique dans la minute. Un déclenchement immédiat, commun avec l'adressage des interfaces, est à livrer avant les tunnels ; le contrôle de chaque minute reste.
+2. **Nomades** : un Perimeter qui cite un tunnel nomade est enregistré, puis signalé en échec (`failed`) jusqu'au lot des nomades. Rien n'est ouvert.
+3. **Adressage d'`edge`** : tout changement ferme un instant tous les Perimeters de l'Enclave, puis les remet. Leurs connexions sont coupées.
+4. **Interface en DHCP ou qui porte une passerelle** : elle reste dans la table de l'Enclave, et un Perimeter ne peut pas la citer. Une plage de cette table ne peut pas être reprise par une interface qui a la sienne.
+5. **Adressage qui casserait un Perimeter** : refusé (`409 conflict`). Il faut d'abord changer le Perimeter.
+
+Les points 4 et 5 remplacent la proposition du 2026-12-31 sur le retour d'une interface dans la FIB de l'Enclave. Les 128 tables sont posées à la création d'`edge`.
+
+**À démontrer** : tunnels négociés par IKE, nomades, débit avec un grand nombre de règles, matériel réel.

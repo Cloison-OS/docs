@@ -335,7 +335,7 @@ Toutes sous `/api/v0/`. Champs détaillés dans la spécification OpenAPI (§ 5)
 Opérations groupées dans l'interface web : confirmation par case à cocher, si l'utilisateur en a les droits ; suppression unitaire : saisie du nom (ADR-0039). Côté API, rien ne change : `CloisonOS-API-Force-Delete` et `CloisonOS-API-Force-Create` (A32.13).
 
 ## 8 ter. Contrat de J4 : adresses, tunnels, nomades, Perimeters (2026-12-31)
-Contrat sur lequel s'appuie le développement de J4. **Aucune de ces routes n'est livrée à ce jour.** DÉCIDÉ (porteur, A50 à A55) : ce que fixent les ADR cités. PROPOSÉ : la forme des champs et les codes nouveaux, sauf mention contraire. Une fois une route codée, son schéma dans la spécification OpenAPI fait foi (§ 5).
+Contrat sur lequel s'appuie le développement de J4. **Livrées** : adresses des interfaces (§ 8 ter.2) et Perimeters (§ 8 ter.5, sans effet tant qu'aucun tunnel n'existe). Les autres routes ne le sont pas encore. DÉCIDÉ (porteur, A50 à A55) : ce que fixent les ADR cités. PROPOSÉ : la forme des champs et les codes nouveaux, sauf mention contraire. Une fois une route codée, son schéma dans la spécification OpenAPI fait foi (§ 5).
 
 ### 8 ter.1 Règles communes
 1. **Méthodes** (§ 3) : `POST` rend `201`, `Location`, `ETag` et l'objet ; `PUT` et `PATCH` rendent `200`, `ETag` et l'objet ; `DELETE` rend `204`. `If-Match` obligatoire sur `PUT`, `PATCH` et `DELETE` : `428` absent, `412` périmé.
@@ -403,13 +403,13 @@ DÉCIDÉ ([ADR-0025](../decisions/ADR-0025-bootstrap-default-enclaves.md), révi
 | `403 read_only` | lien entre Enclaves |
 | `409 confirmation_refused` | voir § 8 ter.1 |
 | `409 address_in_use` | avec les tunnels : l'adresse est employée par un tunnel |
-| `409 conflict` | avec les Perimeters : une exposure sortirait des réseaux de l'interface |
+| `409 conflict` | l'adressage demandé casserait un Perimeter : le changer d'abord (A60) |
 | `412`, `428` | `If-Match` périmé, absent |
 | `503 config_unavailable` | rien de publié depuis le démarrage, ou enregistrement en échec |
 
-**Portée** des contrôles entre interfaces : l'Enclave. **Avec le lot des Perimeters**, ce sera la FIB (DÉCIDÉ, A54, [ADR-0005](../decisions/ADR-0005-perimeter.md)) : une interface qui ne porte ni la passerelle de l'Enclave ni l'adresse d'un tunnel reçoit sa FIB dès son adressage. Deux de ces interfaces pourront porter la même plage, et la même adresse. Jusque-là, tout recouvrement dans une Enclave reste refusé.
+**Portée** des contrôles entre interfaces : la table de routage (DÉCIDÉ, A54, [ADR-0005](../decisions/ADR-0005-perimeter.md)). Dans `edge`, une interface à adresse statique et sans passerelle a la sienne (`status.fib`). Deux de ces interfaces peuvent porter la même plage, et la même adresse. Un recouvrement est refusé dans la table de l'Enclave, et entre elle et la table d'une interface (A60).
 
-**Ajouté avec les Perimeters** : `status.fib` (entier) et `status.perimeters` (noms), en lecture seule.
+**En lecture seule** : `status.fib` (entier) et `status.perimeters` (noms des Perimeters qui exposent l'interface).
 
 ### 8 ter.3 Tunnels
 Collection `/enclaves/{enclave}/tunnels`, routes du § 8. Déclaration d'un tunnel de sites :
@@ -697,6 +697,7 @@ Les bindings n'ont pas de route : le Perimeter se change d'un bloc, sans état i
 - **`binat`** : identité vue par le pair, un pour un, de même taille et de même famille que `local`. Absent : l'identité est `local`.
 - **`policies`** : une règle autorise, jamais ne refuse ; liste vide, rien ne passe. `from` et `to` diffèrent. `remote` désigne toutes les sources de tous les bindings.
 - **Services** : `icmp` vaut la demande d'écho, IPv4 et IPv6 ; `ports` pour `tcp` et `udp` seulement, absent : tous.
+- **Application** (A60) : dans la minute, suppression comprise ; `status.application` dit `pending`, `applied` ou `failed`, avec la cause. Un Perimeter qui cite un tunnel nomade reste `failed` jusqu'au lot des nomades.
 - **Plafonds** (PROPOSÉ) : 32 Perimeters par Enclave, 2 000 règles générées par Perimeter ; au-delà, `409 limit_exceeded`.
 
 **Refus**
@@ -708,8 +709,8 @@ Les bindings n'ont pas de route : le Perimeter se change d'un bloc, sans état i
 | même réseau distant, ou réseaux qui se recouvrent, dans deux bindings du Perimeter | `400 invalid_field` |
 | tunnel nomade avec un autre binding ; `remote_prefixes` absent, ou présent à tort | `400 invalid_field` |
 | tunnel ou interface inconnus dans l'Enclave ; interface qui est un lien entre Enclaves | `400 invalid_field` |
-| `local` hors des réseaux de l'interface citée ; interface qui porte la passerelle de l'Enclave ou l'adresse locale d'un tunnel | `409 conflict` |
-| réseau distant qui en recouvre un autre, entre Perimeters qui citent la même interface | `409 conflict` |
+| `local` hors des réseaux de l'interface citée ; interface en DHCP, ou qui porte une passerelle ou l'adresse locale d'un tunnel | `409 conflict` |
+| réseau distant qui en recouvre un autre, entre Perimeters qui citent la même interface ou le même tunnel | `409 conflict` |
 | même couple (réseau distant, identité vue par le pair) qu'un autre Perimeter, recouvrement compris | `409 conflict` |
 | réseau distant qui recouvre un réseau local ou une identité du même LAN | `409 conflict` |
 | tunnel nomade déjà cité par un autre Perimeter | `409 conflict` |
