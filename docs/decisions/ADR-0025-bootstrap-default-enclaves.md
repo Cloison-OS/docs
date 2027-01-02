@@ -103,7 +103,7 @@ DÉCIDÉ (A46, 2026-12-28, porteur). Les faits marqués « essayé » viennent d
 - **DHCP sans bail** : l'Enclave est en place, sans adresse ; ce n'est pas un échec, le bail peut arriver plus tard.
 - **Adresse MAC différente** de celle relevée à l'initialisation (carte remplacée) : alerte seulement, sauf interface choisie par `byMAC` : refus. L'UUID suit le nom de l'interface.
 - **Changement d'adresse de `mgmt`** : l'API, `cloison-secretd` et le relais redémarrent, pour que le certificat porte la bonne adresse. Brève coupure de l'API.
-  - **Délai** : le changement est détecté par le relevé des Enclaves, lancé chaque minute ; le relais et le certificat suivent donc en une minute au plus environ, redémarrage compris. Pendant ce délai, l'administration par la nouvelle adresse peut ne pas répondre ou présenter l'ancien certificat. Un changement demandé par l'API est pris en compte aussitôt (révision du 2027-01-01).
+  - **Délai** : le changement est détecté par le relevé des Enclaves, lancé chaque minute ; le relais et le certificat suivent donc en une minute au plus environ, redémarrage compris. Pendant ce délai, l'administration par la nouvelle adresse peut ne pas répondre ou présenter l'ancien certificat. Un changement demandé par l'API est pris en compte aussitôt (révision du 2027-01-02).
 - **Appliances initialisées avant J2 en adresse statique** : refusées, à réinitialiser ; leur attribution ne contient pas l'adressage.
 - **IPv6 statique seulement** : SLAAC et DHCPv6 après le MVP (cloisonos#86).
 
@@ -139,7 +139,7 @@ L'adresse d'une interface, `mgmt` comprise, se change par l'API, la CLI et l'int
 
 | | Sujet | Décision |
 |---|---|---|
-| I1 | Application | ~~par le contrôle de chaque minute ; immédiate quand `cloison-ipsecd` pourra la déclencher~~ en quelques secondes, puis contrôle de chaque minute (révision du 2027-01-01) |
+| I1 | Application | ~~par le contrôle de chaque minute ; immédiate quand `cloison-ipsecd` pourra la déclencher~~ en quelques secondes, puis contrôle de chaque minute (révision du 2027-01-02) |
 | I2 | Interface de `mgmt` | à l'essai : sans confirmation par la nouvelle adresse en **5 minutes**, retour à l'adressage précédent |
 | I3 | Changement de `mgmt` non confirmé, puis redémarrage | rejeté : l'appliance démarre avec le dernier adressage confirmé |
 | I4 | Même réseau sur deux Enclaves | admis, avec un avertissement |
@@ -173,8 +173,8 @@ L'hôte pose avec `rctl(8)` des plafonds à chaque Enclave, dès la création de
 - **Mémoire minimale de l'appliance : 4 Go.** Les plafonds des deux Enclaves totalisent 1,8 Go ; 2 Go ne laissent pas de marge à l'hôte.
 - **À revoir avec les tunnels** : valeurs d'`edge` à mesurer de nouveau, valeurs propres à `nomad` à fixer.
 
-## Révision du 2027-01-01 : application immédiate de la configuration réseau
-Le déclenchement immédiat est DÉCIDÉ (porteur, A60). Son mécanisme est PROPOSÉ, essayé en VM.
+## Révision du 2027-01-02 : application immédiate de la configuration réseau (DÉCIDÉ, porteur, A61)
+Demandé par A60. Mécanisme essayé en VM ; à éprouver dans une image construite.
 
 1. **Un seul mécanisme** pour l'adressage, les alias, les cases et les Perimeters, suppressions comprises : ils tiennent dans un même fichier, que l'API remplace d'un bloc. Un processus de l'hôte surveille ce remplacement et lance le relevé que cron lance chaque minute.
 2. **Le signal ne porte aucune donnée.** L'API n'a ni socket ni droit de plus. Le relevé refait tous les contrôles, comme avant.
