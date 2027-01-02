@@ -388,7 +388,7 @@ DÉCIDÉ ([ADR-0025](../decisions/ADR-0025-bootstrap-default-enclaves.md), révi
 
 | `state` | Sens |
 |---|---|
-| `pending` | enregistré, appliqué dans la minute |
+| `pending` | enregistré, appliqué en quelques secondes, dans la minute au plus tard |
 | `applied` | en vigueur |
 | `unconfirmed` | interface de `mgmt`, en vigueur à l'essai jusqu'à `deadline` |
 | `reverted` | rejeté ou annulé, cause dans `detail` ; `spec` rend l'adressage en vigueur |
@@ -697,7 +697,7 @@ Les bindings n'ont pas de route : le Perimeter se change d'un bloc, sans état i
 - **`binat`** : identité vue par le pair, un pour un, de même taille et de même famille que `local`. Absent : l'identité est `local`.
 - **`policies`** : une règle autorise, jamais ne refuse ; liste vide, rien ne passe. `from` et `to` diffèrent. `remote` désigne toutes les sources de tous les bindings.
 - **Services** : `icmp` vaut la demande d'écho, IPv4 et IPv6 ; `ports` pour `tcp` et `udp` seulement, absent : tous.
-- **Application** (A60) : dans la minute, suppression comprise ; `status.application` dit `pending`, `applied` ou `failed`, avec la cause. Un Perimeter qui cite un tunnel nomade reste `failed` jusqu'au lot des nomades.
+- **Application** (A60) : en quelques secondes, dans la minute au plus tard, suppression comprise ; `status.application` dit `pending`, `applied` ou `failed`, avec la cause. Un Perimeter qui cite un tunnel nomade reste `failed` jusqu'au lot des nomades.
 - **Plafonds** (PROPOSÉ) : 32 Perimeters par Enclave, 2 000 règles générées par Perimeter ; au-delà, `409 limit_exceeded`.
 
 **Refus**
